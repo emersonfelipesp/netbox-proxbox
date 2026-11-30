@@ -244,6 +244,18 @@ other tenants.
   for troubleshooting. See
   [Recovering / Regenerating Proxbox Data](docs/operations/recovering-proxbox-data.md).
 
+## What's New in v0.0.33.post1
+
+This maintenance release pairs the plugin with proxbox-api `0.0.33.post1`.
+The backend adds the typed Proxmox ISO download route and tolerates offline
+cluster nodes during node-interface sync. The plugin secures job progress
+streams with the same object permission as the NetBox job API and raises
+dependency security floors. There is no database migration.
+
+Current source compatibility: netbox-proxbox 0.0.33.post1 requires proxbox-api 0.0.33.post1 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post1 and netbox-sdk 0.0.13. Deploy proxbox-api 0.0.33.post1 before the plugin.
+
+[Release Notes - v0.0.33.post1](docs/release-notes/version-0.0.33.post1.md).
+
 ## What's New in v0.0.33
 
 This release candidate establishes stable Proxmox VE 9.3 guest UID identity.
@@ -253,7 +265,7 @@ Proxmox cluster model. The UID pair is the primary guest identity when present;
 the legacy endpoint, VMID, and guest-type chain remains the fallback. Existing
 name-collision and `duplicate_name_resolved` behavior is unchanged.
 
-Current source compatibility: netbox-proxbox 0.0.33 requires proxbox-api 0.0.33 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post1 and netbox-sdk 0.0.13. Deploy proxbox-api 0.0.33 before the plugin.
+Release compatibility: netbox-proxbox 0.0.33 requires proxbox-api 0.0.33, with proxmox-sdk 0.0.16.post1 and netbox-sdk 0.0.13. Deploy proxbox-api 0.0.33 before the plugin.
 
 [Release Notes - v0.0.33](docs/release-notes/version-0.0.33.md).
 
@@ -598,6 +610,7 @@ Full notes: [Release Notes — v0.0.18](https://emersonfelipesp.github.io/netbox
 
 | NetBox | netbox-proxbox | proxbox-api | proxbox-api internal netbox-sdk (REST only) | proxmox-sdk |
 |--------|----------------|-------------|------------|-------------|
+| 4.5.8-4.7.0 GA | v0.0.33.post1 | v0.0.33.post1 | v0.0.13 | v0.0.16.post1 |
 | 4.5.8-4.7.0 GA | v0.0.33 | v0.0.33 | v0.0.13 | v0.0.16.post1 |
 | 4.5.8-4.7.0 GA | v0.0.32.post2 | v0.0.32 | v0.0.13 | v0.0.15 |
 | 4.5.8-4.7.0 GA | v0.0.32 | v0.0.31 | v0.0.13 | v0.0.15 |
