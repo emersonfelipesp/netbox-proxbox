@@ -146,7 +146,7 @@ SECURITY_FLOORS: dict[str, SecurityFloor] = {
     ),
     "virtualenv": SecurityFloor(
         name="virtualenv",
-        floor="21.14.9",
+        floor="21.14.13",
         # Known unpatched: GHSA-4f8h-vr72-p32c (>= 21.14.8, symlink seeding with
         # temporary app-data) has no fixed release, so no floor can clear it.
         # Raise this floor when one is published.
@@ -167,6 +167,8 @@ SECURITY_FLOORS: dict[str, SecurityFloor] = {
             "21.14.3",
             "21.14.6",
             "21.14.8",
+            "21.14.9",
+            "21.14.12",
         ),
         advisories=(
             "GHSA-94p9-xgh2-xp45",
@@ -178,8 +180,26 @@ SECURITY_FLOORS: dict[str, SecurityFloor] = {
             "GHSA-c947-3pg5-gm8q",
             "GHSA-8rjx-v5ww-45pp",
             "GHSA-c978-59m8-c77v",
+            # >= 21.14.9, < 21.14.13: --prompt left unescaped in PS1.
+            "GHSA-cx6f-vjhg-g3cc",
         ),
         declared_in=(DEV_GROUP, DEV_EXTRA),
+    ),
+    "black": SecurityFloor(
+        name="black",
+        floor="26.10.1",
+        # GHSA-cg8m-r9f2-5wm2 covers < 26.10.1.
+        affected=("26.3.1", "26.5.1", "26.10.0"),
+        advisories=("GHSA-cg8m-r9f2-5wm2",),
+        declared_in=(DEV_EXTRA,),
+    ),
+    "pylint": SecurityFloor(
+        name="pylint",
+        floor="4.0.9",
+        # GHSA-22qq-2fwx-7p67 covers < 4.0.9.
+        affected=("4.0.5", "4.0.7", "4.0.8"),
+        advisories=("GHSA-22qq-2fwx-7p67",),
+        declared_in=(DEV_EXTRA,),
     ),
     "certifi": SecurityFloor(
         name="certifi",
@@ -226,13 +246,14 @@ SECURITY_FLOORS: dict[str, SecurityFloor] = {
 # separate from SECURITY_FLOORS because the matrix files are CI fixtures, not
 # install manifests shipped to users.
 _COMMON_NETBOX_MATRIX_FLOORS = {
-    "djangorestframework": "3.17.2",
+    "djangorestframework": "3.18.2",
     "mkdocs-material": "9.7.7",
-    "oauthlib": "4.0.0",
+    "oauthlib": "4.0.1",
     # Known unpatched: GHSA-654x-cwwv-5j9c (11.2.1 through 13.0.0, Arrow export
     # with PILLOW_ALIGNMENT > 1) has no fixed release yet.
     "pillow": "13.0.0",
     "pyjwt": "2.15.0",
+    "social-auth-core": "6.2.0",
     "strawberry-graphql": "0.327.2",
     "tablib": "3.10.0",
     "urllib3": "2.8.0",
@@ -265,51 +286,51 @@ NETBOX_MATRIX_SECURITY_FLOORS = {
 }
 NETBOX_MATRIX_AUTH_CHAINS = {
     "v4.5.8-py312-linux-x86_64.in": {
-        "oauthlib": "4.0.0",
+        "oauthlib": "4.0.1",
         "pyjwt": "2.15.0",
         "requests": "2.34.2",
-        "social-auth-app-django": "6.0.1",
-        "social-auth-core": "5.1.0",
+        "social-auth-app-django": "7.1.0",
+        "social-auth-core": "6.2.0",
         "urllib3": "2.8.0",
     },
     "v4.5.10-py312-linux-x86_64.in": {
-        "oauthlib": "4.0.0",
+        "oauthlib": "4.0.1",
         "pyjwt": "2.15.0",
         "requests": "2.34.2",
-        "social-auth-app-django": "6.0.1",
-        "social-auth-core": "5.1.0",
+        "social-auth-app-django": "7.1.0",
+        "social-auth-core": "6.2.0",
         "urllib3": "2.8.0",
     },
     "v4.6.0-py312-linux-x86_64.in": {
-        "oauthlib": "4.0.0",
+        "oauthlib": "4.0.1",
         "pyjwt": "2.15.0",
         "requests": "2.34.2",
-        "social-auth-app-django": "6.0.1",
-        "social-auth-core": "5.1.0",
+        "social-auth-app-django": "7.1.0",
+        "social-auth-core": "6.2.0",
         "urllib3": "2.8.0",
     },
     "v4.6.6-py312-linux-x86_64.in": {
-        "oauthlib": "4.0.0",
+        "oauthlib": "4.0.1",
         "pyjwt": "2.15.0",
         "requests": "2.34.2",
-        "social-auth-app-django": "6.0.1",
-        "social-auth-core": "5.1.0",
+        "social-auth-app-django": "7.1.0",
+        "social-auth-core": "6.2.0",
         "urllib3": "2.8.0",
     },
     "v4.7.0-beta2-py312-linux-x86_64.in": {
-        "oauthlib": "4.0.0",
+        "oauthlib": "4.0.1",
         "pyjwt": "2.15.0",
         "requests": "2.34.2",
-        "social-auth-app-django": "6.0.1",
-        "social-auth-core": "5.1.0",
+        "social-auth-app-django": "7.1.0",
+        "social-auth-core": "6.2.0",
         "urllib3": "2.8.0",
     },
     "v4.7.0-py312-linux-x86_64.in": {
-        "oauthlib": "4.0.0",
+        "oauthlib": "4.0.1",
         "pyjwt": "2.15.0",
         "requests": "2.34.2",
-        "social-auth-app-django": "6.0.1",
-        "social-auth-core": "5.1.0",
+        "social-auth-app-django": "7.1.0",
+        "social-auth-core": "6.2.0",
         "urllib3": "2.8.0",
     },
 }
@@ -328,9 +349,19 @@ NETBOX_MATRIX_SECURITY_ADVISORIES = {
         "GHSA-qpc8-7fxc-cm4p",
         "GHSA-w26r-rmm8-9c29",
     ),
-    "djangorestframework": ("GHSA-2m8g-3cmr-wg3w", "GHSA-g47c-3xmw-q6m2"),
+    "djangorestframework": (
+        "GHSA-2m8g-3cmr-wg3w",
+        "GHSA-g47c-3xmw-q6m2",
+        "GHSA-xw6w-gcfp-cf8m",  # TokenProxy.delete() revokes nothing
+        "GHSA-33wh-fxxf-88vv",  # Accept header content-negotiation CPU burn
+        "GHSA-3547-9m27-7rxg",  # JSONParser attacker-named codec
+    ),
     "mkdocs-material": ("GHSA-xvg9-69gf-fjrf",),
-    "oauthlib": ("GHSA-hj66-6f7g-4r5v", "GHSA-xpv3-w29h-x7cv"),
+    "oauthlib": (
+        "GHSA-hj66-6f7g-4r5v",
+        "GHSA-xpv3-w29h-x7cv",
+        "GHSA-3jp2-3mrg-2vxc",  # device-flow bearer token retrieval
+    ),
     "pillow": (
         "GHSA-45hq-cxwh-f6vc",
         "GHSA-4x4j-2g7c-83w6",
@@ -377,6 +408,9 @@ NETBOX_MATRIX_SECURITY_ADVISORIES = {
         "GHSA-pfvf-fwfp-25mp",
         "GHSA-m952-2w3f-6r8h",
     ),
+    # OIDC nonce not bound to the browser session (<= 6.1.1). The fixed 6.x line
+    # requires social-auth-app-django 7.1.0 (social-auth-core >= 6.1, < 7).
+    "social-auth-core": ("GHSA-h2r5-x5m7-3935",),
     "tablib": ("GHSA-gqgw-jghv-mxwx",),
     "urllib3": (
         "GHSA-8988-9cw3-xx77",
@@ -418,6 +452,47 @@ TRANSITIVE_LOCK_FLOORS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] 
             "v4.7.0-all-companions-py312-linux-x86_64.txt",
             UV_LOCK,
         ),
+    ),
+    "dnspython": (
+        "2.9.2",
+        (
+            "GHSA-45c3-73f7-pv4m",  # from_wire_parser excessive CPU (< 2.9.0)
+            "GHSA-vvf4-9x63-8xvv",  # excessive memory and CPU (< 2.9.2)
+        ),
+        (*_ALL_MATRIX_LOCKS, UV_LOCK),
+    ),
+    "opentelemetry-api": (
+        "1.45.2",
+        ("GHSA-mf5v-w3w3-f6cg",),  # quadratic-time traceparent parsing
+        (*_ALL_MATRIX_LOCKS, UV_LOCK),
+    ),
+    "setuptools": (
+        "84.1.0",
+        ("GHSA-xmj3-9gf7-h52w",),  # namespace_packages.txt path escape
+        (
+            "v4.6.6-pdm-3408441672bf-py312-linux-x86_64.txt",
+            "v4.7.0-all-companions-py312-linux-x86_64.txt",
+            "v4.7.0-openbao-58677ef-py312-linux-x86_64.txt",
+            UV_LOCK,
+        ),
+    ),
+    "filelock": (
+        "4.2.1",
+        (
+            "GHSA-567q-5qvw-pf92",
+            "GHSA-69hj-f68j-2879",
+            "GHSA-8mx5-7m5m-r77g",
+            "GHSA-j8f7-rjxc-mr56",
+            "GHSA-cwqr-hh33-gh44",
+            "GHSA-rfpc-qcw5-3pc4",
+            "GHSA-fq56-3cx3-fjxp",
+            "GHSA-9c4x-gm8v-wgc4",
+            "GHSA-m462-7rxw-wvpg",
+            "GHSA-6627-m3xw-93mp",
+            "GHSA-9vhv-jxww-xfm5",
+            "GHSA-v4x8-3wr5-3wq8",
+        ),
+        (UV_LOCK,),
     ),
     "multidict": (
         "6.9.1",
@@ -1134,7 +1209,7 @@ def test_netbox_matrix_lock_off_series_django_is_rejected(
     ("original", "replacement", "message"),
     [
         (
-            "social-auth-core==5.1.0",
+            "social-auth-core==6.2.0",
             "social-auth-core==4.8.7",
             "does not satisfy",
         ),

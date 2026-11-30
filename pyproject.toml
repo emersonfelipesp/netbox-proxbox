@@ -76,17 +76,23 @@ cli = [
 ]
 dev = [
     "bandit>=1.9.4",
-    "black>=26.3.1",
+    # Security floor: 26.10.1 stops the GitHub Action from installing an
+    # unvalidated required-version (GHSA-cg8m-r9f2-5wm2).
+    # tests/test_dependency_security_floors.py enforces this.
+    "black>=26.10.1",
     "invoke>=2.2.1",
     "pre-commit>=4.0.0",
     # Security floor: pre-commit admits virtualenv>=20.10.0, which includes
     # releases with activation-script command injection; 21.14.9 fixes the
     # latest bash and zsh environment-name variants (GHSA-vxj4-q4g9-crj7,
     # GHSA-5vjq-rrrf-7h2q) and the 21.14.8 POSIX launcher destination-path
-    # command execution (GHSA-c978-59m8-c77v).
+    # command execution (GHSA-c978-59m8-c77v). 21.14.13 fixes the 21.14.9
+    # regression that left --prompt unescaped in PS1 (GHSA-cx6f-vjhg-g3cc).
     # tests/test_dependency_security_floors.py enforces this.
-    "virtualenv>=21.14.9",
-    "pylint>=4.0.5",
+    "virtualenv>=21.14.13",
+    # Security floor: 4.0.9 stops unpickling the stats cache from PYLINT_HOME
+    # (GHSA-22qq-2fwx-7p67). tests/test_dependency_security_floors.py enforces this.
+    "pylint>=4.0.9",
     "pylint-django>=2.7.0",
     "pydocstyle>=6.3.0",
     "ruff>=0.11.0",
@@ -204,15 +210,16 @@ dev = [
     # Security floor: 21.14.9 fixes the bash and zsh activation-script command
     # injection through the environment name and the 21.14.8 POSIX launcher
     # destination-path command execution, and also includes the earlier
-    # seed-wheel integrity and prompt-sanitization fixes.
+    # seed-wheel integrity and prompt-sanitization fixes. 21.14.13 fixes the
+    # 21.14.9 PS1 prompt-escaping regression (GHSA-cx6f-vjhg-g3cc).
     # tests/test_dependency_security_floors.py enforces this.
-    "virtualenv>=21.14.9",
+    "virtualenv>=21.14.13",
 ]
 publish = [
     "build==1.5.0",
     "hatchling==1.31.0",
     "packaging==26.3",
-    "setuptools==83.0.0",
+    "setuptools==84.1.0",
     "twine==6.2.0",
     "wheel==0.46.2",
 ]

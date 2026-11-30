@@ -13,6 +13,27 @@ part of the same plugin family.
 
 ## Unreleased Maintenance Fixes
 
+- Dependency security floors: the NetBox compatibility matrix now pins
+  djangorestframework 3.18.2, oauthlib 4.0.1, and social-auth-core 6.2.0 (with
+  social-auth-app-django 7.1.0, the adapter that accepts the patched core). The
+  regenerated hash locks carry dnspython 2.9.2, opentelemetry-api 1.45.2, and
+  setuptools 84.1.0. The development lock and declared development floors move
+  to black 26.10.1, pylint 4.0.9, virtualenv 21.14.13, filelock 4.2.1 or later,
+  and setuptools 84.1.0 for the publish toolchain. These are CI and development
+  environments; the plugin's runtime requirements are unchanged.
+
+- Security: the job progress stream at `/plugins/proxbox/jobs/<pk>/stream/`
+  now requires the same access as NetBox's job detail page. Previously it
+  streamed job status and log entries (endpoint, node, and VM names and error
+  text) to any client, including anonymous requests while `LOGIN_REQUIRED` was
+  enabled, and to authenticated users without `core.view_job`. The view now
+  enforces `LOGIN_REQUIRED` and resolves the job through the caller's
+  `core.view_job` object permission; a hidden job returns 404, like a missing
+  one. API clients that follow a job stream must send a NetBox API token
+  whose user can view the job, as they already do for `/api/core/jobs/<pk>/`;
+  an invalid token returns 403. Deployments that blocked this path at a reverse proxy can remove that
+  workaround after upgrading.
+
 - Added the `storage_download_allowed_hosts` plugin setting for the exact SSRF
   hostname allowlist used by backend consumers when Proxmox downloads an ISO from a
   URL. Operators manage one trusted vendor hostname per line through the

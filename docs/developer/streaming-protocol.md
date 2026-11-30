@@ -153,6 +153,19 @@ sequenceDiagram
 
 The `iter_backend_sse_lines()` function in `netbox_proxbox/services/backend_proxy.py` opens a streaming `requests.get()` with `stream=True` and yields each raw SSE line. The Django view wraps this in a `StreamingHttpResponse` with `Content-Type: text/event-stream`.
 
+The browser observes a background job through
+`GET /plugins/proxbox/jobs/<pk>/stream/` (`JobStreamSSEView`), which replays and
+follows the persisted Job status and log entries. This endpoint applies the
+same access rules as NetBox's own job detail page and `/api/core/jobs/<pk>/`:
+the caller authenticates with a session or a NetBox API token (an invalid
+token returns 403), `LOGIN_REQUIRED` is enforced through
+`ConditionalLoginRequiredMixin`, and the job is resolved with
+`Job.objects.restrict(request.user, "view")`, so the `core.view_job` object
+permission, its constraints, and `EXEMPT_VIEW_PERMISSIONS` all apply. A job the
+caller may not view returns 404, exactly like a nonexistent job, so the stream
+does not disclose which job IDs exist. The view is GET-only and is not
+CSRF-exempt.
+
 For background jobs, `run_sync_stream()` consumes the SSE stream to completion
 using an `on_frame` callback that writes progress data to the NetBox Job record.
 It checks readiness against each unique configured candidate in order (primary

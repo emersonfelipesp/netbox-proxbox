@@ -41,7 +41,18 @@ def job_stream_module(monkeypatch):
     class View:
         pass
 
+    class HttpResponse:
+        def __init__(self, content=b"", status: int = 200):
+            self.content = content
+            self.status_code = status
+
+    class HttpResponseForbidden(HttpResponse):
+        def __init__(self, content=b""):
+            super().__init__(content, status=403)
+
     django_http.Http404 = Http404
+    django_http.HttpResponse = HttpResponse
+    django_http.HttpResponseForbidden = HttpResponseForbidden
     django_http.HttpRequest = HttpRequest
     django_http.StreamingHttpResponse = StreamingHttpResponse
     django_views = types.ModuleType("django.views")
@@ -60,13 +71,50 @@ def job_stream_module(monkeypatch):
     netbox_module = types.ModuleType("netbox")
     netbox_jobs = types.ModuleType("netbox.jobs")
 
+    class _EmptyJobQuerySet:
+        def restrict(self, user, action="view"):
+            return self
+
+        def filter(self, **kwargs):
+            return SimpleNamespace(first=lambda: None)
+
     class Job:
-        objects = SimpleNamespace(
-            filter=lambda **kwargs: SimpleNamespace(first=lambda: None)
-        )
+        objects = _EmptyJobQuerySet()
 
     netbox_jobs.Job = Job
     netbox_module.jobs = netbox_jobs
+
+    utilities_module = types.ModuleType("utilities")
+    utilities_views = types.ModuleType("utilities.views")
+
+    class ConditionalLoginRequiredMixin:
+        def dispatch(self, request, *args, **kwargs):
+            return ("dispatched", request.user)
+
+    netbox_api = types.ModuleType("netbox.api")
+    netbox_api_authentication = types.ModuleType("netbox.api.authentication")
+
+    class AuthenticationFailed(Exception):
+        pass
+
+    class TokenAuthentication:
+        result = None
+        calls = []
+
+        def authenticate(self, request):
+            TokenAuthentication.calls.append(request)
+            if isinstance(TokenAuthentication.result, Exception):
+                raise TokenAuthentication.result
+            return TokenAuthentication.result
+
+    netbox_api_authentication.TokenAuthentication = TokenAuthentication
+    netbox_api.authentication = netbox_api_authentication
+    rest_framework = types.ModuleType("rest_framework")
+    rest_framework_exceptions = types.ModuleType("rest_framework.exceptions")
+    rest_framework_exceptions.AuthenticationFailed = AuthenticationFailed
+
+    utilities_views.ConditionalLoginRequiredMixin = ConditionalLoginRequiredMixin
+    utilities_module.views = utilities_views
 
     core_module = types.ModuleType("core")
     core_choices = types.ModuleType("core.choices")
@@ -155,6 +203,16 @@ def job_stream_module(monkeypatch):
     monkeypatch.setitem(sys.modules, "django.db", django_db)
     monkeypatch.setitem(sys.modules, "netbox", netbox_module)
     monkeypatch.setitem(sys.modules, "netbox.jobs", netbox_jobs)
+    monkeypatch.setitem(sys.modules, "netbox.api", netbox_api)
+    monkeypatch.setitem(
+        sys.modules, "netbox.api.authentication", netbox_api_authentication
+    )
+    monkeypatch.setitem(sys.modules, "rest_framework", rest_framework)
+    monkeypatch.setitem(
+        sys.modules, "rest_framework.exceptions", rest_framework_exceptions
+    )
+    monkeypatch.setitem(sys.modules, "utilities", utilities_module)
+    monkeypatch.setitem(sys.modules, "utilities.views", utilities_views)
     monkeypatch.setitem(sys.modules, "core", core_module)
     monkeypatch.setitem(sys.modules, "core.choices", core_choices)
     monkeypatch.setitem(sys.modules, "netbox_proxbox", nbp_root)
@@ -585,14 +643,13 @@ def test_job_stream_response_disables_proxy_buffering(job_stream_module, monkeyp
     """The reverse proxy must flush heartbeats so disconnects reach Gunicorn."""
     module = job_stream_module
     job = SimpleNamespace(pk=58)
-    queryset = SimpleNamespace(first=lambda: job)
     monkeypatch.setattr(
-        module.JobModel,
-        "objects",
-        SimpleNamespace(filter=lambda **kwargs: queryset),
+        module.JobModel, "objects", _RestrictRecordingManager({58: job})
     )
+    request = module.HttpRequest()
+    request.user = SimpleNamespace(is_authenticated=True)
 
-    response = module.JobStreamSSEView().get(module.HttpRequest(), job.pk)
+    response = module.JobStreamSSEView().get(request, job.pk)
 
     assert response.content_type == "text/event-stream"
     assert response.headers["Cache-Control"] == "no-cache, no-transform"
@@ -665,3 +722,127 @@ def test_queued_job_status_wait_is_interruptible(job_stream_module):
 
     assert not waiter.is_alive()
     assert result == ["scheduled"]
+
+
+class _RestrictRecordingManager:
+    """Job manager stub that applies a per-user visibility map like restrict()."""
+
+    def __init__(self, visible_jobs, *, denied_users=()):
+        self.visible_jobs = visible_jobs
+        self.denied_users = denied_users
+        self.restrict_calls = []
+        self.unrestricted_filter_calls = 0
+
+    def restrict(self, user, action="view"):
+        self.restrict_calls.append((user, action))
+        visible = {} if user in self.denied_users else self.visible_jobs
+        return SimpleNamespace(
+            filter=lambda pk: SimpleNamespace(first=lambda: visible.get(pk))
+        )
+
+    def filter(self, **kwargs):
+        self.unrestricted_filter_calls += 1
+        return SimpleNamespace(first=lambda: self.visible_jobs.get(kwargs.get("pk")))
+
+
+def test_job_stream_view_enforces_netbox_login_required(job_stream_module):
+    """The view must carry NetBox's LOGIN_REQUIRED mixin ahead of View."""
+    module = job_stream_module
+    mro = module.JobStreamSSEView.__mro__
+
+    assert module.TokenAuthenticatedStreamMixin in mro
+    assert module.ConditionalLoginRequiredMixin in mro
+    assert mro.index(module.TokenAuthenticatedStreamMixin) < mro.index(
+        module.ConditionalLoginRequiredMixin
+    )
+    assert mro.index(module.ConditionalLoginRequiredMixin) < mro.index(module.View)
+
+
+def test_job_stream_resolves_job_through_view_permission(
+    job_stream_module, monkeypatch
+):
+    """The job lookup must apply the user's core.view_job object permission."""
+    module = job_stream_module
+    manager = _RestrictRecordingManager({7: SimpleNamespace(pk=7)})
+    monkeypatch.setattr(module.JobModel, "objects", manager)
+    user = SimpleNamespace(is_authenticated=True)
+    request = module.HttpRequest()
+    request.user = user
+
+    response = module.JobStreamSSEView().get(request, 7)
+
+    assert response.content_type == "text/event-stream"
+    assert manager.restrict_calls == [(user, "view")]
+    assert manager.unrestricted_filter_calls == 0
+
+
+def test_job_stream_hides_jobs_the_user_cannot_view(job_stream_module, monkeypatch):
+    """A job outside the user's view permission must look exactly like a missing job."""
+    module = job_stream_module
+    denied_user = SimpleNamespace(is_authenticated=False)
+    manager = _RestrictRecordingManager(
+        {7: SimpleNamespace(pk=7)}, denied_users=(denied_user,)
+    )
+    monkeypatch.setattr(module.JobModel, "objects", manager)
+    request = module.HttpRequest()
+    request.user = denied_user
+
+    with pytest.raises(module.Http404) as denied:
+        module.JobStreamSSEView().get(request, 7)
+    with pytest.raises(module.Http404) as missing:
+        module.JobStreamSSEView().get(request, 999)
+
+    assert str(denied.value) == str(missing.value)
+    assert manager.unrestricted_filter_calls == 0
+
+
+def _stream_request(module, *, authenticated: bool, authorization: str | None):
+    request = module.HttpRequest()
+    request.user = SimpleNamespace(is_authenticated=authenticated)
+    request.headers = {"Authorization": authorization} if authorization else {}
+    return request
+
+
+def test_valid_api_token_authenticates_an_anonymous_stream_request(
+    job_stream_module,
+):
+    """API clients authenticate with a token, as on /api/core/jobs/<pk>/."""
+    module = job_stream_module
+    token_user = SimpleNamespace(is_authenticated=True)
+    token = object()
+    module.TokenAuthentication.result = (token_user, token)
+    module.TokenAuthentication.calls = []
+    request = _stream_request(module, authenticated=False, authorization="Bearer x")
+
+    outcome = module.JobStreamSSEView().dispatch(request, pk=1)
+
+    assert outcome == ("dispatched", token_user)
+    assert request.auth is token
+    assert module.TokenAuthentication.calls == [request]
+
+
+def test_invalid_api_token_is_refused_before_the_view_runs(job_stream_module):
+    """A rejected token must not fall through to anonymous handling."""
+    module = job_stream_module
+    module.TokenAuthentication.result = module.AuthenticationFailed("bad")
+    module.TokenAuthentication.calls = []
+    request = _stream_request(module, authenticated=False, authorization="Bearer x")
+
+    outcome = module.JobStreamSSEView().dispatch(request, pk=1)
+
+    assert outcome.status_code == 403
+
+
+def test_token_authentication_is_skipped_without_header_or_for_sessions(
+    job_stream_module,
+):
+    """Only an anonymous request carrying a token consults token authentication."""
+    module = job_stream_module
+    module.TokenAuthentication.result = module.AuthenticationFailed("unused")
+    module.TokenAuthentication.calls = []
+    anonymous = _stream_request(module, authenticated=False, authorization=None)
+    session = _stream_request(module, authenticated=True, authorization="Bearer x")
+
+    assert module.JobStreamSSEView().dispatch(anonymous, pk=1)[0] == "dispatched"
+    assert module.JobStreamSSEView().dispatch(session, pk=1)[0] == "dispatched"
+    assert module.TokenAuthentication.calls == []

@@ -271,6 +271,15 @@ per node, or issuing an authenticated request for every membership entry.
 
 ## Notes
 
+- `job_stream.py` `JobStreamSSEView` streams persisted Job status and log
+  entries. It must keep `TokenAuthenticatedStreamMixin` (API token or session,
+  then `ConditionalLoginRequiredMixin`; API SDK clients follow streams with a
+  token, and NetBox's `TokenConditionalLoginRequiredMixin` ignores tokens when
+  `LOGIN_REQUIRED` is false) and resolve the job via
+  `JobModel.objects.restrict(request.user, "view")`, so access equals NetBox's
+  job detail page; hidden and missing jobs both return 404. It is GET-only and
+  intentionally not `csrf_exempt`. Never resolve a job with an unrestricted
+  queryset in a browser-facing view.
 - `HomeView` is the main dashboard entrypoint and assembles endpoint lists plus derived backend URLs for the templates.
 - Most changes to user-visible behavior land here first, then cascade into templates, static assets, and tests.
 - When adding or changing sync actions, update `urls.py`, `sync.py`, scheduling forms/views, template extensions, and relevant frontend/tests that assert button routes and job flow.

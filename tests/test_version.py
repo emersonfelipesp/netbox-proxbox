@@ -159,9 +159,9 @@ DJANGO_TESTED_NETBOX_ROWS = (
         "netbox_requirements_sha256": (
             "646c5bb635d5b9b126c6af4d56664dfde461608bdcaa8a65c1735ac5d8ddde9b"
         ),
-        "netbox_input_sha256": "a41478ae35ff1a5590609eaafb7dbda21d1a76bf3e083ef8b9a22e0f1be78dbd",
+        "netbox_input_sha256": "4f521b3602fb88aee82df329627aef2e37e73ab199bc71636020dc330cce2911",
         "netbox_lock": "ci/netbox-requirements/v4.5.8-py312-linux-x86_64.txt",
-        "netbox_lock_sha256": "09e6569923b17c79a7911e79cb8455c0f26538bbf8712ad3cfb086b7e37b509c",
+        "netbox_lock_sha256": "73bbf83165829467a72b0fcf38b1c966dc766a6bf3c0d7bf1711df36d2b85396",
     },
     {
         "netbox": "v4.5.10",
@@ -173,9 +173,9 @@ DJANGO_TESTED_NETBOX_ROWS = (
         "netbox_requirements_sha256": (
             "d68f08fb6167317174be89cda3045ee0e2fa34dd6e18ce19db2a31cf31a26e6f"
         ),
-        "netbox_input_sha256": "9542290e73dd22837e1b341c8ad062a0571a768720468fb5aa55892e366054ad",
+        "netbox_input_sha256": "1330408050544316e4d22f1308213274e5d25da152a9f5718bdd0838277cb085",
         "netbox_lock": "ci/netbox-requirements/v4.5.10-py312-linux-x86_64.txt",
-        "netbox_lock_sha256": "794640b821083fb8f9aed2bb3361d2e0d1d10fae44086690cbb5485a9f146844",
+        "netbox_lock_sha256": "ab98339622e9ba8342730e146e7a9f8f241b3edc9af639dd313d07f29335343b",
     },
     {
         "netbox": "v4.6.0",
@@ -187,9 +187,9 @@ DJANGO_TESTED_NETBOX_ROWS = (
         "netbox_requirements_sha256": (
             "0d88cea37b413f22953ead2c2c341c82fe7a5e5d8a01f42632288676db8d66b6"
         ),
-        "netbox_input_sha256": "f6357bff434d7c0585fbaf60526e5d24aead6a277196a1afe4090d7be645e139",
+        "netbox_input_sha256": "6340efc2f529582eaa08e834f9dfb7b39005dcf7714c42dbfe534788328608ce",
         "netbox_lock": "ci/netbox-requirements/v4.6.0-py312-linux-x86_64.txt",
-        "netbox_lock_sha256": "8a7f7dddce57968642e5d5eb93e3b1aaee525599e53e2027bb316c79f68edbcf",
+        "netbox_lock_sha256": "13799a893b72b37909294fc9da3a209a3dc0fd15e61fe729f9a28ce73967b3fc",
     },
     {
         "netbox": "v4.6.6",
@@ -201,9 +201,9 @@ DJANGO_TESTED_NETBOX_ROWS = (
         "netbox_requirements_sha256": (
             "25eb62e54362568599c7701a528a7ac24dbe0400d5311fc496eab866bd6174b9"
         ),
-        "netbox_input_sha256": "29fef741e270b0d5c28f7518e0b68c33847da7c4e5606aaa35b1356acb22f70f",
+        "netbox_input_sha256": "69affed022354777752d55869d8b345a91064f15acc87daeb0defc39232289ca",
         "netbox_lock": "ci/netbox-requirements/v4.6.6-py312-linux-x86_64.txt",
-        "netbox_lock_sha256": "bdf2499346aadb3d907ac49d7e665888040b755d2292e66d0c6f30ede69d466b",
+        "netbox_lock_sha256": "e3cd88c429f5d28aaac91e4ec3cb35463bb17cd85d340f30ed520791ca370078",
     },
     {
         "netbox": "v4.7.0",
@@ -215,9 +215,9 @@ DJANGO_TESTED_NETBOX_ROWS = (
         "netbox_requirements_sha256": (
             "61589a94b25149765d230d3f33597326c3987faae7cbc20aae4c49e825c2b582"
         ),
-        "netbox_input_sha256": "196cc8d2fa0b26276ea0197d0999521b913692a99a087f1e1cfd6f0e0addcaed",
+        "netbox_input_sha256": "5d79acb19a8ef6e7a31d58764adeebdd1095f1ef2931a5558c904b5f349e7e4c",
         "netbox_lock": "ci/netbox-requirements/v4.7.0-py312-linux-x86_64.txt",
-        "netbox_lock_sha256": "43e1a149659f74a3fce26b84b55b572b9e18a19838a76e6027143a1187871947",
+        "netbox_lock_sha256": "f934996cb7717ef2d8ae618f025d42d7b6a5e8e6c17bd69137e84b43c5f6f375",
     },
     {
         "netbox": "v4.6.6",
@@ -229,9 +229,9 @@ DJANGO_TESTED_NETBOX_ROWS = (
         "netbox_requirements_sha256": (
             "25eb62e54362568599c7701a528a7ac24dbe0400d5311fc496eab866bd6174b9"
         ),
-        "netbox_input_sha256": "29fef741e270b0d5c28f7518e0b68c33847da7c4e5606aaa35b1356acb22f70f",
+        "netbox_input_sha256": "69affed022354777752d55869d8b345a91064f15acc87daeb0defc39232289ca",
         "netbox_lock": "ci/netbox-requirements/v4.6.6-pdm-3408441672bf-py312-linux-x86_64.txt",
-        "netbox_lock_sha256": "87c8802d7370c1962b57ee3f65cd758c55b62593fe368532219a0008fd3e3471",
+        "netbox_lock_sha256": "d4afefff667a2a5a414695ab015e096e4ebbe6e82278b48e50e44198c7da4e95",
     },
     {
         "netbox": "v4.7.0",
@@ -244,10 +244,10 @@ DJANGO_TESTED_NETBOX_ROWS = (
         "netbox_requirements_sha256": (
             "61589a94b25149765d230d3f33597326c3987faae7cbc20aae4c49e825c2b582"
         ),
-        "netbox_input_sha256": "196cc8d2fa0b26276ea0197d0999521b913692a99a087f1e1cfd6f0e0addcaed",
+        "netbox_input_sha256": "5d79acb19a8ef6e7a31d58764adeebdd1095f1ef2931a5558c904b5f349e7e4c",
         "netbox_lock": "ci/netbox-requirements/v4.7.0-all-companions-py312-linux-x86_64.txt",
         "netbox_lock_sha256": (
-            "9a139f3a48264459604eec6d5d54d723a6d4c6b3feb43babd26c50384a23574e"
+            "b208a71abc330dfdfd7a77582d4c3cd8e5d5b38c8156248b8db46676b3ef79a6"
         ),
         "pdm_ref": "c96b425b69677107635749860e240576e91041ee",
         "ceph_ref": "227f386148219522476423a85156a72ab215ece5",
@@ -265,10 +265,10 @@ DJANGO_TESTED_NETBOX_ROWS = (
         "netbox_requirements_sha256": (
             "61589a94b25149765d230d3f33597326c3987faae7cbc20aae4c49e825c2b582"
         ),
-        "netbox_input_sha256": "196cc8d2fa0b26276ea0197d0999521b913692a99a087f1e1cfd6f0e0addcaed",
+        "netbox_input_sha256": "5d79acb19a8ef6e7a31d58764adeebdd1095f1ef2931a5558c904b5f349e7e4c",
         "netbox_lock": "ci/netbox-requirements/v4.7.0-openbao-58677ef-py312-linux-x86_64.txt",
         "netbox_lock_sha256": (
-            "71848f2b23af85fd9a91083334ba9d6e99f27a459a07d63ae89796465867ab9b"
+            "4f39759dd554477064ff6c98b15c19facbd696994b57836914bcd56e2cba7608"
         ),
         "openbao_ref": "58677efdd595c34cf0d597ca3efa1951b05ea25e",
         "rpc_ref": "eae471d601423195c28ffa8482422b4c1cb4344d",
@@ -698,7 +698,7 @@ def test_composed_project_input_matches_runtime_and_test_metadata():
 
 def test_pdm_composed_input_and_lock_pin_companion_runtime_metadata():
     pdm_input = _read(COMPOSED_PDM_INPUT_PATH)
-    assert "setuptools>=77.0.3" in pdm_input
+    assert "setuptools>=84.1.0" in pdm_input
     assert "wheel" in pdm_input
     assert "proxmox-sdk>=0.0.12" in pdm_input
     [pdm_row] = [row for row in DJANGO_TESTED_NETBOX_ROWS if row["pdm"]]
@@ -714,7 +714,7 @@ def test_all_companions_input_and_lock_pin_reviewed_runtime_metadata():
         "netbox-pdm c96b425b69677107635749860e240576e91041ee",
         "netbox-packer 31f9ddf9652dbbbb9b34b83604acd888228caae7",
         "proxmox-sdk>=0.0.12",
-        "setuptools>=77.0.3",
+        "setuptools>=84.1.0",
         "wheel",
     }
     for fragment in expected_fragments:
@@ -1037,10 +1037,10 @@ def test_django_tests_verify_composed_dependency_artifact_checksums():
             "${{ matrix.netbox_input_sha256 }}",
             "${{ matrix.netbox_lock_sha256 }}",
             "431e09b72b9bfcba6e4e3776bd49a8449425dea345677c60ea12e7e839ca8b6a",
-            "424c8807691eaa50c53762e6b1dbddbbe4489fe0b2a9bd15d142acb17699d50e",
+            "aa9230c5315c924653f145d27c2e943b43ec67fc49a12fd773350409b3a3f7e5",
             "496d7924629f7aa98452d302a33ce9b47c1533079f4a4320b92ee8b18133cfce",
-            "7b277c8c7baf88778fac40258dca059212097e36dede04d1250f920a3ec7994b",
-            "5c60d62b4e84eaff3350e37045edc8b208c3b28b144815772c7dda0b2f754d85",
+            "0962b208da33cfde00ae12c8e8a00c0388fad5b0235bf6ec5b5d74bd874a128c",
+            "123b5277c50605412ee51337874e4430694074af50adf6fbad7d45aa33a9aa16",
         ),
         "consumption_counts": (1, 1, 1, 14),
         "targets_present": (

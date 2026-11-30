@@ -15,7 +15,7 @@ django-storages==1.14.6
 django-tables2==3.0.1
 django-taggit==6.1.0
 django-timezone-field==7.2.2
-djangorestframework==3.18.0
+djangorestframework==3.18.2
 drf-spectacular==0.30.0
 drf-spectacular-sidecar==2026.9.1
 feedparser==6.0.14
@@ -35,10 +35,10 @@ PyYAML==6.0.3
 redis==7.4.1
 requests==2.34.2
 rq==2.12.0
-social-auth-app-django==6.0.1
-oauthlib==4.0.0
+social-auth-app-django==7.1.0
+oauthlib==4.0.1
 PyJWT==2.15.0
-social-auth-core==5.1.0
+social-auth-core==6.2.0
 urllib3==2.8.0
 sorl-thumbnail==13.1.0
 strawberry-graphql==0.327.2

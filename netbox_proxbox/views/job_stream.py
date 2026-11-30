@@ -11,11 +11,18 @@ import time
 from collections.abc import Callable, Generator
 
 from core.choices import JobStatusChoices
-from django.http import Http404, HttpRequest, StreamingHttpResponse
-from django.utils.decorators import method_decorator
+from django.http import (
+    Http404,
+    HttpRequest,
+    HttpResponse,
+    HttpResponseForbidden,
+    StreamingHttpResponse,
+)
 from django.views import View
-from django.views.decorators.csrf import csrf_exempt
+from netbox.api.authentication import TokenAuthentication
 from netbox.jobs import Job as JobModel
+from rest_framework.exceptions import AuthenticationFailed
+from utilities.views import ConditionalLoginRequiredMixin
 
 logger = logging.getLogger(__name__)
 
@@ -281,15 +288,48 @@ def _emit_job_log_events(
     return len(log_entries)
 
 
-@method_decorator(csrf_exempt, name="dispatch")
-class JobStreamSSEView(View):
-    """Stream SSE for job status, progress, and live log entries."""
+class TokenAuthenticatedStreamMixin(ConditionalLoginRequiredMixin):
+    """Authenticate a supplied NetBox API token before the login check.
+
+    NetBox's own ``TokenConditionalLoginRequiredMixin`` reads the token only
+    when ``LOGIN_REQUIRED`` is true. API clients that follow a job stream also
+    read ``/api/core/jobs/<pk>/``, which always honors the token, so this
+    mixin authenticates a supplied token whenever the session is anonymous.
+    The resolved user then passes through the ordinary login check and the
+    view's own object-permission lookup. An invalid token is refused.
+    """
+
+    def dispatch(
+        self, request: HttpRequest, *args: object, **kwargs: object
+    ) -> HttpResponse:
+        """Bind a valid API token's user, then apply the conditional login check."""
+        if not request.user.is_authenticated and request.headers.get("Authorization"):
+            try:
+                auth_info = TokenAuthentication().authenticate(request)
+            except AuthenticationFailed:
+                return HttpResponseForbidden("Invalid token")
+            if auth_info is not None:
+                request.user, request.auth = auth_info
+        return super().dispatch(request, *args, **kwargs)
+
+
+class JobStreamSSEView(TokenAuthenticatedStreamMixin, View):
+    """Stream SSE for job status, progress, and live log entries.
+
+    Access matches NetBox's own job detail page and ``/api/core/jobs/<pk>/``:
+    a session or a valid API token authenticates the caller,
+    ``LOGIN_REQUIRED`` is enforced, and the job is resolved through
+    ``Job.objects.restrict(user, "view")`` so the ``core.view_job`` object
+    permission (with its constraints and ``EXEMPT_VIEW_PERMISSIONS``) applies.
+    A job the user cannot view returns 404, the same as a missing job, so the
+    endpoint does not reveal which job IDs exist.
+    """
 
     http_method_names = ["get"]
 
     def get(self, request: HttpRequest, pk: int) -> StreamingHttpResponse:
-        """Handle get."""
-        job = JobModel.objects.filter(pk=pk).first()
+        """Stream events for a job the requesting user is allowed to view."""
+        job = JobModel.objects.restrict(request.user, "view").filter(pk=pk).first()
         if not job:
             raise Http404("Job not found")
 

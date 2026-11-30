@@ -506,6 +506,12 @@ backend target edits remain drafts.
   Implementation belongs only in `emersonfelipesp/netbox-proxbox`.
 - Disabled endpoints are a hard no-network gate for API, SSH, console, sync, and
   monitoring actions.
+- Every plain Django `View` must authenticate and authorize itself; NetBox has
+  no global login middleware. The job SSE stream (`JobStreamSSEView`) uses
+  `TokenAuthenticatedStreamMixin` (session or API token, then
+  `ConditionalLoginRequiredMixin`) plus `Job.objects.restrict(user, "view")` and
+  returns 404 for hidden jobs; keep parity with the core job detail page and
+  `/api/core/jobs/<pk>/`.
 - Browser console authentication, tickets, upstream URLs, credentials, and TLS
   decisions remain server-side. Never serialize console secrets to templates or
   browser-readable configuration.
