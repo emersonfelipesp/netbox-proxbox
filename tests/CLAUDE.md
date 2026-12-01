@@ -106,6 +106,19 @@ endpoint deletion, including queryset deletion, works without the companion and
 refuses remaining references; and narrow endpoint forms report storage errors as
 non-field errors.
 
+`test_openbao_optional_import_guard.py` (mocked suite) and
+`test_openbao_optional_import_guard_django.py` (real-Django matrix) keep
+OpenBao optional forever. The static guard parses every model module and rejects
+an `integrations.openbao*` or `netbox_openbao` import that is not reached only
+after an OpenBao storage decision; it is mutation-tested against the pre-fix
+`FastAPIEndpoint.token` shape and pins the neutral owner and reference-field
+lists against the provider specs. The runtime guard purges and blocks every
+OpenBao module, then round-trips each secret owner and builds the sync backend
+auth headers under explicit and Automatic Legacy selection. ORM `save()` and
+`delete()` run outside the blocker: they pass through the OpenBao reference and
+downgrade guards that `ready()` installs at startup, which must stay
+unconditional and fail loudly at startup if their module is missing.
+
 `test_openbao_node_assignments_django.py` is the real-provider complement for
 node SSH material. It covers selected password/key-pair create and rotation,
 the exact primary `login` assignment to a linked `dcim.Device`, deferred

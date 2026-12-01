@@ -197,10 +197,10 @@ topology.
 
 ### Version
 
-- Plugin version: `0.0.33.post2`
+- Plugin version: `0.0.33.post3`
 - NetBox compatibility: `4.5.8` through `4.7.99`
-- Current source compatibility: `netbox-proxbox 0.0.33.post2` requires proxbox-api 0.0.33.post2 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with `proxmox-sdk 0.0.16.post1` and `netbox-sdk 0.0.13`.
-- Documented released runtime pairing: `netbox-proxbox 0.0.33.post2`,
+- Current source compatibility: `netbox-proxbox 0.0.33.post3` requires proxbox-api 0.0.33.post2 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with `proxmox-sdk 0.0.16.post1` and `netbox-sdk 0.0.13`.
+- Documented released runtime pairing: `netbox-proxbox 0.0.33.post3`,
   `proxbox-api 0.0.33.post2`, `proxmox-sdk 0.0.16.post1`, and `netbox-sdk 0.0.13`
 
 ---
@@ -1776,7 +1776,7 @@ and use reviewed explicit recovery rather than rewriting applied history.
 
 ## Released backend pairing
 
-The released runtime pairing is netbox-proxbox 0.0.33.post2 with proxbox-api 0.0.33.post2, proxmox-sdk 0.0.16.post1, and netbox-sdk 0.0.13. Deploy and qualify the backend before the plugin.
+The released runtime pairing is netbox-proxbox 0.0.33.post3 with proxbox-api 0.0.33.post2, proxmox-sdk 0.0.16.post1, and netbox-sdk 0.0.13. Deploy and qualify the backend before the plugin.
 
 ## Version 0.0.33 stable Proxmox VE 9.3 guest UID identity
 
@@ -1791,6 +1791,15 @@ name-collision and duplicate_name_resolved behavior remains unchanged.
 
 The candidate pairs with proxbox-api 0.0.33 and proxmox-sdk 0.0.16.post1.
 Deploy proxbox-api 0.0.33 first. Exactly one migration, 0109, is new.
+
+## Version 0.0.33.post3 optional OpenBao
+
+Version 0.0.33.post3 keeps the proxbox-api 0.0.33.post2 pairing. With Legacy
+Fernet storage selected, credential accessors and synchronization never import
+OpenBao integration code; storage selection lives in the vendor-neutral
+`netbox_proxbox/credential_storage.py`. A static AST guard and a real-NetBox
+runtime guard keep OpenBao optional. This release adds no migration;
+`0109_guest_uid_identity` remains the schema tip.
 
 ## Version 0.0.33.post2 backend pairing
 

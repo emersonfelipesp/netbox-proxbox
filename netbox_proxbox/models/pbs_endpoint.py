@@ -112,23 +112,25 @@ class PBSEndpoint(EndpointBase):
     @property
     def token_secret(self) -> str:
         """Decrypt and return the PBS API token secret."""
-        from netbox_proxbox.integrations.openbao_single import (
-            owner_uses_openbao_storage,
-            resolve_single_secret,
+        from netbox_proxbox.credential_storage import (
+            single_secret_owner_uses_openbao_storage as owner_uses_openbao_storage,
         )
 
         if owner_uses_openbao_storage(self):
+            from netbox_proxbox.integrations.openbao_single import resolve_single_secret
+
             return resolve_single_secret(self)
         return decrypt_primary_secret(self.token_secret_enc)
 
     @token_secret.setter
     def token_secret(self, value: object | None) -> None:
-        from netbox_proxbox.integrations.openbao_single import (
-            owner_uses_openbao_storage,
-            store_single_secret,
+        from netbox_proxbox.credential_storage import (
+            single_secret_owner_uses_openbao_storage as owner_uses_openbao_storage,
         )
 
         if owner_uses_openbao_storage(self):
+            from netbox_proxbox.integrations.openbao_single import store_single_secret
+
             if value not in (None, ""):
                 store_single_secret(self, str(value))
             return
@@ -143,14 +145,15 @@ class PBSEndpoint(EndpointBase):
     def credential_encryption_state(self) -> str:
         """Return a secret-free state for dashboards and companion tables."""
 
-        from netbox_proxbox.integrations.openbao_single import (
-            owner_uses_openbao_storage,
-        )
-        from netbox_proxbox.integrations.openbao_single_pending import (
-            pending_single_secret,
+        from netbox_proxbox.credential_storage import (
+            single_secret_owner_uses_openbao_storage as owner_uses_openbao_storage,
         )
 
         if owner_uses_openbao_storage(self):
+            from netbox_proxbox.integrations.openbao_single_pending import (
+                pending_single_secret,
+            )
+
             configured = bool(
                 self.openbao_token_credential_uuid or pending_single_secret(self)
             )

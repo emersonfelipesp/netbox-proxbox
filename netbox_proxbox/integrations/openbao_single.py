@@ -18,13 +18,12 @@ from .openbao_single_pending import (
 
 def owner_uses_openbao_storage(owner: Any) -> bool:
     """Return the effective plugin-wide backend for a single-secret owner."""
-    from .openbao import effective_credential_storage_backend
+    from netbox_proxbox.credential_storage import (
+        single_secret_owner_uses_openbao_storage,
+    )
 
     spec_for(owner)
-    return (
-        effective_credential_storage_backend()
-        == CredentialStorageBackendChoices.OPENBAO
-    )
+    return single_secret_owner_uses_openbao_storage(owner)
 
 
 @sensitive_variables()

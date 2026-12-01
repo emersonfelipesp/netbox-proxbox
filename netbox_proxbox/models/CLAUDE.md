@@ -31,6 +31,13 @@ mark encrypted fields before writes, and preserve recovery-state behavior.
 References to records outside this plugin must be opaque identifiers unless the
 target is a declared public dependency with a stable Django model contract.
 
+Secret accessors decide storage through `netbox_proxbox.credential_storage`
+before any OpenBao import, and import `integrations.openbao*` only inside the
+OpenBao branch (an `if <uses_openbao_storage>:` body or after an
+`if not <uses_openbao_storage>: return/raise` exit). Legacy Fernet must work
+with every OpenBao module absent; `tests/test_openbao_optional_import_guard.py`
+rejects any other shape.
+
 Required OpenBao secret resolvers remain fail-loud. SSH reuse readiness catches
 expected `ValidationError` and `EncryptionError` and reports false; model clean
 attaches storage failures to the credential-source field. Endpoint list

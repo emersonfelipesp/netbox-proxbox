@@ -224,6 +224,7 @@ def _load_proxmox_endpoint(monkeypatch):
     monkeypatch.delitem(
         sys.modules, "netbox_proxbox.integrations.openbao", raising=False
     )
+    monkeypatch.delitem(sys.modules, "netbox_proxbox.credential_storage", raising=False)
     _stub_proxmox_endpoint_dependencies(monkeypatch)
     spec = importlib.util.spec_from_file_location(
         "_prox_endpoint_under_test", MODEL_PATH

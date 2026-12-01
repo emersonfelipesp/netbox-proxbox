@@ -236,7 +236,7 @@ class EndpointSSHFormBranchTest(TestCase):
         form, errors = _helper_form(endpoint, cleaned_data)
 
         with patch(
-            "netbox_proxbox.integrations.openbao.endpoint_uses_openbao_storage",
+            "netbox_proxbox.credential_storage.endpoint_uses_openbao_storage",
             return_value=False,
         ):
             form._clean_ssh_credentials()
@@ -277,7 +277,7 @@ class EndpointSSHFormBranchTest(TestCase):
             with self.subTest(cleaned_data=cleaned_data):
                 form, errors = _helper_form(endpoint, cleaned_data)
                 with patch(
-                    "netbox_proxbox.integrations.openbao.endpoint_uses_openbao_storage",
+                    "netbox_proxbox.credential_storage.endpoint_uses_openbao_storage",
                     return_value=False,
                 ):
                     form._clean_ssh_credentials()
@@ -319,7 +319,7 @@ class EndpointSSHFormBranchTest(TestCase):
                         },
                     )
                     with patch(
-                        "netbox_proxbox.integrations.openbao.endpoint_uses_openbao_storage",
+                        "netbox_proxbox.credential_storage.endpoint_uses_openbao_storage",
                         return_value=uses_openbao,
                     ):
                         form._clean_ssh_credentials()
@@ -353,7 +353,7 @@ class EndpointSSHFormBranchTest(TestCase):
         )
 
         with patch(
-            "netbox_proxbox.integrations.openbao.endpoint_uses_openbao_storage",
+            "netbox_proxbox.credential_storage.endpoint_uses_openbao_storage",
             return_value=False,
         ):
             form._clean_ssh_credentials()
@@ -491,7 +491,7 @@ class EndpointSSHFormBranchTest(TestCase):
                 }
                 form, _errors = _helper_form(endpoint, data)
                 with patch(
-                    "netbox_proxbox.integrations.openbao.endpoint_uses_openbao_storage",
+                    "netbox_proxbox.credential_storage.endpoint_uses_openbao_storage",
                     return_value=uses_openbao,
                 ):
                     self.assertTrue(
@@ -733,7 +733,7 @@ class EndpointSSHFormBranchTest(TestCase):
                 self.assertTrue(form.is_valid(), form.errors.as_data())
                 with (
                     patch(
-                        "netbox_proxbox.integrations.openbao.endpoint_uses_openbao_storage",
+                        "netbox_proxbox.credential_storage.endpoint_uses_openbao_storage",
                         return_value=True,
                     ),
                     patch(

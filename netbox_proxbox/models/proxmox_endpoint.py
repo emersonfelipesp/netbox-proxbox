@@ -41,6 +41,15 @@ from netbox_proxbox.validators import validate_node_device_name_template
 
 
 logger = logging.getLogger(__name__)
+
+# Provider reference columns for endpoint credentials. Must match the keys of
+# ``integrations.openbao_pending.SLOTS``; a contract test pins that.
+OPENBAO_REFERENCE_FIELDS = (
+    "openbao_password_credential_uuid",
+    "openbao_token_credential_uuid",
+    "openbao_ssh_password_credential_uuid",
+    "openbao_ssh_keypair_credential_uuid",
+)
 _PENDING_PASSWORD_UNSET = object()
 
 
@@ -887,26 +896,29 @@ class ProxmoxEndpoint(EndpointBase):
                     "the backend grant is revoked."
                 )
             )
+        from netbox_proxbox.credential_storage import is_netbox_openbao_installed
+
+        if not is_netbox_openbao_installed():
+            # OpenBao is optional: without the companion, only stale provider
+            # references need the OpenBao-aware delete path (which refuses).
+            if not any(getattr(self, name) for name in OPENBAO_REFERENCE_FIELDS):
+                return super().delete(*args, **kwargs)
         from netbox_proxbox.integrations.openbao_writer import delete_endpoint
 
         return delete_endpoint(self, super().delete, args, kwargs)
 
     def purge_openbao_credentials(self, *, user: object | None = None) -> None:
         """Queue removal of this endpoint's OpenBao references and assignments."""
-        from netbox_proxbox.integrations.openbao import (
-            clear_endpoint_openbao_credential,
-            endpoint_uses_openbao_storage,
-        )
+        from netbox_proxbox.credential_storage import endpoint_uses_openbao_storage
 
         if not endpoint_uses_openbao_storage(self):
             return
+        from netbox_proxbox.integrations.openbao import (
+            clear_endpoint_openbao_credential,
+        )
+
         actor = user or getattr(self, "_openbao_actor_user", None)
-        for field_name in (
-            "openbao_password_credential_uuid",
-            "openbao_token_credential_uuid",
-            "openbao_ssh_password_credential_uuid",
-            "openbao_ssh_keypair_credential_uuid",
-        ):
+        for field_name in OPENBAO_REFERENCE_FIELDS:
             if getattr(self, field_name, None):
                 clear_endpoint_openbao_credential(
                     self,
@@ -917,21 +929,24 @@ class ProxmoxEndpoint(EndpointBase):
     @property
     def password(self) -> str:
         """Return the Proxmox password secret."""
+        from netbox_proxbox.credential_storage import endpoint_uses_openbao_storage
+
+        if not endpoint_uses_openbao_storage(self):
+            return decrypt_primary_secret(self.password_enc)
         from netbox_proxbox.integrations.openbao import resolve_endpoint_password
 
         return resolve_endpoint_password(self)
 
     @password.setter
     def password(self, value: object | None) -> None:
-        from netbox_proxbox.integrations.openbao import (
-            endpoint_uses_openbao_storage,
-            store_endpoint_password,
-        )
+        from netbox_proxbox.credential_storage import endpoint_uses_openbao_storage
         from netbox_proxbox.services.encryption_recovery import (
             mark_encrypted_fields_for_write,
         )
 
         if endpoint_uses_openbao_storage(self):
+            from netbox_proxbox.integrations.openbao import store_endpoint_password
+
             if value:
                 store_endpoint_password(
                     self, str(value), user=self._openbao_interaction_user()
@@ -955,21 +970,24 @@ class ProxmoxEndpoint(EndpointBase):
     @property
     def token_value(self) -> str:
         """Return the Proxmox API token value secret."""
+        from netbox_proxbox.credential_storage import endpoint_uses_openbao_storage
+
+        if not endpoint_uses_openbao_storage(self):
+            return decrypt_primary_secret(self.token_value_enc)
         from netbox_proxbox.integrations.openbao import resolve_endpoint_token_value
 
         return resolve_endpoint_token_value(self)
 
     @token_value.setter
     def token_value(self, value: object | None) -> None:
-        from netbox_proxbox.integrations.openbao import (
-            endpoint_uses_openbao_storage,
-            store_endpoint_api_token,
-        )
+        from netbox_proxbox.credential_storage import endpoint_uses_openbao_storage
         from netbox_proxbox.services.encryption_recovery import (
             mark_encrypted_fields_for_write,
         )
 
         if endpoint_uses_openbao_storage(self):
+            from netbox_proxbox.integrations.openbao import store_endpoint_api_token
+
             if value:
                 store_endpoint_api_token(
                     self, str(value), user=self._openbao_interaction_user()
@@ -993,7 +1011,7 @@ class ProxmoxEndpoint(EndpointBase):
     @property
     def password_encryption_state(self) -> str:
         """Return a secret-free state for forms, dashboards, and list views."""
-        from netbox_proxbox.integrations.openbao import endpoint_uses_openbao_storage
+        from netbox_proxbox.credential_storage import endpoint_uses_openbao_storage
         from netbox_proxbox.services.encryption_recovery import ciphertext_state
 
         if endpoint_uses_openbao_storage(self):
@@ -1007,7 +1025,7 @@ class ProxmoxEndpoint(EndpointBase):
     @property
     def token_value_encryption_state(self) -> str:
         """Return a secret-free state for the stored API-token value."""
-        from netbox_proxbox.integrations.openbao import endpoint_uses_openbao_storage
+        from netbox_proxbox.credential_storage import endpoint_uses_openbao_storage
         from netbox_proxbox.services.encryption_recovery import ciphertext_state
 
         if endpoint_uses_openbao_storage(self):
@@ -1048,7 +1066,7 @@ class ProxmoxEndpoint(EndpointBase):
         if self.ssh_credential_source == SSH_CRED_SOURCE_SERVICE:
             credential = self._service_ssh_credential()
             return bool(credential and credential.has_password)
-        from netbox_proxbox.integrations.openbao import endpoint_uses_openbao_storage
+        from netbox_proxbox.credential_storage import endpoint_uses_openbao_storage
 
         if endpoint_uses_openbao_storage(self):
             return bool(self.openbao_ssh_password_credential_uuid)
@@ -1060,7 +1078,7 @@ class ProxmoxEndpoint(EndpointBase):
         if self.ssh_credential_source == SSH_CRED_SOURCE_SERVICE:
             credential = self._service_ssh_credential()
             return bool(credential and credential.has_private_key)
-        from netbox_proxbox.integrations.openbao import endpoint_uses_openbao_storage
+        from netbox_proxbox.credential_storage import endpoint_uses_openbao_storage
 
         if endpoint_uses_openbao_storage(self):
             return bool(self.openbao_ssh_keypair_credential_uuid)
@@ -1158,15 +1176,14 @@ class ProxmoxEndpoint(EndpointBase):
 
     def set_ssh_password(self, plaintext: str, *, key: str) -> None:
         """Store the endpoint fallback SSH password."""
-        from netbox_proxbox.integrations.openbao import (
-            endpoint_uses_openbao_storage,
-            store_endpoint_ssh_password,
-        )
+        from netbox_proxbox.credential_storage import endpoint_uses_openbao_storage
         from netbox_proxbox.services.encryption_recovery import (
             mark_encrypted_fields_for_write,
         )
 
         if endpoint_uses_openbao_storage(self):
+            from netbox_proxbox.integrations.openbao import store_endpoint_ssh_password
+
             actor = self._openbao_interaction_user()
             if plaintext:
                 store_endpoint_ssh_password(self, plaintext, user=actor)
@@ -1195,12 +1212,13 @@ class ProxmoxEndpoint(EndpointBase):
             return credential.get_password(
                 key=key, user=self._openbao_interaction_user()
             )
-        from netbox_proxbox.integrations.openbao import (
-            endpoint_uses_openbao_storage,
-            resolve_endpoint_ssh_password,
-        )
+        from netbox_proxbox.credential_storage import endpoint_uses_openbao_storage
 
         if endpoint_uses_openbao_storage(self):
+            from netbox_proxbox.integrations.openbao import (
+                resolve_endpoint_ssh_password,
+            )
+
             return resolve_endpoint_ssh_password(
                 self, user=self._openbao_interaction_user()
             )
@@ -1208,15 +1226,14 @@ class ProxmoxEndpoint(EndpointBase):
 
     def set_ssh_private_key(self, plaintext: str, *, key: str) -> None:
         """Store the endpoint fallback SSH private key."""
-        from netbox_proxbox.integrations.openbao import (
-            endpoint_uses_openbao_storage,
-            store_endpoint_ssh_keypair,
-        )
+        from netbox_proxbox.credential_storage import endpoint_uses_openbao_storage
         from netbox_proxbox.services.encryption_recovery import (
             mark_encrypted_fields_for_write,
         )
 
         if endpoint_uses_openbao_storage(self):
+            from netbox_proxbox.integrations.openbao import store_endpoint_ssh_keypair
+
             actor = self._openbao_interaction_user()
             if plaintext:
                 store_endpoint_ssh_keypair(
@@ -1249,12 +1266,13 @@ class ProxmoxEndpoint(EndpointBase):
             return credential.get_private_key(
                 key=key, user=self._openbao_interaction_user()
             )
-        from netbox_proxbox.integrations.openbao import (
-            endpoint_uses_openbao_storage,
-            resolve_endpoint_ssh_private_key,
-        )
+        from netbox_proxbox.credential_storage import endpoint_uses_openbao_storage
 
         if endpoint_uses_openbao_storage(self):
+            from netbox_proxbox.integrations.openbao import (
+                resolve_endpoint_ssh_private_key,
+            )
+
             return resolve_endpoint_ssh_private_key(
                 self, user=self._openbao_interaction_user()
             )
@@ -1286,15 +1304,26 @@ class ProxmoxEndpoint(EndpointBase):
         """Validate endpoint identity plus optional SSH terminal fallback fields."""
         super().clean()
         self._validate_ssh_service_ownership()
-        from netbox_proxbox.integrations.openbao import (
-            validate_write_mode_openbao_requirements,
+        from netbox_proxbox.credential_storage import (
+            effective_credential_storage_backend,
         )
 
-        validate_write_mode_openbao_requirements(
-            self,
-            allow_writes=bool(self.allow_writes),
-            storage_backend=self.credential_storage_backend or None,
-        )
+        if (
+            self.allow_writes
+            and effective_credential_storage_backend(
+                self, override=self.credential_storage_backend or None
+            )
+            == CredentialStorageBackendChoices.OPENBAO
+        ):
+            from netbox_proxbox.integrations.openbao import (
+                validate_write_mode_openbao_requirements,
+            )
+
+            validate_write_mode_openbao_requirements(
+                self,
+                allow_writes=bool(self.allow_writes),
+                storage_backend=self.credential_storage_backend or None,
+            )
         if (
             self.service_monitoring_enabled
             and not self._service_monitoring_eligible_for_validation()

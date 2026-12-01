@@ -2,12 +2,18 @@
 
 from __future__ import annotations
 
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.urls import reverse
 from django.utils.translation import gettext_lazy as _
 from django.views.decorators.debug import sensitive_variables
 
 from netbox.models import NetBoxModel
+
+from netbox_proxbox.credential_storage import (
+    CLOUDINIT_LEGACY_READ_ERROR as _CLOUDINIT_LEGACY_READ_ERROR,
+    CLOUDINIT_LEGACY_WRITE_ERROR as _CLOUDINIT_LEGACY_WRITE_ERROR,
+)
 
 
 class ProxmoxVMCloudInit(NetBoxModel):
@@ -236,6 +242,10 @@ class ProxmoxVMCloudInit(NetBoxModel):
     @property
     def password_configured(self) -> bool:
         """Return secret-free VM login-password readiness metadata."""
+        from netbox_proxbox.credential_storage import cloudinit_uses_openbao_storage
+
+        if not cloudinit_uses_openbao_storage():
+            return self.credential_reference_id is not None
         from netbox_proxbox.integrations.openbao_cloudinit import (
             cloudinit_secret_configured,
         )
@@ -245,6 +255,10 @@ class ProxmoxVMCloudInit(NetBoxModel):
     @property
     def private_key_configured(self) -> bool:
         """Return secret-free VM login-keypair readiness metadata."""
+        from netbox_proxbox.credential_storage import cloudinit_uses_openbao_storage
+
+        if not cloudinit_uses_openbao_storage():
+            return self.credential_reference_id is not None
         from netbox_proxbox.integrations.openbao_cloudinit import (
             cloudinit_secret_configured,
         )
@@ -256,6 +270,10 @@ class ProxmoxVMCloudInit(NetBoxModel):
         self, value: object | None, *, user: object = None, request: object = None
     ) -> None:
         """Queue a VM login password for the selected credential backend."""
+        from netbox_proxbox.credential_storage import cloudinit_uses_openbao_storage
+
+        if not cloudinit_uses_openbao_storage():
+            raise ValidationError(_CLOUDINIT_LEGACY_WRITE_ERROR)
         from netbox_proxbox.integrations.openbao_cloudinit import (
             queue_cloudinit_secret,
         )
@@ -267,6 +285,10 @@ class ProxmoxVMCloudInit(NetBoxModel):
         self, value: object | None, *, user: object = None, request: object = None
     ) -> None:
         """Queue a VM login keypair for the selected credential backend."""
+        from netbox_proxbox.credential_storage import cloudinit_uses_openbao_storage
+
+        if not cloudinit_uses_openbao_storage():
+            raise ValidationError(_CLOUDINIT_LEGACY_WRITE_ERROR)
         from netbox_proxbox.integrations.openbao_cloudinit import (
             queue_cloudinit_secret,
         )
@@ -275,6 +297,10 @@ class ProxmoxVMCloudInit(NetBoxModel):
 
     def get_password(self, *, user: object = None) -> str:
         """Resolve the selected OpenBao password without legacy fallback."""
+        from netbox_proxbox.credential_storage import cloudinit_uses_openbao_storage
+
+        if not cloudinit_uses_openbao_storage():
+            raise ValidationError(_CLOUDINIT_LEGACY_READ_ERROR)
         from netbox_proxbox.integrations.openbao_cloudinit import (
             resolve_cloudinit_secret,
         )
@@ -283,6 +309,10 @@ class ProxmoxVMCloudInit(NetBoxModel):
 
     def get_private_key(self, *, user: object = None) -> str:
         """Resolve the selected OpenBao private key without legacy fallback."""
+        from netbox_proxbox.credential_storage import cloudinit_uses_openbao_storage
+
+        if not cloudinit_uses_openbao_storage():
+            raise ValidationError(_CLOUDINIT_LEGACY_READ_ERROR)
         from netbox_proxbox.integrations.openbao_cloudinit import (
             resolve_cloudinit_secret,
         )

@@ -191,24 +191,26 @@ class FastAPIEndpoint(EndpointBase):
     @property
     def token(self) -> str:
         """Decrypt and return the proxbox-api backend token."""
-        from netbox_proxbox.integrations.openbao_single import (
-            owner_uses_openbao_storage,
-            resolve_single_secret,
+        from netbox_proxbox.credential_storage import (
+            single_secret_owner_uses_openbao_storage as owner_uses_openbao_storage,
         )
 
         if owner_uses_openbao_storage(self):
+            from netbox_proxbox.integrations.openbao_single import resolve_single_secret
+
             return resolve_single_secret(self)
         return decrypt_primary_secret(str(self.token_enc or ""))
 
     @token.setter
     def token(self, value: object | None) -> None:
-        from netbox_proxbox.integrations.openbao_single import (
-            owner_uses_openbao_storage,
-            store_single_secret,
+        from netbox_proxbox.credential_storage import (
+            single_secret_owner_uses_openbao_storage as owner_uses_openbao_storage,
         )
 
         self._backend_key_token_explicitly_assigned = True
         if owner_uses_openbao_storage(self):
+            from netbox_proxbox.integrations.openbao_single import store_single_secret
+
             if value not in (None, ""):
                 store_single_secret(self, str(value))
             return
@@ -223,14 +225,15 @@ class FastAPIEndpoint(EndpointBase):
     def credential_encryption_state(self) -> str:
         """Return a secret-free list/dashboard state for the stored backend key."""
 
-        from netbox_proxbox.integrations.openbao_single import (
-            owner_uses_openbao_storage,
-        )
-        from netbox_proxbox.integrations.openbao_single_pending import (
-            pending_single_secret,
+        from netbox_proxbox.credential_storage import (
+            single_secret_owner_uses_openbao_storage as owner_uses_openbao_storage,
         )
 
         if owner_uses_openbao_storage(self):
+            from netbox_proxbox.integrations.openbao_single_pending import (
+                pending_single_secret,
+            )
+
             configured = bool(
                 self.openbao_token_credential_uuid or pending_single_secret(self)
             )

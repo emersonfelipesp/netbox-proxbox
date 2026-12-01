@@ -190,14 +190,15 @@ class FirecrackerHost(NetBoxModel):
 
     @property
     def token_configured(self) -> bool:
-        from netbox_proxbox.integrations.openbao_single import (
-            owner_uses_openbao_storage,
-        )
-        from netbox_proxbox.integrations.openbao_single_pending import (
-            pending_single_secret,
+        from netbox_proxbox.credential_storage import (
+            single_secret_owner_uses_openbao_storage as owner_uses_openbao_storage,
         )
 
         if owner_uses_openbao_storage(self):
+            from netbox_proxbox.integrations.openbao_single_pending import (
+                pending_single_secret,
+            )
+
             return bool(
                 self.openbao_agent_token_credential_uuid or pending_single_secret(self)
             )
@@ -207,8 +208,8 @@ class FirecrackerHost(NetBoxModel):
     def credential_encryption_state(self) -> str:
         """Return a secret-free state for the encrypted host-agent token."""
 
-        from netbox_proxbox.integrations.openbao_single import (
-            owner_uses_openbao_storage,
+        from netbox_proxbox.credential_storage import (
+            single_secret_owner_uses_openbao_storage as owner_uses_openbao_storage,
         )
 
         if owner_uses_openbao_storage(self):
@@ -235,12 +236,13 @@ class FirecrackerHost(NetBoxModel):
         return max(self.capacity_disk_mib - self.allocated_disk_mib, 0)
 
     def set_agent_token(self, plaintext: str, *, key: str) -> None:
-        from netbox_proxbox.integrations.openbao_single import (
-            owner_uses_openbao_storage,
-            store_single_secret,
+        from netbox_proxbox.credential_storage import (
+            single_secret_owner_uses_openbao_storage as owner_uses_openbao_storage,
         )
 
         if owner_uses_openbao_storage(self):
+            from netbox_proxbox.integrations.openbao_single import store_single_secret
+
             store_single_secret(self, plaintext)
             return
         from netbox_proxbox.services.encryption_recovery import (
@@ -251,12 +253,13 @@ class FirecrackerHost(NetBoxModel):
         self.agent_token_enc = enc_helpers.encrypt(plaintext, key=key)
 
     def get_agent_token(self, *, key: str) -> str:
-        from netbox_proxbox.integrations.openbao_single import (
-            owner_uses_openbao_storage,
-            resolve_single_secret,
+        from netbox_proxbox.credential_storage import (
+            single_secret_owner_uses_openbao_storage as owner_uses_openbao_storage,
         )
 
         if owner_uses_openbao_storage(self):
+            from netbox_proxbox.integrations.openbao_single import resolve_single_secret
+
             return resolve_single_secret(self)
         return enc_helpers.decrypt(self.agent_token_enc, key=key)
 

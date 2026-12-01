@@ -5,6 +5,12 @@ Imports at module load time may use NetBox, Django, declared dependencies, and
 this package only. Optional companion integrations must be imported lazily and
 must degrade safely when absent.
 
+OpenBao is optional forever. With Legacy Fernet storage effective, no code may
+import `netbox_openbao` or any `netbox_proxbox.integrations.openbao*` module.
+Resolve the backend through `credential_storage.py` first and import OpenBao
+modules only inside the OpenBao branch; `tests/test_openbao_optional_import_guard*.py`
+enforce this.
+
 Keep secrets encrypted at rest and out of serializers, templates, change logs,
 exceptions, and ordinary exports. Keep network access bounded by destination
 validation, redirect refusal for credentialed requests, timeouts, and TLS

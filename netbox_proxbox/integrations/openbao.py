@@ -23,6 +23,7 @@ if TYPE_CHECKING:
     )
 
 from netbox_proxbox.choices import CredentialStorageBackendChoices
+from netbox_proxbox import credential_storage as _storage
 
 logger = logging.getLogger("netbox_proxbox.integrations.openbao")
 
@@ -100,11 +101,7 @@ def credential_assignment_readiness(owner: Any) -> tuple[bool, str]:
 
 def is_netbox_openbao_installed() -> bool:
     """Return ``True`` when netbox-openbao is enabled in this NetBox."""
-    try:
-        from django.conf import settings
-    except Exception:  # noqa: BLE001 - Django not ready
-        return False
-    return "netbox_openbao" in (getattr(settings, "PLUGINS", []) or [])
+    return _storage.is_netbox_openbao_installed()
 
 
 def hide_unavailable_openbao_choice(field: Any, *, current: str | None) -> None:
@@ -177,9 +174,7 @@ def register_openbao_assignable_models() -> None:
 
 
 def _plugin_settings() -> ProxboxPluginSettings | None:
-    from netbox_proxbox.models import ProxboxPluginSettings
-
-    return ProxboxPluginSettings.objects.first()
+    return _storage.plugin_settings_row()
 
 
 def effective_credential_storage_backend(
@@ -188,20 +183,7 @@ def effective_credential_storage_backend(
     override: str | None = None,
 ) -> str:
     """Resolve the storage backend for *endpoint* or the plugin default."""
-    if override:
-        return override
-    if endpoint is not None:
-        endpoint_backend = getattr(endpoint, "credential_storage_backend", "") or ""
-        if endpoint_backend:
-            return endpoint_backend
-    settings_row = _plugin_settings()
-    if settings_row is not None:
-        backend = getattr(settings_row, "credential_storage_backend", "") or ""
-        if backend:
-            return backend
-    if is_netbox_openbao_installed():
-        return CredentialStorageBackendChoices.OPENBAO
-    return CredentialStorageBackendChoices.LEGACY_ENCRYPTED
+    return _storage.effective_credential_storage_backend(endpoint, override=override)
 
 
 def validate_locked_openbao_storage(
@@ -225,20 +207,12 @@ def validate_locked_openbao_storage(
 
 
 def endpoint_uses_openbao_storage(endpoint: ProxmoxEndpoint) -> bool:
-    return (
-        effective_credential_storage_backend(endpoint)
-        == CredentialStorageBackendChoices.OPENBAO
-    )
+    return _storage.endpoint_uses_openbao_storage(endpoint)
 
 
 def node_uses_openbao_storage(credential: NodeSSHCredential) -> bool:
     """Return whether a node credential follows its endpoint's OpenBao policy."""
-    node = getattr(credential, "node", None)
-    endpoint = getattr(node, "endpoint", None)
-    return (
-        effective_credential_storage_backend(endpoint)
-        == CredentialStorageBackendChoices.OPENBAO
-    )
+    return _storage.node_uses_openbao_storage(credential)
 
 
 def node_openbao_assignment_lookup(

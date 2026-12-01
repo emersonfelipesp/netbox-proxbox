@@ -376,8 +376,7 @@ def _packer_payload_allowed(endpoint: ProxmoxEndpoint, *, revoke_packer: bool) -
 
 def _proxmox_backend_payload(endpoint: ProxmoxEndpoint) -> dict[str, object]:
     """JSON body for POST/PUT ``/proxmox/endpoints`` from a ``ProxmoxEndpoint`` row."""
-    from netbox_proxbox.integrations.openbao import resolve_endpoint_api_credentials
-
+    from netbox_proxbox.credential_storage import resolve_endpoint_api_credentials
     from netbox_proxbox.services.connection_authority import require_approved_connection
 
     require_approved_connection(endpoint)

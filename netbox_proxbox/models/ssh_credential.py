@@ -28,6 +28,8 @@ from django.views.decorators.debug import sensitive_variables
 
 from netbox.models import NetBoxModel
 
+from netbox_proxbox.utils import encryption as enc_helpers
+
 
 AUTH_METHOD_KEY = "key"
 AUTH_METHOD_PASSWORD = "password"
@@ -181,10 +183,13 @@ class NodeSSHCredential(NetBoxModel):
     @property
     def has_password(self) -> bool:
         """Return whether a password ciphertext or OpenBao reference is stored."""
-        from netbox_proxbox.integrations.openbao import node_uses_openbao_storage
-        from netbox_proxbox.integrations.openbao_node_pending import pending_credential
+        from netbox_proxbox.credential_storage import node_uses_openbao_storage
 
         if node_uses_openbao_storage(self):
+            from netbox_proxbox.integrations.openbao_node_pending import (
+                pending_credential,
+            )
+
             return bool(
                 self.openbao_password_credential_uuid
                 or pending_credential(self, "openbao_password_credential_uuid")
@@ -194,10 +199,13 @@ class NodeSSHCredential(NetBoxModel):
     @property
     def has_private_key(self) -> bool:
         """Return whether a private-key ciphertext or OpenBao reference is stored."""
-        from netbox_proxbox.integrations.openbao import node_uses_openbao_storage
-        from netbox_proxbox.integrations.openbao_node_pending import pending_credential
+        from netbox_proxbox.credential_storage import node_uses_openbao_storage
 
         if node_uses_openbao_storage(self):
+            from netbox_proxbox.integrations.openbao_node_pending import (
+                pending_credential,
+            )
+
             return bool(
                 self.openbao_keypair_credential_uuid
                 or pending_credential(self, "openbao_keypair_credential_uuid")
@@ -209,7 +217,7 @@ class NodeSSHCredential(NetBoxModel):
         """Return a secret-free aggregate state for list and edit recovery UX."""
 
         from netbox_proxbox.services.encryption_recovery import ciphertext_state
-        from netbox_proxbox.integrations.openbao import node_uses_openbao_storage
+        from netbox_proxbox.credential_storage import node_uses_openbao_storage
 
         if node_uses_openbao_storage(self):
             states = (
@@ -243,6 +251,11 @@ class NodeSSHCredential(NetBoxModel):
         request: object | None = None,
     ) -> None:
         """Queue OpenBao material or encrypt with the supplied Fernet key."""
+        from netbox_proxbox.credential_storage import node_uses_openbao_storage
+
+        if not node_uses_openbao_storage(self):
+            self._store_legacy_secret("password_enc", plaintext, key=key)
+            return
         from netbox_proxbox.integrations.openbao import store_node_ssh_password
 
         store_node_ssh_password(
@@ -256,6 +269,10 @@ class NodeSSHCredential(NetBoxModel):
     @sensitive_variables()
     def get_password(self, *, key: str) -> str:
         """Resolve the stored SSH password from the selected backend."""
+        from netbox_proxbox.credential_storage import node_uses_openbao_storage
+
+        if not node_uses_openbao_storage(self):
+            return enc_helpers.decrypt(self.password_enc, key=key)
         from netbox_proxbox.integrations.openbao import resolve_node_ssh_password
 
         return resolve_node_ssh_password(self, key=key)
@@ -270,6 +287,11 @@ class NodeSSHCredential(NetBoxModel):
         request: object | None = None,
     ) -> None:
         """Queue OpenBao material or encrypt with the supplied Fernet key."""
+        from netbox_proxbox.credential_storage import node_uses_openbao_storage
+
+        if not node_uses_openbao_storage(self):
+            self._store_legacy_secret("private_key_enc", plaintext, key=key)
+            return
         from netbox_proxbox.integrations.openbao import store_node_ssh_keypair
 
         store_node_ssh_keypair(
@@ -283,9 +305,25 @@ class NodeSSHCredential(NetBoxModel):
     @sensitive_variables()
     def get_private_key(self, *, key: str) -> str:
         """Resolve the stored SSH private key from the selected backend."""
+        from netbox_proxbox.credential_storage import node_uses_openbao_storage
+
+        if not node_uses_openbao_storage(self):
+            return enc_helpers.decrypt(self.private_key_enc, key=key)
         from netbox_proxbox.integrations.openbao import resolve_node_ssh_private_key
 
         return resolve_node_ssh_private_key(self, key=key)
+
+    @sensitive_variables()
+    def _store_legacy_secret(
+        self, field_name: str, plaintext: str, *, key: str
+    ) -> None:
+        """Encrypt *plaintext* into a local Fernet column without any OpenBao code."""
+        from netbox_proxbox.services.encryption_recovery import (
+            mark_encrypted_fields_for_write,
+        )
+
+        mark_encrypted_fields_for_write(self, field_name)
+        setattr(self, field_name, enc_helpers.encrypt(plaintext, key=key))
 
     # ------------------------------------------------------------------ clean
 

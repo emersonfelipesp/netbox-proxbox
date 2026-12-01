@@ -76,6 +76,16 @@ def _load_openbao_module(monkeypatch):
     monkeypatch.setitem(sys.modules, "netbox_proxbox.choices", choices_mod)
     choices_spec.loader.exec_module(choices_mod)
 
+    storage_spec = importlib.util.spec_from_file_location(
+        "netbox_proxbox.credential_storage",
+        REPO_ROOT / "netbox_proxbox" / "credential_storage.py",
+    )
+    assert storage_spec is not None and storage_spec.loader is not None
+    storage_mod = importlib.util.module_from_spec(storage_spec)
+    monkeypatch.setitem(sys.modules, "netbox_proxbox.credential_storage", storage_mod)
+    monkeypatch.setattr(pkg, "credential_storage", storage_mod, raising=False)
+    storage_spec.loader.exec_module(storage_mod)
+
     integrations_pkg = types.ModuleType("netbox_proxbox.integrations")
     integrations_pkg.__path__ = [str(REPO_ROOT / "netbox_proxbox" / "integrations")]
     monkeypatch.setitem(sys.modules, "netbox_proxbox.integrations", integrations_pkg)
@@ -114,7 +124,7 @@ def test_effective_storage_backend_defaults_follow_enabled_plugins(
         if saved is None
         else types.SimpleNamespace(credential_storage_backend=saved)
     )
-    monkeypatch.setattr(openbao, "_plugin_settings", lambda: row)
+    monkeypatch.setattr(openbao._storage, "plugin_settings_row", lambda: row)
     assert openbao.effective_credential_storage_backend(None) == expected
 
 
@@ -125,10 +135,12 @@ def test_explicit_storage_selections_remain_authoritative(
     monkeypatch, installed, saved, endpoint_backend
 ) -> None:
     openbao = _load_openbao_module(monkeypatch)
-    monkeypatch.setattr(openbao, "is_netbox_openbao_installed", lambda: installed)
     monkeypatch.setattr(
-        openbao,
-        "_plugin_settings",
+        openbao._storage, "is_netbox_openbao_installed", lambda: installed
+    )
+    monkeypatch.setattr(
+        openbao._storage,
+        "plugin_settings_row",
         lambda: types.SimpleNamespace(credential_storage_backend=saved),
     )
     endpoint = types.SimpleNamespace(credential_storage_backend=endpoint_backend)
@@ -149,7 +161,7 @@ def test_locked_storage_validation_uses_settings_and_endpoint_override(
     monkeypatch,
 ) -> None:
     openbao = _load_openbao_module(monkeypatch)
-    monkeypatch.setattr(openbao, "is_netbox_openbao_installed", lambda: True)
+    monkeypatch.setattr(openbao._storage, "is_netbox_openbao_installed", lambda: True)
     locked = types.SimpleNamespace(credential_storage_backend=LEGACY)
 
     with pytest.raises(openbao.ValidationError, match="storage conflict"):
@@ -216,7 +228,9 @@ def test_openbao_resolvers_fail_loud_without_disclosing_provider_material(
             lambda uuid: None if failure in {"unset", "missing"} else credential,
         )
     else:
-        monkeypatch.setattr(openbao, "is_netbox_openbao_installed", lambda: False)
+        monkeypatch.setattr(
+            openbao._storage, "is_netbox_openbao_installed", lambda: False
+        )
     forbidden = "provider-secret-must-not-escape"
 
     def reveal(*args, **kwargs):
@@ -410,7 +424,9 @@ def test_validate_storage_backend_selection(
     monkeypatch, value, current, installed, raises
 ) -> None:
     openbao = _load_openbao_module(monkeypatch)
-    monkeypatch.setattr(openbao, "is_netbox_openbao_installed", lambda: installed)
+    monkeypatch.setattr(
+        openbao._storage, "is_netbox_openbao_installed", lambda: installed
+    )
     if raises:
         with pytest.raises(Exception, match="Choose Automatic or Legacy"):
             openbao.validate_storage_backend_selection(value, current=current)
@@ -463,7 +479,7 @@ def test_legacy_resolvers_decrypt_all_four_material_types_with_real_fernet(
         module = importlib.util.module_from_spec(spec)
         monkeypatch.setitem(sys.modules, name, module)
         spec.loader.exec_module(module)
-    monkeypatch.setattr(openbao, "is_netbox_openbao_installed", lambda: False)
+    monkeypatch.setattr(openbao._storage, "is_netbox_openbao_installed", lambda: False)
     endpoint = types.SimpleNamespace(credential_storage_backend="")
     for resolver, field in (
         ("resolve_endpoint_password", "password_enc"),

@@ -139,24 +139,17 @@ def _load_ssh_credential(monkeypatch):
     )
     np_integrations = types.ModuleType("netbox_proxbox.integrations")
     np_integrations.__path__ = [str(REPO_ROOT / "netbox_proxbox" / "integrations")]
+    # Legacy Fernet storage is decided by the vendor-neutral resolver and must
+    # never reach OpenBao code: the adapter stand-in fails on any use.
+    np_storage = types.ModuleType("netbox_proxbox.credential_storage")
+    np_storage.node_uses_openbao_storage = lambda _credential: False
+    monkeypatch.setitem(sys.modules, "netbox_proxbox.credential_storage", np_storage)
     np_openbao = types.ModuleType("netbox_proxbox.integrations.openbao")
-    np_openbao.node_uses_openbao_storage = lambda _credential: False
-    np_openbao.store_node_ssh_password = (
-        lambda credential, plaintext, *, key, user=None, request=None: setattr(
-            credential, "password_enc", enc_mod.encrypt(plaintext, key=key)
-        )
-    )
-    np_openbao.store_node_ssh_keypair = (
-        lambda credential, plaintext, *, key, user=None, request=None, **_kwargs: (
-            setattr(credential, "private_key_enc", enc_mod.encrypt(plaintext, key=key))
-        )
-    )
-    np_openbao.resolve_node_ssh_password = lambda credential, *, key, user=None: (
-        enc_mod.decrypt(credential.password_enc, key=key)
-    )
-    np_openbao.resolve_node_ssh_private_key = lambda credential, *, key, user=None: (
-        enc_mod.decrypt(credential.private_key_enc, key=key)
-    )
+
+    def _openbao_must_not_be_used(name: str) -> None:
+        raise AssertionError(f"Legacy Fernet path used OpenBao adapter: {name}")
+
+    np_openbao.__getattr__ = _openbao_must_not_be_used
     monkeypatch.setitem(sys.modules, "netbox_proxbox.integrations", np_integrations)
     monkeypatch.setitem(sys.modules, "netbox_proxbox.integrations.openbao", np_openbao)
 

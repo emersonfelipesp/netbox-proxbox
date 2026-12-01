@@ -104,12 +104,9 @@ _CURRENT: ContextVar[CloudInitMaterialContext | None] = ContextVar(
 
 def cloudinit_uses_openbao_storage() -> bool:
     """Return the effective plugin-wide cloud-init credential backend."""
-    from .openbao import effective_credential_storage_backend
+    from netbox_proxbox import credential_storage
 
-    return (
-        effective_credential_storage_backend()
-        == CredentialStorageBackendChoices.OPENBAO
-    )
+    return credential_storage.cloudinit_uses_openbao_storage()
 
 
 def _spec(name: str) -> CloudInitSecretSpec:
@@ -143,10 +140,9 @@ def queue_cloudinit_secret(
 ) -> None:
     """Queue an explicit OpenBao write or cleanup for one login material type."""
     if not cloudinit_uses_openbao_storage():
-        raise ValidationError(
-            "Cloud-init password and private-key material require OpenBao storage. "
-            "Legacy storage preserves credential_reference_id unchanged."
-        )
+        from netbox_proxbox.credential_storage import CLOUDINIT_LEGACY_WRITE_ERROR
+
+        raise ValidationError(CLOUDINIT_LEGACY_WRITE_ERROR)
     from .openbao import validate_openbao_storage_available
 
     validate_openbao_storage_available(storage_backend="openbao")
@@ -199,9 +195,9 @@ def _credential(reference: Any, spec: CloudInitSecretSpec) -> Any:
 def resolve_cloudinit_secret(owner: Any, name: str, *, user: Any = None) -> str:
     """Resolve OpenBao material and never consult the legacy opaque reference."""
     if not cloudinit_uses_openbao_storage():
-        raise ValidationError(
-            "Cloud-init credential material is external in legacy storage mode."
-        )
+        from netbox_proxbox.credential_storage import CLOUDINIT_LEGACY_READ_ERROR
+
+        raise ValidationError(CLOUDINIT_LEGACY_READ_ERROR)
     spec = _spec(name)
     intent = _pending(owner).get(name)
     if intent is not None and intent.payload is not None:

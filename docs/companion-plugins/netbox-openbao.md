@@ -95,6 +95,17 @@ row. Guest assignment coordinates through NetBox objects and OpenBao assignments
 Endpoint storage additionally uses Proxbox's optional `integrations/openbao.py`
 adapter, which imports OpenBao models and services at call time.
 
+Backend selection itself lives in the vendor-neutral
+`netbox_proxbox/credential_storage.py`, which never imports OpenBao code. Every
+secret accessor consults it first and loads the OpenBao adapter only when
+OpenBao is the effective backend. With Legacy Fernet storage selected
+(explicitly, or by Automatic when netbox-openbao is not enabled), reading and
+writing credentials and running synchronization work even if every OpenBao
+integration module is missing or fails to import. Earlier releases imported the
+adapter before checking the backend, so a damaged or partial installation could
+fail a Legacy Fernet sync with
+`ModuleNotFoundError: No module named 'netbox_proxbox.integrations.openbao_single'`.
+
 ## Endpoint and node credentials vs guest credentials
 
 netbox-proxbox can also store **Proxmox endpoint** tokens and SSH secrets

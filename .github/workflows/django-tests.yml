@@ -477,6 +477,7 @@ jobs:
             tests/test_changelog_secret_redaction_django.py
             tests/test_connection_authority_django.py
             tests/test_openbao_optionality_django.py
+            tests/test_openbao_optional_import_guard_django.py
             tests/test_backend_key_adoption_django.py
             tests/test_encryption_key_recovery_django.py
             tests/test_job_stream_django.py

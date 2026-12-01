@@ -183,6 +183,7 @@ class NodeSSHCredentialFormPersistenceTest(TestCase):
         self.assertEqual(saved.get_password(key=ENCRYPTION_KEY), PASSWORD)
 
     def test_openbao_form_uses_model_setter_without_fernet_key(self) -> None:
+        from netbox_proxbox import credential_storage
         from netbox_proxbox.integrations import openbao
 
         settings_obj = ProxboxPluginSettings.get_solo()
@@ -197,7 +198,9 @@ class NodeSSHCredentialFormPersistenceTest(TestCase):
             instance.openbao_password_credential_uuid = uuid.uuid4()
 
         with (
-            patch.object(openbao, "node_uses_openbao_storage", return_value=True),
+            patch.object(
+                credential_storage, "node_uses_openbao_storage", return_value=True
+            ),
             patch.object(NodeSSHCredential, "set_password", _set_password),
         ):
             form = NodeSSHCredentialForm(
@@ -214,6 +217,7 @@ class NodeSSHCredentialFormPersistenceTest(TestCase):
         self.assertIs(form.instance._openbao_actor_user, actor)
 
     def test_openbao_serializer_uses_model_setter_and_request_actor(self) -> None:
+        from netbox_proxbox import credential_storage
         from netbox_proxbox.integrations import openbao
 
         settings_obj = ProxboxPluginSettings.get_solo()
@@ -239,7 +243,9 @@ class NodeSSHCredentialFormPersistenceTest(TestCase):
             context={"request": request},
         )
         with (
-            patch.object(openbao, "node_uses_openbao_storage", return_value=True),
+            patch.object(
+                credential_storage, "node_uses_openbao_storage", return_value=True
+            ),
             patch.object(NodeSSHCredential, "set_password", _set_password),
             patch.object(NodeSSHCredential, "save", autospec=True),
         ):

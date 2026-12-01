@@ -104,10 +104,18 @@ def django_stub_modules(*, models_module=None) -> dict[str, types.ModuleType]:
         "token_value": getattr(endpoint, "token_value", "") or "",
     }
 
+    # Production code reaches that adapter through the vendor-neutral resolver;
+    # delegate at call time so tests that patch the adapter stand-in still win.
+    storage = types.ModuleType("netbox_proxbox.credential_storage")
+    storage.resolve_endpoint_api_credentials = lambda endpoint: sys.modules[
+        "netbox_proxbox.integrations.openbao"
+    ].resolve_endpoint_api_credentials(endpoint)
+
     return {
         "django.db": django_db,
         "django.utils.crypto": django_utils_crypto,
         "netbox_proxbox.integrations.openbao": openbao,
+        "netbox_proxbox.credential_storage": storage,
     }
 
 

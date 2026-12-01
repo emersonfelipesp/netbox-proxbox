@@ -39,6 +39,20 @@ facts that an agent must have even when `@CLAUDE.md` expansion is unavailable:
 - netbox-openbao is optional. Automatic credential storage selects OpenBao only
   when the companion is enabled and otherwise selects local Fernet storage;
   explicit selections never fall back.
+- **OpenBao must stay optional forever (hard rule).** When Legacy Fernet storage
+  is effective, no code path may import `netbox_openbao` or any
+  `netbox_proxbox.integrations.openbao*` module. Decide the backend first through
+  the vendor-neutral `netbox_proxbox/credential_storage.py` (which itself never
+  imports OpenBao code), and import OpenBao modules only inside the OpenBao
+  branch. A sync job once failed for a Legacy Fernet operator with
+  `No module named 'netbox_proxbox.integrations.openbao_single'` because
+  `FastAPIEndpoint.token` imported that module before checking the backend.
+  `tests/test_openbao_optional_import_guard.py` (mocked suite, every CI lane)
+  statically rejects an unguarded OpenBao import in any model module, and
+  `tests/test_openbao_optional_import_guard_django.py` (real-Django matrix)
+  blocks every OpenBao module and exercises each secret owner plus the sync
+  backend-key chain. Never weaken, skip, or allowlist around these guards;
+  extend them when you add a secret owner.
 - Keep Proxmox endpoint API readiness response-local: derive serialized service
   monitoring eligibility from non-secret endpoint metadata plus response-local
   SSH and RPC readiness, preserve the guarded netbox-rpc model import before
@@ -177,16 +191,16 @@ The complete semantic bridge contract is
 ## Supported versions
 
 The certified stable NetBox range is `4.5.8` through `4.7.99` (the whole 4.7 series is admitted by the numeric gate; CI verifies GA `4.7.0`). The current
-plugin version is `0.0.33.post2`.
+plugin version is `0.0.33.post3`.
 
-Current source compatibility: netbox-proxbox 0.0.33.post2 requires proxbox-api 0.0.33.post2 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post1 and netbox-sdk 0.0.13. The netbox-sdk version is proxbox-api's REST dependency only and does not provide the semantic MCP bridge.
+Current source compatibility: netbox-proxbox 0.0.33.post3 requires proxbox-api 0.0.33.post2 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post1 and netbox-sdk 0.0.13. The netbox-sdk version is proxbox-api's REST dependency only and does not provide the semantic MCP bridge.
 
 The documented released runtime pairing for this release line is
-netbox-proxbox 0.0.33.post2 <-> proxbox-api 0.0.33.post2 <-> proxmox-sdk 0.0.16.post1
+netbox-proxbox 0.0.33.post3 <-> proxbox-api 0.0.33.post2 <-> proxmox-sdk 0.0.16.post1
 <-> netbox-sdk 0.0.13. Do not rewrite historical release notes when the source
 pairing advances.
 
-Current released runtime requirement: deploy proxbox-api 0.0.33.post2 before netbox-proxbox 0.0.33.post2. The proxmox-sdk and netbox-sdk versions are 0.0.16.post1 and 0.0.13 respectively. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
+Current released runtime requirement: deploy proxbox-api 0.0.33.post2 before netbox-proxbox 0.0.33.post3. The proxmox-sdk and netbox-sdk versions are 0.0.16.post1 and 0.0.13 respectively. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
 
 ## Current implementation surfaces
 
