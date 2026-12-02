@@ -218,7 +218,7 @@ dev = [
 publish = [
     "build==1.5.0",
     "hatchling==1.31.0",
-    "packaging==26.3",
+    "packaging==26.4",
     "setuptools==84.1.0",
     "twine==6.2.0",
     "wheel==0.46.2",
