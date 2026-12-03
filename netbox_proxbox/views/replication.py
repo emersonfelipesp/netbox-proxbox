@@ -12,6 +12,7 @@ from netbox.views import generic
 from utilities.views import ViewTab, register_model_view
 from virtualization.models import VirtualMachine
 
+from netbox_proxbox.object_scope import virtual_machine_tab_visible
 from netbox_proxbox.filtersets import ReplicationFilterSet
 from netbox_proxbox.forms import (
     ReplicationBulkEditForm,
@@ -144,6 +145,9 @@ class ReplicationTabView(TableConfigOverrideMixin, generic.ObjectChildrenView):
     actions = (BulkExport, BulkEdit, BulkDelete)
     tab = ViewTab(
         label="Replications",
+        visible=virtual_machine_tab_visible(
+            lambda obj: Replication.objects.filter(virtual_machine=obj)
+        ),
         badge=lambda obj: Replication.objects.filter(virtual_machine=obj).count(),
         permission="netbox_proxbox.view_replication",
         weight=1150,

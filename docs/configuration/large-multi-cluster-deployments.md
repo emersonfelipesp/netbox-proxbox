@@ -110,6 +110,7 @@ connection errors rather than graceful throttling.
 |---|---|---|---|
 | `proxbox_fetch_max_concurrency` | `8` | `PROXBOX_FETCH_MAX_CONCURRENCY` | Parallel Proxmox fetches per sync stage (discovery-style reads) |
 | `proxmox_fetch_concurrency` | `8` | `PROXBOX_PROXMOX_FETCH_CONCURRENCY` | Parallel Proxmox reads in backup/snapshot/task-history paths. The Plugin Settings default is **8**; if proxbox-api cannot load Plugin Settings, individual backend paths use their own built-in fallbacks, which may be lower. |
+| `session_acquire_concurrency` | `8` | `PROXBOX_SESSION_ACQUIRE_CONCURRENCY` | Concurrent Proxmox session opens during partial multi-endpoint acquisition. Accepts values from `1` through `64`. |
 | `vm_sync_max_concurrency` | `4` | `PROXBOX_VM_SYNC_MAX_CONCURRENCY` | VMs processed in parallel during full update |
 
 ### Batching (NetBox load pacing)

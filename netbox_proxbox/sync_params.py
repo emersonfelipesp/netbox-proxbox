@@ -553,10 +553,8 @@ def _resolve_vm_snapshot_batch_params(snapshot: VMSnapshot) -> dict[str, object]
         "vmid": vmid,
         "snapshot_name": snapshot_name,
     }
-    storage_obj = getattr(snapshot, "proxmox_storage", None)
-    if storage_obj is not None and getattr(storage_obj, "name", None):
-        query_params["storage_name"] = str(storage_obj.name)
-
+    # The backend snapshot route identifies a snapshot by cluster, node, guest,
+    # and snapshot name only. It declares no storage parameter, so none is sent.
     return {"path": "sync/individual/snapshot", "query_params": query_params}
 
 

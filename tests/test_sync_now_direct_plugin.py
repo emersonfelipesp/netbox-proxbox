@@ -729,7 +729,6 @@ def test_snapshot_action_sends_authoritative_lxc_subtype(monkeypatch):
             "type": "lxc",
             "vmid": "100",
             "snapshot_name": "before-upgrade",
-            "storage_name": "local-lvm",
         },
         {
             "netbox_branch_schema_id": "branch-schema",

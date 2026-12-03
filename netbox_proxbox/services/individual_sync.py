@@ -370,20 +370,3 @@ def _sync_dependency(
         fastapi_endpoint_id=fastapi_endpoint_id,
         proxmox_endpoint_ids=proxmox_endpoint_ids,
     )
-
-
-def sync_backup_routines_individual(
-    cluster_name: str | None = None,
-) -> tuple[dict, int]:
-    """Sync backup routines for a specific cluster.
-
-    Args:
-        cluster_name: Optional cluster name to filter routines.
-
-    Returns:
-        Tuple of (response_dict, status_code)
-    """
-    query_params = {}
-    if cluster_name:
-        query_params["cluster_name"] = cluster_name
-    return sync_individual("sync/individual/backup-routines", query_params)

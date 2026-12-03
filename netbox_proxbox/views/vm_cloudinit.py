@@ -12,6 +12,7 @@ from netbox.views import generic
 from utilities.views import ViewTab, register_model_view
 from virtualization.models import VirtualMachine
 
+from netbox_proxbox.object_scope import virtual_machine_tab_visible
 from netbox_proxbox.filtersets import ProxmoxVMCloudInitFilterSet
 from netbox_proxbox.forms import (
     ProxmoxVMCloudInitFilterForm,
@@ -124,6 +125,9 @@ class ProxmoxVMCloudInitTabView(generic.ObjectView):
     template_name = "netbox_proxbox/vm_proxmox_cloudinit.html"
     tab = ViewTab(
         label="Cloud-init",
+        visible=virtual_machine_tab_visible(
+            lambda obj: ProxmoxVMCloudInit.objects.filter(virtual_machine=obj)
+        ),
         badge=lambda obj: 1 if hasattr(obj, "proxmox_cloudinit") else 0,
         permission="netbox_proxbox.view_proxmoxvmcloudinit",
         weight=1150,

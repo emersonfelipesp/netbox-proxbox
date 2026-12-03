@@ -398,6 +398,7 @@ class ProxmoxApplyJob(JobRunner):
                             vmid=snapshot_vmid,
                             node=snapshot_node,
                             kind=kind,
+                            actor=getattr(actor, "username", None),
                         )
                         if not tagged:
                             logger.warning(
@@ -420,7 +421,7 @@ class ProxmoxApplyJob(JobRunner):
                         continue
 
                     if op == "update":
-                        delta = build_update_delta(vm, {})
+                        delta = build_update_delta(vm, {}, kind)
                         if not delta:
                             results[key] = _result_entry(
                                 vmid=vmid,

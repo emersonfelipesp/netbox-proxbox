@@ -151,14 +151,20 @@ def _tag_names(vm: Any) -> list[str]:
 
 
 def build_vm_payload(vm) -> dict:
-    """Build a proxbox-api ``VMIntentPayload`` dictionary from a NetBox VM."""
+    """Build a proxbox-api ``VMIntentPayload`` dictionary from a NetBox VM.
+
+    Every key must be a field of the backend ``VMIntentPayload`` model. The
+    backend does not reject an unknown key, so a misnamed key is a field that
+    never reaches Proxmox. ``tests/test_intent_payload_backend_contract.py``
+    pins the key set.
+    """
     intent = _intent(vm)
     payload = {
         "vmid": _int_or_none(resolve_vm_vmid(vm)),
         "name": str(getattr(vm, "name", "") or ""),
         "node": _str_or_none(_intent_value(intent, "target_node")),
         "cores": _int_or_none(getattr(vm, "vcpus", None)),
-        "memory": _int_or_none(getattr(vm, "memory", None)),
+        "memory_mib": _int_or_none(getattr(vm, "memory", None)),
         "disk_gb": _disk_gb(vm),
         "storage": _str_or_none(_intent_value(intent, "target_storage")),
         "iso": _str_or_none(_intent_value(intent, "iso")),
@@ -173,14 +179,18 @@ def build_vm_payload(vm) -> dict:
 
 
 def build_lxc_payload(vm) -> dict:
-    """Build a proxbox-api ``LXCIntentPayload`` dictionary from a NetBox VM."""
+    """Build a proxbox-api ``LXCIntentPayload`` dictionary from a NetBox VM.
+
+    Every key must be a field of the backend ``LXCIntentPayload`` model; the
+    container name travels as ``hostname``. See ``build_vm_payload``.
+    """
     intent = _intent(vm)
     payload = {
         "vmid": _int_or_none(resolve_vm_vmid(vm)),
-        "name": str(getattr(vm, "name", "") or ""),
+        "hostname": str(getattr(vm, "name", "") or ""),
         "node": _str_or_none(_intent_value(intent, "target_node")),
         "cores": _int_or_none(getattr(vm, "vcpus", None)),
-        "memory": _int_or_none(getattr(vm, "memory", None)),
+        "memory_mib": _int_or_none(getattr(vm, "memory", None)),
         "swap": _int_or_none(_intent_value(intent, "swap")),
         "rootfs": _str_or_none(_intent_value(intent, "rootfs")),
         "storage": _str_or_none(_intent_value(intent, "target_storage")),
@@ -194,15 +204,20 @@ def build_lxc_payload(vm) -> dict:
     return payload
 
 
-def build_update_delta(vm, prev_state: dict) -> dict:
+def build_update_delta(vm, prev_state: dict, kind: str | None = None) -> dict:
     """Return only the payload fields that changed vs ``prev_state``.
+
+    ``kind`` selects the payload builder: ``"lxc"`` builds the LXC payload and
+    any other value the QEMU payload. When ``kind`` is not given, the ``kind``
+    entry of ``prev_state`` is used. A caller with no previous state must pass
+    ``kind``, or an LXC container is described with the QEMU payload keys.
 
     The result always includes ``vmid`` and ``node`` so the backend can route
     the request; an empty result (after stripping routing keys) means no real
     change and the caller should skip the dispatch.
     """
     prev = prev_state if isinstance(prev_state, dict) else {}
-    kind_hint = str(prev.get("kind") or "").lower()
+    kind_hint = str(kind or prev.get("kind") or "").lower()
     builder = build_lxc_payload if kind_hint == "lxc" else build_vm_payload
     current = builder(vm)
 

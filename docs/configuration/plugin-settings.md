@@ -127,6 +127,7 @@ Tunables that govern how proxbox-api talks to upstream Proxmox clusters.
 | **Proxmox max retries** | `0` | _(plugin only)_ | Retry attempts for transient Proxmox API failures. |
 | **Proxmox retry back-off (s)** | `0.50` | _(plugin only)_ | Base delay in seconds for exponential back-off between Proxmox retries. |
 | **Proxmox fetch concurrency** | `8` | `PROXBOX_PROXMOX_FETCH_CONCURRENCY` | Cap on parallel Proxmox reads during sync stages that loop over many VMs (e.g. task-history). Distinct from the workspace-wide **Proxmox fetch max concurrency** in Core Behavior. |
+| **Session acquire concurrency** (`session_acquire_concurrency`) | `8` | `PROXBOX_SESSION_ACQUIRE_CONCURRENCY` | Cap on concurrent Proxmox session opens during partial multi-endpoint acquisition. Accepts values from `1` through `64`. |
 
 Each Proxmox endpoint can override timeout, retries, and retry back-off. A blank
 endpoint field inherits the corresponding value above; a concrete endpoint

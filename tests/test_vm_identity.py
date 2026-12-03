@@ -213,3 +213,29 @@ def test_endpoint_context_rejects_sync_state_owned_by_another_vm(vm_identity):
     vm.proxbox_sync_state.virtual_machine_id = 99
 
     assert vm_identity.resolve_vm_endpoint_context(vm) is None
+
+
+def test_vm_without_sync_state_does_not_exist_in_proxmox(vm_identity):
+    vm = SimpleNamespace(pk=42)
+
+    assert vm_identity.vm_exists_in_proxmox(vm) is False
+
+
+def test_operator_supplied_vm_id_alone_is_not_reflection_evidence(vm_identity):
+    vm = _vm(proxmox_vm_id=501, proxmox_last_updated=None, last_run_id="")
+
+    assert vm_identity.vm_exists_in_proxmox(vm) is False
+
+
+@pytest.mark.parametrize(
+    "evidence",
+    [
+        {"proxmox_last_updated": "2026-12-01T00:00:00+00:00"},
+        {"last_run_id": "run-1"},
+        {"proxmox_vm_uid": "abcdefghijklmnopqrst"},
+    ],
+)
+def test_any_reflection_written_value_marks_vm_as_existing(vm_identity, evidence):
+    vm = _vm(proxmox_vm_id=501, **evidence)
+
+    assert vm_identity.vm_exists_in_proxmox(vm) is True

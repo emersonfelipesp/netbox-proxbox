@@ -50,6 +50,27 @@ def test_image_installs_exact_resolved_releases() -> None:
     assert "PROXBOX_API_PYTHON=3.13" in dockerfile
 
 
+def test_image_installs_releases_through_the_bounded_retry_helper() -> None:
+    dockerfile = _read("Dockerfile.oci")
+    helper = "/usr/local/sbin/proxbox-stack-install-exact"
+    copy_line = (
+        "COPY --chmod=0755 oci/bin/proxbox-stack-install-exact "
+        "/usr/local/sbin/proxbox-stack-install-exact"
+    )
+
+    assert "uv pip install" not in dockerfile
+    assert copy_line in dockerfile
+    assert dockerfile.index(copy_line) < dockerfile.index(f"{helper} /opt/netbox")
+    assert (
+        f'{helper} /opt/netbox/venv/bin/python \\\n        "netbox-proxbox==${{NETBOX_PROXBOX_VERSION}}"'
+        in dockerfile
+    )
+    assert (
+        f'{helper} /opt/proxbox-api/bin/python \\\n        "proxbox-api==${{PROXBOX_API_VERSION}}"'
+        in dockerfile
+    )
+
+
 def test_stateful_services_use_declared_volumes() -> None:
     dockerfile = _read("Dockerfile.oci")
 
@@ -743,7 +764,7 @@ def test_committed_compatibility_table_pairs_the_current_package_version() -> No
 
     assert resolve_oci_versions.paired_backend_version(
         source_version, ROOT / "COMPATIBILITY.md"
-    ) == Version("0.0.33.post2")
+    ) == Version("0.0.33.post3")
 
 
 def test_deleting_current_pairing_row_is_rejected(

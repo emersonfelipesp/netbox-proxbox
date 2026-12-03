@@ -14,6 +14,7 @@ from netbox.views import generic
 from utilities.views import ViewTab, register_model_view
 from virtualization.models import VirtualMachine
 
+from netbox_proxbox.object_scope import virtual_machine_tab_visible
 from netbox_proxbox.services.vm_console import (
     ConsoleResolutionError,
     browser_websocket_url,
@@ -120,6 +121,7 @@ class ProxboxVMConsoleTabView(generic.ObjectView):
     template_name = "netbox_proxbox/vm_console.html"
     tab = ViewTab(
         label="Console",
+        visible=virtual_machine_tab_visible(),
         permission=permission_open_console(),
         weight=1450,
     )

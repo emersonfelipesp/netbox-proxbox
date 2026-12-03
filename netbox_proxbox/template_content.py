@@ -13,9 +13,10 @@ from utilities.permissions import get_permission_for_model
 from utilities.views import get_viewname
 from virtualization.models import VirtualMachine
 
+from netbox_proxbox.branch_intent_template import branch_intent_template_extensions
 from netbox_proxbox.bug_report import build_bug_report_context, is_reportable_status
-from netbox_proxbox.jobs import is_proxbox_sync_job
 from netbox_proxbox.intent.firewall_common import resolve_firewall_endpoint
+from netbox_proxbox.jobs import is_proxbox_sync_job
 from netbox_proxbox.models import (
     ProxmoxCluster,
     ProxmoxEndpointService,
@@ -32,13 +33,17 @@ from netbox_proxbox.models import (
     VMSnapshot,
     VMTaskHistory,
 )
+from netbox_proxbox.object_scope import (
+    is_proxbox_cluster_id,
+    is_proxbox_virtual_machine,
+)
 from netbox_proxbox.services.endpoint_enabled import endpoint_is_enabled
 from netbox_proxbox.views.operational import resolve_vm_endpoint_context
 from netbox_proxbox.views.proxbox_access import (
     permission_enqueue_proxbox_sync,
     user_can_run_endpoint_action,
 )
-from netbox_proxbox.branch_intent_template import branch_intent_template_extensions
+from netbox_proxbox.vm_identity import vm_exists_in_proxmox
 
 __all__ = (
     "ProxboxJobTemplateExtension",
@@ -78,6 +83,26 @@ def _optional_related(obj: object, relation: str) -> object | None:
         return getattr(obj, relation, None)
     except AttributeError:
         return None
+
+
+def _intent_can_be_set(vm: object) -> bool:
+    """Return whether a first Proxmox intent may be offered for this VM.
+
+    Setting an intent belongs to the workflow that creates a new virtual
+    machine. A virtual machine already reflected from Proxmox is excluded, as
+    is one inside a cluster that Proxbox does not manage, and a failed lookup
+    hides the button rather than offering it.
+    """
+    try:
+        if vm_exists_in_proxmox(vm):
+            return False
+    except Exception:  # noqa: BLE001 - an unreadable state must fail closed
+        return False
+    # A virtual machine inside a cluster that another source owns is not a
+    # Proxmox guest to be created, so the workflow is not offered there. A
+    # virtual machine without a cluster can still be assigned to one.
+    cluster_id = getattr(vm, "cluster_id", None)
+    return cluster_id is None or is_proxbox_cluster_id(cluster_id)
 
 
 def _vm_card_relations(user: object, sync_state: object) -> dict:
@@ -284,9 +309,26 @@ def _resolve_related(
     return (related, False) if visible else (None, True)
 
 
+def _row_has_value(row: dict) -> bool:
+    """Return whether a card row carries data worth displaying.
+
+    A row without a value is omitted instead of rendered as a dash, so a card
+    lists only what the synchronization recorded. ``False`` and ``0`` are
+    recorded values and stay; ``None``, an empty string, and an empty
+    collection are not.
+    """
+    value = row.get("value")
+    if value is None:
+        return False
+    if isinstance(value, (str, bytes, list, tuple, dict, set, frozenset)):
+        return len(value) > 0
+    return True
+
+
 def _sync_state_card_rows(
     model_label: str, sync_state: object, user: object = None
 ) -> list[dict]:
+    """Build the populated rows of a sync-state card, omitting empty ones."""
     rows = []
     # Resolved once: the external Proxmox link is suppressed on the same
     # authorization as the endpoint relation itself.
@@ -342,7 +384,7 @@ def _sync_state_card_rows(
             },
         )
     )
-    return rows
+    return [row for row in rows if _row_has_value(row)]
 
 
 class _SyncNowButtonExtension(PluginTemplateExtension):
@@ -547,8 +589,10 @@ class ProxboxVirtualMachineTemplateExtension(PluginTemplateExtension):
                     },
                 )
             )
-        elif intent is None and user.has_perm(
-            get_permission_for_model(ProxmoxVMIntent, "add")
+        elif (
+            intent is None
+            and user.has_perm(get_permission_for_model(ProxmoxVMIntent, "add"))
+            and _intent_can_be_set(obj)
         ):
             parts.append(
                 self.render(
@@ -562,7 +606,11 @@ class ProxboxVirtualMachineTemplateExtension(PluginTemplateExtension):
                     },
                 )
             )
-        if user.has_perm(permission_enqueue_proxbox_sync()):
+        # Sync Now refreshes a guest from Proxmox, so it is offered only on a
+        # virtual machine related to Proxbox, never on one another source owns.
+        if is_proxbox_virtual_machine(obj) and user.has_perm(
+            permission_enqueue_proxbox_sync()
+        ):
             action_url = _sync_now_action_url(obj)
             if action_url is not None:
                 parts.append(
@@ -666,15 +714,16 @@ class ProxboxSyncStateTemplateExtension(PluginTemplateExtension):
         if sync_state is None:
             return ""
 
+        rows = _sync_state_card_rows(
+            model_label,
+            sync_state,
+            getattr(self.context.get("request"), "user", None),
+        )
+        if not rows:
+            return ""
         rendered = self.render(
             "netbox_proxbox/inc/sync_state_card.html",
-            {
-                "rows": _sync_state_card_rows(
-                    model_label,
-                    sync_state,
-                    getattr(self.context.get("request"), "user", None),
-                )
-            },
+            {"rows": rows},
         )
         # The rendered HTML comes from this plugin's own autoescaped template.
         return mark_safe(rendered)  # nosec

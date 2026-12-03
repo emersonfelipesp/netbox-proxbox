@@ -1,0 +1,72 @@
+#!/bin/sh
+# Install one exact package release, waiting for the installer's view of PyPI.
+#
+# A release build starts as soon as the release is published. The workflow
+# already waits until PyPI's metadata and simple indexes list the version, but
+# the installer can still be served an older index for a short time after the
+# upload. Retry only that "version not yet visible" failure, with a bounded
+# number of attempts and a fresh index read each time. Every other failure
+# stops the build at once.
+#
+# Usage: proxbox-stack-install-exact <python-executable> <name==version>
+set -u
+
+if [ "$#" -ne 2 ]; then
+    echo "usage: proxbox-stack-install-exact <python-executable> <name==version>" >&2
+    exit 2
+fi
+
+python_executable=$1
+requirement=$2
+
+case "$requirement" in
+    *==*) ;;
+    *)
+        echo "proxbox-stack-install-exact: requirement must pin one exact version: $requirement" >&2
+        exit 2
+        ;;
+esac
+
+attempts=${PYPI_INSTALL_ATTEMPTS:-40}
+retry_seconds=${PYPI_INSTALL_RETRY_SECONDS:-15}
+
+case "$attempts" in
+    '' | *[!0-9]*)
+        echo "proxbox-stack-install-exact: PYPI_INSTALL_ATTEMPTS must be a positive integer" >&2
+        exit 2
+        ;;
+esac
+case "$retry_seconds" in
+    '' | *[!0-9]*)
+        echo "proxbox-stack-install-exact: PYPI_INSTALL_RETRY_SECONDS must be a non-negative integer" >&2
+        exit 2
+        ;;
+esac
+if [ "$attempts" -lt 1 ]; then
+    echo "proxbox-stack-install-exact: PYPI_INSTALL_ATTEMPTS must be a positive integer" >&2
+    exit 2
+fi
+
+log=$(mktemp)
+trap 'rm -f "$log"' EXIT
+
+attempt=1
+while :; do
+    status=0
+    uv pip install --refresh --python "$python_executable" "$requirement" >"$log" 2>&1 || status=$?
+    if [ "$status" -eq 0 ]; then
+        cat "$log"
+        exit 0
+    fi
+    cat "$log" >&2
+    if ! grep -q "there is no version of" "$log"; then
+        exit "$status"
+    fi
+    if [ "$attempt" -ge "$attempts" ]; then
+        echo "proxbox-stack-install-exact: $requirement is still not visible to the installer after $attempts attempts" >&2
+        exit "$status"
+    fi
+    echo "proxbox-stack-install-exact: $requirement is not visible to the installer yet (attempt $attempt of $attempts); retrying in ${retry_seconds}s" >&2
+    attempt=$((attempt + 1))
+    sleep "$retry_seconds"
+done

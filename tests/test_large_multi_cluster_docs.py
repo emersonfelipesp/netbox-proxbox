@@ -13,6 +13,8 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 GUIDE_PATH = "docs/configuration/large-multi-cluster-deployments.md"
 PLUGIN_SETTINGS_PATH = "docs/configuration/plugin-settings.md"
 PLUGIN_SETTINGS_MODEL_PATH = "netbox_proxbox/models/plugin_settings.py"
+PLUGIN_SETTINGS_FORM_PATH = "netbox_proxbox/forms/settings.py"
+PLUGIN_SETTINGS_SERIALIZER_PATH = "netbox_proxbox/api/serializers/settings.py"
 
 # Backend env vars referenced by the tuning guide and plugin-settings tables.
 TUNING_BACKEND_ENV_ALLOWLIST = frozenset(
@@ -24,6 +26,7 @@ TUNING_BACKEND_ENV_ALLOWLIST = frozenset(
         "PROXBOX_NETBOX_WRITE_CONCURRENCY",
         "PROXBOX_FETCH_MAX_CONCURRENCY",
         "PROXBOX_PROXMOX_FETCH_CONCURRENCY",
+        "PROXBOX_SESSION_ACQUIRE_CONCURRENCY",
         "PROXBOX_VM_SYNC_MAX_CONCURRENCY",
         "PROXBOX_BULK_BATCH_SIZE",
         "PROXBOX_BULK_BATCH_DELAY_MS",
@@ -70,6 +73,7 @@ GUIDE_DEFAULT_FIELDS = frozenset(
         "netbox_write_concurrency",
         "proxbox_fetch_max_concurrency",
         "proxmox_fetch_concurrency",
+        "session_acquire_concurrency",
         "vm_sync_max_concurrency",
         "bulk_batch_size",
         "bulk_batch_delay_ms",
@@ -133,6 +137,31 @@ def _plugin_settings_model_defaults() -> dict[str, int | float | bool | str]:
                 ):
                     defaults[field_name] = default_value
     return defaults
+
+
+def _class_assignment_call(path: str, class_name: str, field_name: str) -> ast.Call:
+    tree = ast.parse(_read(path), filename=path)
+    for node in tree.body:
+        if not isinstance(node, ast.ClassDef) or node.name != class_name:
+            continue
+        for statement in node.body:
+            if not isinstance(statement, ast.Assign):
+                continue
+            if any(
+                isinstance(target, ast.Name) and target.id == field_name
+                for target in statement.targets
+            ) and isinstance(statement.value, ast.Call):
+                return statement.value
+    raise AssertionError(f"{class_name}.{field_name} is missing from {path}")
+
+
+def _keyword_literal(call: ast.Call, keyword_name: str) -> object:
+    keyword = next(
+        (item for item in call.keywords if item.arg == keyword_name),
+        None,
+    )
+    assert keyword is not None, f"missing {keyword_name} keyword"
+    return ast.literal_eval(keyword.value)
 
 
 def _guide_reference_section(guide_text: str) -> str:
@@ -230,6 +259,35 @@ def test_guide_table_defaults_match_plugin_settings_model():
         "documented defaults diverge from ProxboxPluginSettings:\n"
         + "\n".join(mismatches)
     )
+
+
+def test_session_acquire_concurrency_contract_is_exposed() -> None:
+    model_call = _class_assignment_call(
+        PLUGIN_SETTINGS_MODEL_PATH,
+        "ProxboxPluginSettings",
+        "session_acquire_concurrency",
+    )
+    form_call = _class_assignment_call(
+        PLUGIN_SETTINGS_FORM_PATH,
+        "ProxboxPluginSettingsForm",
+        "session_acquire_concurrency",
+    )
+    serializer = _read(PLUGIN_SETTINGS_SERIALIZER_PATH)
+
+    assert _keyword_literal(model_call, "default") == 8
+    validators_keyword = next(
+        item for item in model_call.keywords if item.arg == "validators"
+    )
+    validator_bounds = [
+        ast.literal_eval(item.args[0])
+        for item in validators_keyword.value.elts
+        if isinstance(item, ast.Call)
+    ]
+    assert validator_bounds == [1, 64]
+    assert _keyword_literal(form_call, "initial") == 8
+    assert _keyword_literal(form_call, "min_value") == 1
+    assert _keyword_literal(form_call, "max_value") == 64
+    assert '"session_acquire_concurrency"' in serializer
 
 
 def test_backend_env_tokens_in_allowlist():

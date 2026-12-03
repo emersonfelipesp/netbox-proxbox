@@ -29,6 +29,10 @@ facts that an agent must have even when `@CLAUDE.md` expansion is unavailable:
 - Treat disabled endpoints as a hard no-network gate.
 - Keep credentials, console tickets, upstream URLs, and TLS decisions
   server-side and out of browser-readable output.
+- Intent payload keys must be fields of the proxbox-api apply schema; the
+  backend does not reject an unknown key, so a misnamed key never reaches
+  Proxmox. Memory travels as `memory_mib` and the LXC name as `hostname`.
+  `tests/test_intent_payload_backend_contract.py` pins the key sets.
 - Keep companion-plugin imports optional and lazy; enabled-but-broken
   companions fail at startup rather than degrading silently.
 - `netbox-pbs` owns PBS REST sync, managed PBS configuration, token secrets,
@@ -59,12 +63,13 @@ facts that an agent must have even when `@CLAUDE.md` expansion is unavailable:
   endpoint overrides, read each required global setting at most once per
   serializer, and derive OpenBao SSH readiness from one list-wide, actor-
   authorized credential metadata query without resolving credential material.
-- Keep proxbox-api 0.0.33.post2 contract lookups explicit: VM cloud-init uses
+- Keep proxbox-api 0.0.33.post3 contract lookups explicit: VM cloud-init uses
   `virtual_machine_id`; node lookups use `proxmox_cluster_id` (the tracked
   Proxmox cluster primary key); SDN route maps use `order`; and SDN prefix lists
   use `cidr`. Metrics pulls use `source=database` with the translated backend
-  endpoint ID, and HA writes send the authenticated username in
-  `X-Proxbox-Actor`.
+  endpoint ID, and every write that changes Proxmox state (HA, operational
+  verbs, firewall pushes, intent apply, deletion execution, tag writes) sends
+  its actor in `X-Proxbox-Actor`.
 - Keep historical migrations immutable and add a migration for schema changes.
 - Keep `automatic_background_tasks` strictly boolean and default-enabled.
   Disabled startup discovery and system-monitor scheduling must preserve explicit
@@ -91,6 +96,9 @@ facts that an agent must have even when `@CLAUDE.md` expansion is unavailable:
   PyPI APIs expose compatible, non-yanked source distributions or pure-Python
   universal wheels, smoke-test the amd64 manifest from the final
   multi-architecture index, and publish that same digest without rebuilding.
+  Install each exact version through `oci/bin/proxbox-stack-install-exact`, which
+  retries only uv's bounded "there is no version of" error after an upload and
+  keeps every other install error fatal.
 - Convert exact Data Protection schedules through the source endpoint's
   discovered IANA timezone; keep unresolved timing visibly approximate and cap
   combined calendar node selection at 50.
@@ -191,20 +199,24 @@ The complete semantic bridge contract is
 ## Supported versions
 
 The certified stable NetBox range is `4.5.8` through `4.7.99` (the whole 4.7 series is admitted by the numeric gate; CI verifies GA `4.7.0`). The current
-plugin version is `0.0.33.post3`.
+plugin version is `0.0.33.post4`.
 
-Current source compatibility: netbox-proxbox 0.0.33.post3 requires proxbox-api 0.0.33.post2 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post1 and netbox-sdk 0.0.13. The netbox-sdk version is proxbox-api's REST dependency only and does not provide the semantic MCP bridge.
+Current source compatibility: netbox-proxbox 0.0.33.post4 requires proxbox-api 0.0.33.post3 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post1 and netbox-sdk 0.0.13. The netbox-sdk version is proxbox-api's REST dependency only and does not provide the semantic MCP bridge.
 
 The documented released runtime pairing for this release line is
-netbox-proxbox 0.0.33.post3 <-> proxbox-api 0.0.33.post2 <-> proxmox-sdk 0.0.16.post1
+netbox-proxbox 0.0.33.post4 <-> proxbox-api 0.0.33.post3 <-> proxmox-sdk 0.0.16.post1
 <-> netbox-sdk 0.0.13. Do not rewrite historical release notes when the source
 pairing advances.
 
-Current released runtime requirement: deploy proxbox-api 0.0.33.post2 before netbox-proxbox 0.0.33.post3. The proxmox-sdk and netbox-sdk versions are 0.0.16.post1 and 0.0.13 respectively. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
+Current released runtime requirement: deploy proxbox-api 0.0.33.post3 before netbox-proxbox 0.0.33.post4. The proxmox-sdk and netbox-sdk versions are 0.0.16.post1 and 0.0.13 respectively. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
 
 ## Current implementation surfaces
 
-The current schema tip is migration `0109_guest_uid_identity`, which adds
+The current schema tip is migration
+`0110_legacy_field_visibility_and_session_concurrency`. It sets the surviving
+legacy Proxbox custom fields to `if-set` visibility and adds the
+`session_acquire_concurrency` plugin setting. It follows
+`0109_guest_uid_identity`, which adds
 Proxmox VE 9.3 guest and cluster UID identity and the
 `storage_download_allowed_hosts` plugin setting (the development-only `0110`
 was consolidated into it for 0.0.33) after
@@ -560,3 +572,28 @@ E2E selection complete is emitted for every pull request. A checked Git diff app
 These summaries must receive genuine exact-candidate results before public merge enforcement is installed. Source changes alone do not prove hosted runtime success, authorize publication or replace canonical native checks.
 
 Public source promotion uses reviewed pull requests with the original strict documentation build and every required quality check. Once strict public checks are installed, the legacy direct-main mirror workflow registration must remain disabled; its retained source is historical and does not authorize a direct push. A CI-only promotion must not publish Pages, packages, release assets or container images. Preserve all other writer controls and require separately authorized publication workflows for those actions.
+
+## Proxbox surfaces on core NetBox objects
+
+NetBox renders a tab, button, or panel registered on a core model on every
+object of that model, including objects another source owns.
+`netbox_proxbox/object_scope.py` is the single definition of "related to
+Proxbox" for core clusters and virtual machines. Every `ViewTab` on a core
+model must pass a `visible` callable from that module, and every button on a
+core model must ask it. Evidence is recorded data only: a tracking row, an
+endpoint binding, a typed sync-state sidecar, an intent, a cloud-init record,
+or a plugin-owned child row. A name match is never evidence, and an unreadable
+lookup hides the surface. A virtual machine in a Proxbox cluster is related
+before its first synchronization, so the intent workflow stays available; Set
+Proxmox intent is also offered on a virtual machine with no cluster. A tab that
+lists plugin-owned rows stays visible while such rows exist. The answer is
+cached on the object instance for one page render. A hidden tab is not an
+authorization control; each view keeps its own permission checks.
+
+Proxmox cards on core objects omit a row that has no value; `False` and `0`
+are values. The surviving legacy Proxbox custom fields are set to NetBox's
+`if-set` visibility by migration, only when both name and type match a Proxbox
+definition; hidden fields and operator-owned fields are never changed.
+`tests/test_object_scope.py` holds the fixed matrix of core-model tabs, and
+`tests/test_object_scope_django.py` renders real detail pages. The operator
+contract is [`docs/features/proxbox-scope.md`](docs/features/proxbox-scope.md).

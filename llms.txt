@@ -1,5 +1,14 @@
 # netbox-proxbox: LLM Context File
 
+Proxbox tabs, buttons, and panels on core NetBox objects appear only on objects
+related to Proxbox. `netbox_proxbox/object_scope.py` is the single rule: a
+cluster needs a tracking row, an endpoint binding, a sync-state sidecar, or a
+Proxmox storage row; a virtual machine needs a sync-state sidecar, an intent, a
+cloud-init record, or membership of such a cluster. A name match is never
+evidence. Proxmox cards omit rows without a value, and surviving legacy Proxbox
+custom fields use NetBox `if-set` visibility. See
+`docs/features/proxbox-scope.md`.
+
 Automatic background work can be disabled with the strictly boolean
 `PLUGINS_CONFIG["netbox_proxbox"]["automatic_background_tasks"] = False`.
 The default is `True`. Restart application and worker processes; stock system
@@ -197,11 +206,11 @@ topology.
 
 ### Version
 
-- Plugin version: `0.0.33.post3`
+- Plugin version: `0.0.33.post4`
 - NetBox compatibility: `4.5.8` through `4.7.99`
-- Current source compatibility: `netbox-proxbox 0.0.33.post3` requires proxbox-api 0.0.33.post2 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with `proxmox-sdk 0.0.16.post1` and `netbox-sdk 0.0.13`.
-- Documented released runtime pairing: `netbox-proxbox 0.0.33.post3`,
-  `proxbox-api 0.0.33.post2`, `proxmox-sdk 0.0.16.post1`, and `netbox-sdk 0.0.13`
+- Current source compatibility: `netbox-proxbox 0.0.33.post4` requires proxbox-api 0.0.33.post3 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with `proxmox-sdk 0.0.16.post1` and `netbox-sdk 0.0.13`.
+- Documented released runtime pairing: `netbox-proxbox 0.0.33.post4`,
+  `proxbox-api 0.0.33.post3`, `proxmox-sdk 0.0.16.post1`, and `netbox-sdk 0.0.13`
 
 ---
 
@@ -288,7 +297,11 @@ invalidates the hint and immediately retries full discovery and registration.
 This generated context summary follows the executable source. The authoritative
 inventories are `netbox_proxbox/models/`, `netbox_proxbox/urls.py`,
 `netbox_proxbox/api/urls.py`, `netbox_proxbox/jobs.py`, `proxbox_cli/`, and the
-workflow files. The current schema tip is `0109_guest_uid_identity`. It follows
+workflow files. The current schema tip is
+`0110_legacy_field_visibility_and_session_concurrency`. It sets the surviving
+legacy Proxbox custom fields to `if-set` visibility and adds the
+`session_acquire_concurrency` plugin setting. It follows
+`0109_guest_uid_identity`, which follows
 `0108_v0_0_31_schema_validation` and adds Proxmox VE 9.3 guest and cluster UID
 identity. `0107_v0_0_30_release` consolidates the three unpublished development
 migrations for native cluster binding, endpoint-owned SSH services, and Cloud
@@ -1776,7 +1789,7 @@ and use reviewed explicit recovery rather than rewriting applied history.
 
 ## Released backend pairing
 
-The released runtime pairing is netbox-proxbox 0.0.33.post3 with proxbox-api 0.0.33.post2, proxmox-sdk 0.0.16.post1, and netbox-sdk 0.0.13. Deploy and qualify the backend before the plugin.
+The released runtime pairing is netbox-proxbox 0.0.33.post4 with proxbox-api 0.0.33.post3, proxmox-sdk 0.0.16.post1, and netbox-sdk 0.0.13. Deploy and qualify the backend before the plugin.
 
 ## Version 0.0.33 stable Proxmox VE 9.3 guest UID identity
 
@@ -1791,6 +1804,17 @@ name-collision and duplicate_name_resolved behavior remains unchanged.
 
 The candidate pairs with proxbox-api 0.0.33 and proxmox-sdk 0.0.16.post1.
 Deploy proxbox-api 0.0.33 first. Exactly one migration, 0109, is new.
+
+## Version 0.0.33.post4 Proxbox scope and backend contract
+
+Version 0.0.33.post4 pairs with proxbox-api 0.0.33.post3. Deploy the backend
+first. Every tab, button, and panel on a core NetBox cluster or virtual
+machine is shown only on recorded evidence that the object is related to
+Proxbox (`netbox_proxbox/object_scope.py`). Rows and legacy custom fields
+without a value are not displayed. Intent payloads send `memory_mib` and
+`hostname`; the plugin settings store `session_acquire_concurrency`; every
+Proxmox write names its actor in `X-Proxbox-Actor`. Exactly one migration,
+`0110_legacy_field_visibility_and_session_concurrency`, is new.
 
 ## Version 0.0.33.post3 optional OpenBao
 

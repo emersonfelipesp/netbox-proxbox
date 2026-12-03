@@ -110,7 +110,11 @@ reference, not as custom fields on `netbox_branching.Branch`.
 
 ## Virtual-machine intent
 
-Open a virtual machine and select **Set Proxmox intent**. The form owns desired
+Open a virtual machine that does not exist in Proxmox yet and select **Set
+Proxmox intent**. The button is part of the workflow that creates a new virtual
+machine: it is not shown on a virtual machine that a Proxbox sync has already
+reflected from Proxmox, because placement and create-source values have no
+effect there. The form owns desired
 placement (`target_node`, `target_storage`, ISO or template VMID), optional LXC
 placement (`swap`, `rootfs`, `ostemplate`), and cloud-init values. Existing
 intent rows show a Proxmox Intent card and an edit link on the VM detail page.
@@ -196,11 +200,35 @@ An intent-only change is an update, including creation, editing, or clearing of
 the intent row. A simultaneous VM and intent change is dispatched once with the
 VM diff's operation.
 
+The update payload carries these values, named as the proxbox-api apply schema
+names them:
+
+| Payload key | Source in NetBox | Applied on update |
+|---|---|---|
+| `name` (QEMU), `hostname` (LXC) | VM name | Yes |
+| `cores` | VM vCPUs | Yes. Proxmox must have the guest stopped. |
+| `memory_mib` | VM memory | Yes. Proxmox must have the guest stopped. |
+| `tags` | VM tags | Yes |
+| `cloud_init` | Intent cloud-init values | Yes |
+| `description` | VM description | Yes, with a proxbox-api release that defines the field |
+| `swap` (LXC) | Intent `swap` | Yes, with a proxbox-api release that defines the field |
+| `storage`, `iso`, `template_vmid`, `ostemplate`, `rootfs` | Intent placement | No. Placement is used on create only. |
+| `disk_gb` | Sum of the VM's virtual disks | No. The backend names it in the result message as not applied. |
+| `node` | Intent `target_node` | Routing only. An update never migrates a guest; a node that is not the guest's current node fails with `toctou_mismatch`. |
+
+The backend does not reject a key it does not know. An older proxbox-api
+release ignores `description`, `swap`, `iso`, `rootfs`, and `disk_gb`; a
+release that defines them applies them or reports them in the per-VM result
+message. The update compares the payload with the live Proxmox configuration,
+so a value that already matches produces a `skipped` result.
+
 Common update blockers:
 
 - Operator lacks `intent_update_vm` or `intent_update_lxc`.
 - VMID moved between plan and apply.
 - Proxmox normalized a field differently than NetBox.
+- The guest is running and the change needs it stopped (`update_requires_vm_stop`).
+- `target_node` does not match the node the guest runs on (`toctou_mismatch`).
 - Endpoint writes are disabled.
 - Backend route is unavailable.
 

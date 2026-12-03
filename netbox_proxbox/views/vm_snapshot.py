@@ -12,6 +12,7 @@ from netbox.views import generic
 from utilities.views import ViewTab, register_model_view
 from virtualization.models import VirtualMachine
 
+from netbox_proxbox.object_scope import virtual_machine_tab_visible
 from netbox_proxbox.filtersets import VMSnapshotFilterSet
 from netbox_proxbox.forms import (
     VMSnapshotBulkEditForm,
@@ -125,6 +126,9 @@ class VMSnapshotTabView(TableConfigOverrideMixin, generic.ObjectChildrenView):
     actions = (BulkExport, BulkEdit, BulkDelete)
     tab = ViewTab(
         label="Snapshots",
+        visible=virtual_machine_tab_visible(
+            lambda obj: VMSnapshot.objects.filter(virtual_machine=obj)
+        ),
         badge=lambda obj: VMSnapshot.objects.filter(virtual_machine=obj).count(),
         permission="netbox_proxbox.view_vmsnapshot",
         weight=1100,

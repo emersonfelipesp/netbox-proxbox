@@ -253,6 +253,17 @@ class ProxboxPluginSettingsForm(BootstrapCheckboxFormMixin, forms.Form):
         label="Proxmox fetch concurrency",
         help_text="Maximum concurrent Proxmox read operations during sync.",
     )
+    session_acquire_concurrency = forms.IntegerField(
+        required=True,
+        min_value=1,
+        max_value=64,
+        initial=8,
+        label="Session acquire concurrency",
+        help_text=(
+            "Maximum concurrent Proxmox session opens during partial "
+            "multi-endpoint acquisition."
+        ),
+    )
     netbox_max_retries = forms.IntegerField(
         required=True,
         min_value=1,

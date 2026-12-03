@@ -13,6 +13,7 @@ from virtualization.views import ClusterVirtualMachinesView
 from netbox_proxbox.filtersets import ProxmoxStorageFilterSet
 from netbox_proxbox.forms import ProxmoxStorageFilterForm
 from netbox_proxbox.models import ProxmoxStorage
+from netbox_proxbox.object_scope import cluster_tab_visible
 from netbox_proxbox.tables import ProxmoxStorageTable
 from netbox_proxbox.views.mixins import TableConfigOverrideMixin
 
@@ -62,6 +63,7 @@ class ClusterStoragesTabView(TableConfigOverrideMixin, generic.ObjectChildrenVie
     actions = (BulkExport, BulkDelete)
     tab = ViewTab(
         label="Storages",
+        visible=cluster_tab_visible,
         badge=lambda obj: ProxmoxStorage.objects.filter(cluster=obj).count(),
         permission="netbox_proxbox.view_proxmoxstorage",
         weight=1000,
@@ -87,6 +89,7 @@ class ClusterSummaryTabView(generic.ObjectView):
     template_name = "netbox_proxbox/cluster/cluster_summary.html"
     tab = ViewTab(
         label="Proxmox Summary",
+        visible=cluster_tab_visible,
         permission="netbox_proxbox.view_proxmoxstorage",
         weight=1100,
     )

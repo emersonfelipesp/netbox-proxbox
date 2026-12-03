@@ -189,6 +189,21 @@ endpoints without requiring an OpenBao deployment for tenant behavior.
   permission, and no-script source contracts. Its real-NetBox complement,
   `test_data_protection_views_django.py`, renders all four list pages and the
   combined page with real model rows and calendar navigation.
+- `test_object_scope.py` and `test_object_scope_django.py` pin that every
+  Proxbox surface on a core NetBox model appears only on an object related to
+  Proxbox. The mocked file path-loads `netbox_proxbox/object_scope.py`, replaces
+  only its model lookups, and covers each evidence branch, the fail-closed path,
+  and the per-instance cache. Its `EXPECTED_CORE_TABS` matrix is transcribed
+  from the views: a new tab registered on a core model fails the suite until it
+  is listed with its `visible` condition, and a separate test requires the
+  scanner to find all ten tabs so the matrix cannot pass vacuously. The
+  real-NetBox file renders the cluster and virtual-machine detail pages for an
+  object another source owns and for a Proxbox-managed one, and evaluates the
+  rule against real rows for every evidence source. Keep it enumerated in
+  `.github/workflows/django-tests.yml`. `test_template_content_sync_now.py`
+  stubs the scope module with a switch (`harness.scope`) and covers the
+  virtual-machine Sync Now and Set Proxmox intent gates plus the rule that a
+  card row without a value is omitted.
 - `test_bulk_vm_delete_django.py` renders the core cluster Virtual Machines tab,
   requires its selected-row delete control to target the core VM bulk-delete
   endpoint, and submits a real multi-VM deletion while proving same-cluster and

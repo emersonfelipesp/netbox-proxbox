@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from utilities.views import ViewTab, register_model_view
 from virtualization.models import VirtualMachine
 
+from netbox_proxbox.object_scope import virtual_machine_tab_visible
 from netbox_proxbox.services.backend_path import (
     UnsafeBackendPathSegment,
     safe_path_segment,
@@ -90,6 +91,7 @@ class ProxmoxVMConfigTabView(generic.ObjectView):
     template_name = "netbox_proxbox/vm_proxmox_config.html"
     tab = ViewTab(
         label="Proxmox Config",
+        visible=virtual_machine_tab_visible(),
         permission="virtualization.view_virtualmachine",
         weight=1200,
     )

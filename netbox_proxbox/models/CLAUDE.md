@@ -1,6 +1,10 @@
 # Model Guide
 
-The current schema tip is migration `0109_guest_uid_identity`. It follows
+The current schema tip is migration
+`0110_legacy_field_visibility_and_session_concurrency`. It changes the
+visibility of surviving legacy Proxbox custom fields to `if-set` and adds the
+`session_acquire_concurrency` plugin setting. It follows
+`0109_guest_uid_identity`, which follows
 `0108_v0_0_31_schema_validation` and adds Proxmox VE 9.3 guest and cluster UID
 identity. Migration `0107_v0_0_30_release` consolidates the three unpublished
 development migrations for native cluster binding,

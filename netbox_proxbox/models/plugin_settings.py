@@ -263,6 +263,15 @@ class ProxboxPluginSettings(NetBoxModel):
             "and task-history discovery."
         ),
     )
+    session_acquire_concurrency = models.PositiveSmallIntegerField(
+        default=8,
+        validators=[MinValueValidator(1), MaxValueValidator(64)],
+        verbose_name=_("Session acquire concurrency"),
+        help_text=_(
+            "Maximum concurrent Proxmox session opens during partial multi-endpoint "
+            "acquisition."
+        ),
+    )
     netbox_max_retries = models.PositiveSmallIntegerField(
         default=5,
         verbose_name=_("NetBox max retries"),

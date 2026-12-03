@@ -800,6 +800,9 @@ def load_plugin_module(
         "stub.reset_encrypted_secrets_proxboxpluginsettings"
     )
     proxbox_access.permission_run_proxmox_action = lambda: "core.run_proxmox_action"
+    proxbox_access.actor_from_request = lambda request: str(
+        getattr(getattr(request, "user", None), "username", "") or "netbox"
+    )
     proxbox_access.EndpointOperationalPermissionRequiredMixin = (
         _StubContentTypePermissionRequiredMixin
     )

@@ -1274,6 +1274,7 @@ class EncryptionKeyRecoveryTest(TestCase):
             "netbox_timeout": 120,
             "netbox_write_concurrency": 8,
             "proxmox_fetch_concurrency": 8,
+            "session_acquire_concurrency": 8,
             "netbox_max_retries": 5,
             "netbox_retry_delay": 2.0,
             "netbox_get_cache_ttl": 60.0,

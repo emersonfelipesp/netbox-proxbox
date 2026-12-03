@@ -123,6 +123,7 @@ class SettingsView(
             "netbox_timeout": settings_obj.netbox_timeout,
             "netbox_write_concurrency": settings_obj.netbox_write_concurrency,
             "proxmox_fetch_concurrency": settings_obj.proxmox_fetch_concurrency,
+            "session_acquire_concurrency": settings_obj.session_acquire_concurrency,
             "netbox_max_retries": settings_obj.netbox_max_retries,
             "netbox_retry_delay": settings_obj.netbox_retry_delay,
             "netbox_get_cache_ttl": settings_obj.netbox_get_cache_ttl,
@@ -343,6 +344,9 @@ class SettingsView(
             settings_obj.proxmox_fetch_concurrency = form.cleaned_data[
                 "proxmox_fetch_concurrency"
             ]
+            settings_obj.session_acquire_concurrency = form.cleaned_data[
+                "session_acquire_concurrency"
+            ]
             settings_obj.netbox_max_retries = form.cleaned_data["netbox_max_retries"]
             settings_obj.netbox_retry_delay = form.cleaned_data["netbox_retry_delay"]
             settings_obj.netbox_get_cache_ttl = form.cleaned_data[
@@ -560,6 +564,7 @@ def _save_settings(settings_obj: ProxboxPluginSettings) -> None:
             "netbox_timeout",
             "netbox_write_concurrency",
             "proxmox_fetch_concurrency",
+            "session_acquire_concurrency",
             "netbox_max_retries",
             "netbox_retry_delay",
             "netbox_get_cache_ttl",

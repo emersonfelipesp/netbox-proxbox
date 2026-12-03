@@ -230,6 +230,8 @@ def test_verb_post_forwards_to_backend(monkeypatch, view_attr, verb):
     assert captured["params"] == {"endpoint_id": 701}
     assert captured["headers"]["X-Proxbox-API-Key"] == "secret"
     assert "Idempotency-Key" in captured["headers"]
+    # The backend attributes the Proxmox write to this header.
+    assert captured["headers"]["X-Proxbox-Actor"] == "ops"
     assert captured["verify"] is False
     assert response.url == "/virtualization/virtual-machines/42/"
 

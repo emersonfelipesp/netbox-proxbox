@@ -167,6 +167,15 @@ def template_content_module(monkeypatch):
     views = _module("netbox_proxbox.views")
     views.__path__ = [str(MODULE_PATH.parent / "views")]
 
+    # The scope decision has its own suite (test_object_scope.py). Here it is a
+    # switch, so each test states whether the object is related to Proxbox.
+    scope = SimpleNamespace(virtual_machine=True, cluster_ids=None)
+
+    def is_proxbox_cluster_id(cluster_id):
+        if scope.cluster_ids is None:
+            return True
+        return cluster_id in scope.cluster_ids
+
     stub_modules = {
         "core": _module("core"),
         "core.choices": _module(
@@ -217,6 +226,11 @@ def template_content_module(monkeypatch):
             "netbox_proxbox.jobs", is_proxbox_sync_job=lambda job: False
         ),
         "netbox_proxbox.models": model_module,
+        "netbox_proxbox.object_scope": _module(
+            "netbox_proxbox.object_scope",
+            is_proxbox_cluster_id=is_proxbox_cluster_id,
+            is_proxbox_virtual_machine=lambda vm: scope.virtual_machine,
+        ),
         "netbox_proxbox.utils": _module(
             "netbox_proxbox.utils", resolve_vm_type=lambda vm: "qemu"
         ),
@@ -248,6 +262,7 @@ def template_content_module(monkeypatch):
         calls=calls,
         classes=model_classes,
         module=module,
+        scope=scope,
         virtual_machine=virtual_machine,
         vm_objects=virtual_machine.objects,
     )
@@ -882,8 +897,10 @@ def test_cards_suppress_the_proxmox_link_when_the_endpoint_is_denied(
     shared = harness.module.ProxboxSyncStateTemplateExtension(_context(device))
     shared.left_page()
     rows = {row["label"]: row for row in shared.render_calls[-1][1]["rows"]}
-    assert rows["Proxmox interface"]["url"] is None
-    assert rows["Proxmox interface"]["value"] is None
+    # A suppressed link has no value left to show, so its row is omitted and
+    # the denied endpoint is disclosed neither as a URL nor as a label.
+    assert "Proxmox interface" not in rows
+    assert rows["Endpoint"]["value"] == harness.module.RESTRICTED_LABEL
 
     vm = harness.virtual_machine()
     vm.pk = 65
@@ -902,3 +919,103 @@ def test_cards_suppress_the_proxmox_link_when_the_endpoint_is_denied(
     card = harness.module.ProxboxVirtualMachineTemplateExtension(_context(vm))
     card.left_page()
     assert card.render_calls[-1][1]["proxmox_link_url"] is None
+
+
+def test_virtual_machine_sync_now_is_hidden_on_an_unrelated_virtual_machine(
+    template_content_module,
+):
+    """A virtual machine another source owns never gets the Sync Now button."""
+    harness = template_content_module
+    harness.scope.virtual_machine = False
+    vm = harness.virtual_machine()
+    vm.pk = 62
+
+    extension = harness.module.ProxboxVirtualMachineTemplateExtension(
+        _context(vm, SYNC_PERMISSION)
+    )
+
+    assert extension.buttons() == ""
+    assert harness.calls["reverse"] == []
+
+
+@pytest.mark.parametrize(
+    ("cluster_id", "proxbox_cluster_ids", "offered"),
+    [
+        (None, set(), True),
+        (5, {5}, True),
+        (5, set(), False),
+        (5, {6}, False),
+    ],
+)
+def test_set_intent_is_offered_only_outside_a_foreign_cluster(
+    template_content_module, cluster_id, proxbox_cluster_ids, offered
+):
+    """The create workflow is not offered inside a cluster Proxbox does not manage."""
+    harness = template_content_module
+    harness.scope.cluster_ids = proxbox_cluster_ids
+    vm = SimpleNamespace(pk=63, cluster_id=cluster_id, proxbox_sync_state=None)
+
+    assert harness.module._intent_can_be_set(vm) is offered
+
+
+def test_set_intent_is_never_offered_for_a_reflected_virtual_machine(
+    template_content_module,
+):
+    harness = template_content_module
+    vm = SimpleNamespace(
+        pk=64,
+        cluster_id=None,
+        proxbox_sync_state=SimpleNamespace(last_run_id="run-1"),
+    )
+
+    assert harness.module._intent_can_be_set(vm) is False
+
+
+@pytest.mark.parametrize(
+    ("value", "kept"),
+    [
+        (None, False),
+        ("", False),
+        ([], False),
+        ({}, False),
+        ("pve-a", True),
+        (0, True),
+        (False, True),
+        ("No", True),
+    ],
+)
+def test_card_row_is_kept_only_when_it_carries_a_value(
+    template_content_module, value, kept
+):
+    row = {"label": "Storage", "value": value, "url": None, "date": False}
+
+    assert template_content_module.module._row_has_value(row) is kept
+
+
+def test_sync_state_card_omits_rows_without_a_value(template_content_module):
+    """An empty sidecar field is not rendered as a dash; the row is omitted."""
+    harness = template_content_module
+    sync_state = SimpleNamespace(
+        proxmox_vlan_id=None, proxmox_last_updated=None, last_run_id="run-7"
+    )
+
+    rows = harness.module._sync_state_card_rows("ipam.vlan", sync_state)
+
+    assert [row["label"] for row in rows] == ["Last run ID"]
+
+
+def test_vm_card_template_guards_every_row_with_a_value_condition():
+    """Every row of the virtual-machine card sits inside its own condition."""
+    lines = CARD_TEMPLATE_PATH.read_text(encoding="utf-8").splitlines()
+    row_starts = [index for index, line in enumerate(lines) if line.strip() == "<tr>"]
+
+    # 27 sync-state rows and 3 cloud-init rows, transcribed from the template.
+    assert len(row_starts) == 30
+    unguarded = [
+        lines[index + 1].strip()
+        for index in row_starts
+        if not lines[index - 1].strip().startswith("{% if ")
+    ]
+    # The stored-key count is a number that is meaningful even at zero, so it
+    # is the single row shown whenever the cloud-init section is.
+    assert unguarded == ['<th scope="row">{% trans "Stored SSH keys" %}</th>']

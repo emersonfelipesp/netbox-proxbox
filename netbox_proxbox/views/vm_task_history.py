@@ -6,6 +6,7 @@ from netbox.views import generic
 from utilities.views import ViewTab, register_model_view
 from virtualization.models import VirtualMachine
 
+from netbox_proxbox.object_scope import virtual_machine_tab_visible
 from netbox_proxbox.filtersets import VMTaskHistoryFilterSet
 from netbox_proxbox.forms import VMTaskHistoryFilterForm, VMTaskHistoryForm
 from netbox_proxbox.models import VMTaskHistory
@@ -43,6 +44,9 @@ class VMTaskHistoryTabView(TableConfigOverrideMixin, generic.ObjectChildrenView)
     actions = (BulkExport,)
     tab = ViewTab(
         label="Task History",
+        visible=virtual_machine_tab_visible(
+            lambda obj: VMTaskHistory.objects.filter(virtual_machine=obj)
+        ),
         badge=lambda obj: VMTaskHistory.objects.filter(virtual_machine=obj).count(),
         permission="netbox_proxbox.view_vmtaskhistory",
         weight=1200,

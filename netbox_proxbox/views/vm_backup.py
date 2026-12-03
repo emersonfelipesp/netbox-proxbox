@@ -6,6 +6,7 @@ from netbox.views import generic
 from utilities.views import ViewTab, register_model_view
 from virtualization.models import VirtualMachine
 
+from netbox_proxbox.object_scope import virtual_machine_tab_visible
 from netbox_proxbox.filtersets import VMBackupFilterSet
 from netbox_proxbox.forms import VMBackupFilterForm, VMBackupForm
 from netbox_proxbox.models import VMBackup
@@ -96,6 +97,9 @@ class VMBackupTabView(TableConfigOverrideMixin, generic.ObjectChildrenView):
     actions = (BulkExport, BulkDelete)
     tab = ViewTab(
         label="Backups",
+        visible=virtual_machine_tab_visible(
+            lambda obj: VMBackup.objects.filter(virtual_machine=obj)
+        ),
         badge=lambda obj: VMBackup.objects.filter(virtual_machine=obj).count(),
         permission="netbox_proxbox.view_vmbackup",
         weight=1000,

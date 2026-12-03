@@ -4,22 +4,31 @@
     <div class="card-body">
         <table class="table table-hover attr-table mb-0">
             {% if sync_state %}
+                {% if sync_state.proxmox_vm_id is not None %}
                 <tr>
                     <th scope="row">{% trans "Proxmox VM ID" %}</th>
                     <td>{{ sync_state.proxmox_vm_id|default_if_none:"—" }}</td>
                 </tr>
+                {% endif %}
+                {% if sync_state.proxmox_vm_uid %}
                 <tr>
                     <th scope="row">{% trans "Proxmox guest UID" %}</th>
                     <td>{{ sync_state.proxmox_vm_uid|default:"—" }}</td>
                 </tr>
+                {% endif %}
+                {% if sync_state.proxmox_cluster_uid %}
                 <tr>
                     <th scope="row">{% trans "Proxmox cluster UID" %}</th>
                     <td>{{ sync_state.proxmox_cluster_uid|default:"—" }}</td>
                 </tr>
+                {% endif %}
+                {% if sync_state.proxmox_vm_type %}
                 <tr>
                     <th scope="row">{% trans "VM type" %}</th>
                     <td>{{ sync_state.proxmox_vm_type|default:"—" }}</td>
                 </tr>
+                {% endif %}
+                {% if endpoint_denied or visible_endpoint or sync_state.proxmox_endpoint_raw_id %}
                 <tr>
                     <th scope="row">{% trans "Endpoint" %}</th>
                     <td>
@@ -34,6 +43,8 @@
                         {% endif %}
                     </td>
                 </tr>
+                {% endif %}
+                {% if node_denied or visible_node or sync_state.proxmox_node_name %}
                 <tr>
                     <th scope="row">{% trans "Node" %}</th>
                     <td>
@@ -46,6 +57,8 @@
                         {% endif %}
                     </td>
                 </tr>
+                {% endif %}
+                {% if cluster_denied or visible_cluster or sync_state.proxmox_cluster_name %}
                 <tr>
                     <th scope="row">{% trans "Cluster" %}</th>
                     <td>
@@ -58,74 +71,110 @@
                         {% endif %}
                     </td>
                 </tr>
+                {% endif %}
+                {% if sync_state.proxmox_status %}
                 <tr>
                     <th scope="row">{% trans "Status" %}</th>
                     <td>{{ sync_state.proxmox_status|default:"—" }}</td>
                 </tr>
+                {% endif %}
+                {% if sync_state.proxmox_start_at_boot is not None %}
                 <tr>
                     <th scope="row">{% trans "Start at boot" %}</th>
                     <td>{% if sync_state.proxmox_start_at_boot is None %}—{% elif sync_state.proxmox_start_at_boot %}{% trans "Yes" %}{% else %}{% trans "No" %}{% endif %}</td>
                 </tr>
+                {% endif %}
+                {% if sync_state.proxmox_unprivileged_container is not None %}
                 <tr>
                     <th scope="row">{% trans "Unprivileged container" %}</th>
                     <td>{% if sync_state.proxmox_unprivileged_container is None %}—{% elif sync_state.proxmox_unprivileged_container %}{% trans "Yes" %}{% else %}{% trans "No" %}{% endif %}</td>
                 </tr>
+                {% endif %}
+                {% if sync_state.proxmox_qemu_agent is not None %}
                 <tr>
                     <th scope="row">{% trans "QEMU guest agent" %}</th>
                     <td>{% if sync_state.proxmox_qemu_agent is None %}—{% elif sync_state.proxmox_qemu_agent %}{% trans "Yes" %}{% else %}{% trans "No" %}{% endif %}</td>
                 </tr>
+                {% endif %}
+                {% if sync_state.proxmox_search_domain %}
                 <tr>
                     <th scope="row">{% trans "Search domain" %}</th>
                     <td>{{ sync_state.proxmox_search_domain|default:"—" }}</td>
                 </tr>
+                {% endif %}
+                {% if sync_state.proxmox_tags %}
                 <tr>
                     <th scope="row">{% trans "Proxmox tags" %}</th>
                     <td>{{ sync_state.proxmox_tags|default:"—" }}</td>
                 </tr>
+                {% endif %}
+                {% if sync_state.proxmox_os %}
                 <tr>
                     <th scope="row">{% trans "Operating system" %}</th>
                     <td>{{ sync_state.proxmox_os|default:"—" }}</td>
                 </tr>
+                {% endif %}
+                {% if sync_state.proxmox_storage %}
                 <tr>
                     <th scope="row">{% trans "Storage" %}</th>
                     <td>{{ sync_state.proxmox_storage|default:"—" }}</td>
                 </tr>
+                {% endif %}
+                {% if sync_state.proxmox_disk %}
                 <tr>
                     <th scope="row">{% trans "Disk (GB)" %}</th>
                     <td>{{ sync_state.proxmox_disk|default:"—" }}</td>
                 </tr>
+                {% endif %}
+                {% if sync_state.proxmox_interfaces %}
                 <tr>
                     <th scope="row">{% trans "Network interfaces" %}</th>
                     <td>{{ sync_state.proxmox_interfaces|default:"—" }}</td>
                 </tr>
+                {% endif %}
+                {% if sync_state.proxmox_vmid %}
                 <tr>
                     <th scope="row">{% trans "Proxmox VMID reference" %}</th>
                     <td>{{ sync_state.proxmox_vmid|default:"—" }}</td>
                 </tr>
+                {% endif %}
+                {% if sync_state.proxmox_notes %}
                 <tr>
                     <th scope="row">{% trans "Notes" %}</th>
                     <td>{{ sync_state.proxmox_notes|default:"—" }}</td>
                 </tr>
+                {% endif %}
+                {% if sync_state.proxmox_tcp_states %}
                 <tr>
                     <th scope="row">{% trans "TCP states" %}</th>
                     <td>{{ sync_state.proxmox_tcp_states|default:"—" }}</td>
                 </tr>
+                {% endif %}
+                {% if sync_state.proxmox_cpu_type %}
                 <tr>
                     <th scope="row">{% trans "CPU type" %}</th>
                     <td>{{ sync_state.proxmox_cpu_type|default:"—" }}</td>
                 </tr>
+                {% endif %}
+                {% if sync_state.proxmox_storage_ids %}
                 <tr>
                     <th scope="row">{% trans "Storage IDs" %}</th>
                     <td>{{ sync_state.proxmox_storage_ids|default:"—" }}</td>
                 </tr>
+                {% endif %}
+                {% if sync_state.proxmox_storage_names %}
                 <tr>
                     <th scope="row">{% trans "Storage names" %}</th>
                     <td>{{ sync_state.proxmox_storage_names|default:"—" }}</td>
                 </tr>
+                {% endif %}
+                {% if sync_state.proxmox_device_names %}
                 <tr>
                     <th scope="row">{% trans "Device names" %}</th>
                     <td>{{ sync_state.proxmox_device_names|default:"—" }}</td>
                 </tr>
+                {% endif %}
+                {% if proxmox_link_url %}
                 <tr>
                     <th scope="row">{% trans "Proxmox interface" %}</th>
                     <td>
@@ -136,24 +185,33 @@
                         {% endif %}
                     </td>
                 </tr>
+                {% endif %}
+                {% if sync_state.proxmox_last_updated %}
                 <tr>
                     <th scope="row">{% trans "Last synced" %}</th>
                     <td>{{ sync_state.proxmox_last_updated|date:"DATETIME_FORMAT"|default:"—" }}</td>
                 </tr>
+                {% endif %}
+                {% if sync_state.last_run_id %}
                 <tr>
                     <th scope="row">{% trans "Last run ID" %}</th>
                     <td>{{ sync_state.last_run_id|default:"—" }}</td>
                 </tr>
+                {% endif %}
             {% endif %}
             {% if cloud_init %}
+                {% if cloud_init.ciuser %}
                 <tr>
                     <th scope="row">{% trans "Cloud-init user" %}</th>
                     <td>{{ cloud_init.ciuser|default:"—" }}</td>
                 </tr>
+                {% endif %}
+                {% if cloud_init.ipconfig0 %}
                 <tr>
                     <th scope="row">{% trans "Cloud-init ipconfig0" %}</th>
                     <td>{{ cloud_init.ipconfig0|default:"—" }}</td>
                 </tr>
+                {% endif %}
                 <tr>
                     <th scope="row">{% trans "Stored SSH keys" %}</th>
                     <td>{{ ssh_key_count }}</td>

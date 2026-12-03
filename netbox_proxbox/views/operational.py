@@ -58,6 +58,7 @@ from netbox_proxbox.vm_identity import (
 from netbox_proxbox.views.proxbox_access import (
     EndpointOperationalPermissionRequiredMixin,
     TokenWriteScopeRequiredMixin,
+    actor_from_request,
     permission_run_proxmox_action,
     user_can_run_endpoint_action,
 )
@@ -262,6 +263,9 @@ def _forward_verb(
     url = f"{ctx.http_url}/proxmox/{vm_type_segment}/{vmid_segment}/{verb}"
     headers = dict(ctx.headers or {})
     headers["Idempotency-Key"] = str(uuid.uuid4())
+    # The backend records this header as the actor of the Proxmox write. Without
+    # it the audit entry names the backend service instead of the operator.
+    headers["X-Proxbox-Actor"] = actor_from_request(request)
     headers.setdefault("Content-Type", "application/json")
 
     try:

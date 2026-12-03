@@ -501,6 +501,7 @@ jobs:
             tests/test_vm_intent_django.py
             tests/test_soft_deleted_vm_purge_django.py
             tests/test_bulk_vm_delete_django.py
+            tests/test_object_scope_django.py
             tests/test_ha_actions_django.py
             tests/test_ha_vm_endpoint_scope_django.py
             tests/test_operational_permissions_django.py

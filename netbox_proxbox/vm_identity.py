@@ -129,6 +129,22 @@ def resolve_vm_vmid(vm: object) -> str:
     return str(vmid) if vmid not in (None, "") else ""
 
 
+_REFLECTION_EVIDENCE_FIELDS = ("proxmox_last_updated", "last_run_id", "proxmox_vm_uid")
+
+
+def vm_exists_in_proxmox(vm: object) -> bool:
+    """Return whether a reflection sync has recorded this VM from Proxmox.
+
+    A sync-state row that carries only an operator-supplied VM ID describes a
+    virtual machine that is still to be created, so the VM ID alone is not
+    evidence. Only values that the reflection sync writes count.
+    """
+    sync_state = _sync_state(vm)
+    if sync_state is None:
+        return False
+    return any(_value(sync_state, name) for name in _REFLECTION_EVIDENCE_FIELDS)
+
+
 __all__ = (
     "resolve_vm_endpoint_context",
     "resolve_known_vm_type",
@@ -136,4 +152,5 @@ __all__ = (
     "resolve_vm_node",
     "resolve_vm_type",
     "resolve_vm_vmid",
+    "vm_exists_in_proxmox",
 )

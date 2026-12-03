@@ -184,6 +184,7 @@ class ProxboxPluginSettingsSerializer(NetBoxModelSerializer):
             "netbox_timeout",
             "netbox_write_concurrency",
             "proxmox_fetch_concurrency",
+            "session_acquire_concurrency",
             "netbox_max_retries",
             "netbox_retry_delay",
             "netbox_get_cache_ttl",

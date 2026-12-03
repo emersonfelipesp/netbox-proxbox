@@ -15,6 +15,10 @@ LABEL org.opencontainers.image.title="NetBox Proxbox testing appliance" \
 
 USER root
 
+# The exact installs retry only while the installer cannot see a just-published
+# release yet; see the helper for the bounded retry contract.
+COPY --chmod=0755 oci/bin/proxbox-stack-install-exact /usr/local/sbin/proxbox-stack-install-exact
+
 RUN test -n "${NETBOX_PROXBOX_VERSION}" \
     && test -n "${PROXBOX_API_VERSION}" \
     && apt-get update \
@@ -24,12 +28,12 @@ RUN test -n "${NETBOX_PROXBOX_VERSION}" \
         supervisor \
     && rm -rf /var/lib/postgresql/18/main \
     && rm -rf /var/lib/apt/lists/* \
-    && uv pip install --python /opt/netbox/venv/bin/python \
+    && /usr/local/sbin/proxbox-stack-install-exact /opt/netbox/venv/bin/python \
         "netbox-proxbox==${NETBOX_PROXBOX_VERSION}" \
     && uv python install --install-dir /opt/uv-python "${PROXBOX_API_PYTHON}" \
     && UV_PYTHON_INSTALL_DIR=/opt/uv-python \
        uv venv --python "${PROXBOX_API_PYTHON}" /opt/proxbox-api \
-    && uv pip install --python /opt/proxbox-api/bin/python \
+    && /usr/local/sbin/proxbox-stack-install-exact /opt/proxbox-api/bin/python \
         "proxbox-api==${PROXBOX_API_VERSION}" \
     && /opt/netbox/venv/bin/python -c \
         'from importlib.metadata import version; assert version("netbox-proxbox")' \

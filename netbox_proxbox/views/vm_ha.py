@@ -10,6 +10,7 @@ from netbox.views import generic
 from utilities.views import ViewTab, register_model_view
 from virtualization.models import VirtualMachine
 
+from netbox_proxbox.object_scope import virtual_machine_tab_visible
 from netbox_proxbox.services.backend_path import (
     UnsafeBackendPathSegment,
     safe_vmid,
@@ -126,6 +127,7 @@ class ProxmoxVMHATabView(generic.ObjectView):
     template_name = "netbox_proxbox/vm_proxmox_ha.html"
     tab = ViewTab(
         label="HA",
+        visible=virtual_machine_tab_visible(),
         permission="virtualization.view_virtualmachine",
         weight=1400,
     )

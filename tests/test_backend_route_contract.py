@@ -1,4 +1,4 @@
-"""Guard literal CLI routes against the proxbox-api 0.0.33.post2 contract."""
+"""Guard literal CLI routes against the proxbox-api 0.0.33.post3 contract."""
 
 from __future__ import annotations
 
@@ -85,7 +85,7 @@ def test_literal_cli_routes_exist_in_published_backend_contract() -> None:
     published = {tuple(item) for item in operations}
     missing = _literal_cli_routes() - published - CONDITIONAL_ROUTES
     assert not missing, (
-        f"Routes absent from proxbox-api 0.0.33.post2: {sorted(missing)}"
+        f"Routes absent from proxbox-api 0.0.33.post3: {sorted(missing)}"
     )
 
 
@@ -96,7 +96,7 @@ def test_literal_plugin_backend_paths_exist_in_published_backend_contract() -> N
         _literal_plugin_backend_paths() - published - conditional - NON_OPENAPI_ROUTES
     )
     assert not missing, (
-        f"Plugin paths absent from proxbox-api 0.0.33.post2: {sorted(missing)}"
+        f"Plugin paths absent from proxbox-api 0.0.33.post3: {sorted(missing)}"
     )
 
 
@@ -112,7 +112,7 @@ def test_removed_cli_commands_and_routes_are_absent() -> None:
 
 
 def test_backend_query_filters_exist_in_plugin_filtersets() -> None:
-    """Pin every filter sent by 0.0.33.post2 for audited plugin resources."""
+    """Pin every filter sent by 0.0.33.post3 for audited plugin resources."""
     source = (ROOT / "netbox_proxbox" / "filtersets.py").read_text()
     expected = json.loads(FILTERS.read_text())
     for class_name, filter_names in expected.items():

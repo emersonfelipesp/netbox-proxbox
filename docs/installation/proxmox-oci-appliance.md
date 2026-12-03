@@ -132,6 +132,16 @@ build fails when either PyPI source does not become ready within the shared
 publication deadline. Manual and pull-request runs retain newest-compatible
 stable selection, subject to the same two-index and artifact checks.
 
+Those checks can pass while the installer inside the image build is still
+served an older PyPI index for a short time after the upload. The image
+therefore installs each exact version through
+`/usr/local/sbin/proxbox-stack-install-exact`, which runs
+`uv pip install --refresh` and retries only on uv's "there is no version of"
+error. It makes at most 40 attempts 15 seconds apart by default
+(`PYPI_INSTALL_ATTEMPTS` and `PYPI_INSTALL_RETRY_SECONDS`), and it stops the
+build at once on any other installation error. The helper accepts only an
+exact `name==version` requirement.
+
 The release workflow builds the final `linux/amd64` and `linux/arm64` OCI index
 once and initially uploads it by digest without a public tag. It pulls the
 amd64 manifest from that exact index for the installed-version and appliance

@@ -61,3 +61,9 @@ the sensitive-data grant that proxbox-api needs to read the runtime key; the
 grant is never created automatically. They run for `migrate` and
 `check --database default` only, return nothing before the plugin tables exist,
 and never rewrite rows; new endpoints default to HTTPS and TLS verification.
+
+A tab, button, or panel on a core NetBox model must be conditional on
+`object_scope.py` (or on the exact sidecar or tracking row it renders). Never
+register an unconditional `ViewTab` on a core model: it would appear on objects
+that another source owns. `tests/test_object_scope.py` fails until a new
+core-model tab is listed with its `visible` condition.

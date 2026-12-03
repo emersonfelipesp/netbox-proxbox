@@ -15,6 +15,9 @@ __all__ = ("auto_reject_expired_deletion_requests",)
 
 logger = logging.getLogger(__name__)
 
+# Recorded by proxbox-api as the actor when an expired request is untagged.
+TTL_ACTOR = "netbox-proxbox-deletion-ttl"
+
 
 def _ttl_days() -> int:
     settings_obj = ProxboxPluginSettings.get_solo()
@@ -46,6 +49,7 @@ def auto_reject_expired_deletion_requests() -> int:
                 vmid=deletion_request.vmid,
                 node=deletion_request.node,
                 kind=deletion_request.kind,
+                actor=TTL_ACTOR,
             )
         except Exception as exc:  # noqa: BLE001
             logger.warning(

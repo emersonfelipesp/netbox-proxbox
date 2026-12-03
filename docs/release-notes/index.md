@@ -4,7 +4,7 @@ This section tracks the release line represented by this repository and keeps ol
 
 ## Current Release Line
 
-The plugin source in this repository is currently `0.0.33.post3`. The sibling plugins (`netbox-pbs`,
+The plugin source in this repository is currently `0.0.33.post4`. The sibling plugins (`netbox-pbs`,
 `netbox-ceph`, and `netbox-pdm`) live in standalone repositories under
 [@emersonfelipesp](https://github.com/emersonfelipesp) and declare
 `netbox-proxbox>=0.0.25.post2,<0.1.0` as an install-time dependency.
@@ -114,6 +114,7 @@ part of the same plugin family.
 
 | Version | Summary |
 |---------|---------|
+| `0.0.33.post4` | Shows every Proxbox tab, button, and panel on a core NetBox cluster or virtual machine only when the object is related to Proxbox, omits rows and legacy custom fields without a value, and aligns intent payload keys, the session concurrency setting, and the operator header with the backend contract. Pairs with proxbox-api `0.0.33.post3`. One migration, `0110`. See [Version 0.0.33.post4](version-0.0.33.post4.md). |
 | `0.0.33.post3` | Makes OpenBao credential storage strictly optional: with Legacy Fernet storage selected, credential reads and writes and synchronization no longer import any OpenBao integration code, so a missing or broken OpenBao module can no longer fail a sync. Adds static and runtime regression guards. Stays paired with proxbox-api `0.0.33.post2`. No migration. See [Version 0.0.33.post3](version-0.0.33.post3.md). |
 | `0.0.33.post2` | Pairs with proxbox-api `0.0.33.post2`, which restores single-cluster sync when the backend runs as a standalone service. The backend route no longer declares the unused `plugin_name` and `list_all` query parameters. No plugin code change and no migration. See [Version 0.0.33.post2](version-0.0.33.post2.md). |
 | `0.0.33.post1` | Pairs with proxbox-api `0.0.33.post1`, adds the typed Proxmox ISO download route to the backend contract, tolerates offline nodes during node-interface sync, secures job progress streams, and raises dependency security floors. No migration. See [Version 0.0.33.post1](version-0.0.33.post1.md). |
@@ -199,6 +200,6 @@ part of the same plugin family.
 - Older pages are intentionally brief because the repository does not preserve fuller release-note prose for those versions.
 
 
-> **Current source:** netbox-proxbox `0.0.33.post3` supports NetBox `4.5.8`-`4.7.99`, including official v4.7.0 GA and later 4.7 patch releases. It requires proxbox-api 0.0.33.post2 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post1 and netbox-sdk 0.0.13. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
+> **Current source:** netbox-proxbox `0.0.33.post4` supports NetBox `4.5.8`-`4.7.99`, including official v4.7.0 GA and later 4.7 patch releases. It requires proxbox-api 0.0.33.post3 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post1 and netbox-sdk 0.0.13. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
 
-Current released runtime requirement: deploy proxbox-api 0.0.33.post2 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired) before netbox-proxbox 0.0.33.post3. The proxmox-sdk and netbox-sdk versions are 0.0.16.post1 and 0.0.13 respectively. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
+Current released runtime requirement: deploy proxbox-api 0.0.33.post3 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired) before netbox-proxbox 0.0.33.post4. The proxmox-sdk and netbox-sdk versions are 0.0.16.post1 and 0.0.13 respectively. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.

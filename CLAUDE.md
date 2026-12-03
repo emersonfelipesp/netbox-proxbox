@@ -1,6 +1,6 @@
 # netbox-proxbox Repository Guide
 
-Current source: netbox-proxbox 0.0.33.post3 requires proxbox-api 0.0.33.post2 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), deployed before the plugin. The netbox-sdk dependency remains proxbox-api's REST dependency only and does not provide the semantic MCP bridge.
+Current source: netbox-proxbox 0.0.33.post4 requires proxbox-api 0.0.33.post3 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), deployed before the plugin. The netbox-sdk dependency remains proxbox-api's REST dependency only and does not provide the semantic MCP bridge.
 
 > **LLM Agent Safety:** Before any destruction-adjacent operation, read
 > `AGENTS.md` § "LLM Agent Safety Guardrails". Automated agents may inspect and
@@ -90,25 +90,29 @@ depends on the backend network parser.
   after compatible, non-yanked source distributions or pure-Python universal
   wheels appear in both required PyPI APIs, build the final multi-architecture
   index once, smoke-test its amd64 manifest, and publish that same digest.
+  The image installs each exact version through `oci/bin/proxbox-stack-install-exact`,
+  which retries only uv's bounded "there is no version of" error so installer
+  index lag after an upload cannot fail the release build; every other install
+  error stays fatal.
 - The authoritative semantic bridge contract is
   [`docs/api/semantic-mcp-bridge.md`](docs/api/semantic-mcp-bridge.md).
 
 ## Supported versions
 
 The certified stable NetBox range is `4.5.8` through `4.7.99` (the whole 4.7 series is admitted by the numeric gate; CI verifies GA `4.7.0`). The current
-plugin version is `0.0.33.post3`.
+plugin version is `0.0.33.post4`.
 
-Current source compatibility: netbox-proxbox 0.0.33.post3 requires proxbox-api 0.0.33.post2 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post1 and netbox-sdk 0.0.13. The netbox-sdk version is proxbox-api's REST dependency only and does not provide the semantic MCP bridge.
+Current source compatibility: netbox-proxbox 0.0.33.post4 requires proxbox-api 0.0.33.post3 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post1 and netbox-sdk 0.0.13. The netbox-sdk version is proxbox-api's REST dependency only and does not provide the semantic MCP bridge.
 
 The documented released runtime pairing for this release line is
-netbox-proxbox 0.0.33.post3 <-> proxbox-api 0.0.33.post2 <-> proxmox-sdk 0.0.16.post1
+netbox-proxbox 0.0.33.post4 <-> proxbox-api 0.0.33.post3 <-> proxmox-sdk 0.0.16.post1
 <-> netbox-sdk 0.0.13. Preserve release-note and compatibility rows as
 historical records unless a release workflow changes them.
 
-Current released runtime requirement: deploy proxbox-api 0.0.33.post2 before netbox-proxbox 0.0.33.post3. The proxmox-sdk and netbox-sdk versions are 0.0.16.post1 and 0.0.13 respectively. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
+Current released runtime requirement: deploy proxbox-api 0.0.33.post3 before netbox-proxbox 0.0.33.post4. The proxmox-sdk and netbox-sdk versions are 0.0.16.post1 and 0.0.13 respectively. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
 
 CI pairing: the E2E Docker, page-coverage, documentation-screenshot, and
-release-validation defaults select proxbox-api `0.0.33.post2`. These are intended
+release-validation defaults select proxbox-api `0.0.33.post3`. These are intended
 source selections, not evidence that the backend package or image is public.
 Verify backend publication and qualification before candidate publication or
 ordinary E2E execution. E2E uses the exact published image by default; source-head
@@ -146,7 +150,11 @@ pins unchanged. See `docs/developer/ci-e2e-workflows.md` for the contract.
   material reads require object-level reveal access and the exact enabled
   assignment. Provider writes and supported assignment cleanup run inside one
   settings-first transaction; raw deletes refuse remaining provider state.
-  Migration `0109_guest_uid_identity` is the current schema tip. It follows the
+  Migration `0110_legacy_field_visibility_and_session_concurrency` is the current
+  schema tip. It sets the surviving legacy Proxbox custom fields to `if-set`
+  visibility and adds the `session_acquire_concurrency` plugin setting, which
+  proxbox-api reads to bound concurrent Proxmox session opens. It follows
+  `0109_guest_uid_identity`, which follows the
   `0108_v0_0_31_schema_validation` boundary and adds Proxmox VE 9.3 guest and
   cluster UID identity plus the `storage_download_allowed_hosts` plugin
   setting (the development-only `0110` was consolidated into it for 0.0.33). Migration `0107_v0_0_30_release` consolidates
@@ -248,8 +256,12 @@ pins unchanged. See `docs/developer/ci-e2e-workflows.md` for the contract.
   Backend lookups use explicit filter contracts: VM cloud-init accepts
   `virtual_machine_id`; node lookups accept `proxmox_cluster_id` (the tracked
   Proxmox cluster primary key); SDN route maps accept `order`; and SDN prefix
-  lists accept `cidr`. HA arm/disarm writes include the authenticated username
-  in `X-Proxbox-Actor`. Proxmox metrics pulls use the backend database source
+  lists accept `cidr`. Every write that changes Proxmox state names its actor in
+  `X-Proxbox-Actor`: HA arm/disarm, the operational start, stop, snapshot, and
+  migrate verbs, firewall pushes, intent apply, deletion execution, tag
+  replacement, and the pending-deletion tag writes (the expiry job sends a
+  fixed job name). The backend does not reject a request without the header;
+  it records no operator, so a new write path must add the header itself. Proxmox metrics pulls use the backend database source
   and the translated backend endpoint primary key.
   Proxmox operational actions use the grantable `run_proxmox_action` custom
   action on each `ProxmoxEndpoint`, with exact endpoint ObjectPermission
@@ -488,6 +500,14 @@ backend target edits remain drafts.
   use bounded timeouts, and verify TLS by default.
 - Destructive Proxmox operations require explicit permission and the repository's
   approval or intent workflow. Do not weaken four-eyes or confirmation gates.
+- Intent payload keys must be fields of the proxbox-api apply schema
+  (`VMIntentPayload`, `LXCIntentPayload`). The backend does not reject an
+  unknown key, so a misnamed key never reaches Proxmox and the update still
+  reports `skipped`. Memory travels as `memory_mib` and the LXC name as
+  `hostname`. `tests/test_intent_payload_backend_contract.py` holds the
+  transcribed field sets; change them only together with the backend pairing.
+  `build_update_delta` needs the classified `kind`, because the apply job has
+  no previous state to read it from.
 - Keep optional companion-plugin imports lazy and fail safely when unavailable.
 - netbox-openbao is optional. Automatic credential storage selects OpenBao only
   when the companion is enabled and otherwise selects local Fernet storage;
@@ -538,6 +558,31 @@ backend target edits remain drafts.
   `virtualization:virtualmachine_bulk_delete`. The cluster page's top-level
   Delete action targets the parent cluster and must never be presented as a VM
   bulk action. Preserve this distinction with the real-Django regression.
+
+## Proxbox surfaces on core NetBox objects
+
+NetBox renders a tab, button, or panel registered on a core model on every
+object of that model, including objects another source owns.
+`netbox_proxbox/object_scope.py` is the single definition of "related to
+Proxbox" for core clusters and virtual machines. Every `ViewTab` on a core
+model must pass a `visible` callable from that module, and every button on a
+core model must ask it. Evidence is recorded data only: a tracking row, an
+endpoint binding, a typed sync-state sidecar, an intent, a cloud-init record,
+or a plugin-owned child row. A name match is never evidence, and an unreadable
+lookup hides the surface. A virtual machine in a Proxbox cluster is related
+before its first synchronization, so the intent workflow stays available; Set
+Proxmox intent is also offered on a virtual machine with no cluster. A tab that
+lists plugin-owned rows stays visible while such rows exist. The answer is
+cached on the object instance for one page render. A hidden tab is not an
+authorization control; each view keeps its own permission checks.
+
+Proxmox cards on core objects omit a row that has no value; `False` and `0`
+are values. The surviving legacy Proxbox custom fields are set to NetBox's
+`if-set` visibility by migration, only when both name and type match a Proxbox
+definition; hidden fields and operator-owned fields are never changed.
+`tests/test_object_scope.py` holds the fixed matrix of core-model tabs, and
+`tests/test_object_scope_django.py` renders real detail pages. The operator
+contract is [`docs/features/proxbox-scope.md`](docs/features/proxbox-scope.md).
 
 ## Change workflow
 

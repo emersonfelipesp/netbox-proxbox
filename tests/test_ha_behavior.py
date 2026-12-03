@@ -165,6 +165,9 @@ def _install_services_stubs(
         services_backend_path,
     )
     monkeypatch.setitem(sys.modules, "netbox_proxbox.vm_identity", vm_identity)
+    object_scope = types.ModuleType("netbox_proxbox.object_scope")
+    object_scope.virtual_machine_tab_visible = lambda *args: lambda vm: True
+    monkeypatch.setitem(sys.modules, "netbox_proxbox.object_scope", object_scope)
     monkeypatch.setitem(sys.modules, "virtualization", virtualization)
     monkeypatch.setitem(sys.modules, "virtualization.models", virtualization_models)
 
