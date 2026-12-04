@@ -180,6 +180,7 @@ nav:
     - Containers: 'models/containers.md'
     - Other Models: 'models/others.md'
   - Release Notes:
+    - Version 0.0.33.post7: 'release-notes/version-0.0.33.post7.md'
     - Version 0.0.33.post6: 'release-notes/version-0.0.33.post6.md'
     - Version 0.0.33.post5: 'release-notes/version-0.0.33.post5.md'
     - Version 0.0.33.post4: 'release-notes/version-0.0.33.post4.md'

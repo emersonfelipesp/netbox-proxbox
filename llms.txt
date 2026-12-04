@@ -206,10 +206,10 @@ topology.
 
 ### Version
 
-- Plugin version: `0.0.33.post6`
+- Plugin version: `0.0.33.post7`
 - NetBox compatibility: `4.5.8` through `4.7.99`
-- Current source compatibility: `netbox-proxbox 0.0.33.post6` requires proxbox-api 0.0.33.post3 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with `proxmox-sdk 0.0.16.post1` and `netbox-sdk 0.0.13`.
-- Documented released runtime pairing: `netbox-proxbox 0.0.33.post6`,
+- Current source compatibility: `netbox-proxbox 0.0.33.post7` requires proxbox-api 0.0.33.post3 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with `proxmox-sdk 0.0.16.post1` and `netbox-sdk 0.0.13`.
+- Documented released runtime pairing: `netbox-proxbox 0.0.33.post7`,
   `proxbox-api 0.0.33.post3`, `proxmox-sdk 0.0.16.post1`, and `netbox-sdk 0.0.13`
 
 ---
@@ -1789,7 +1789,7 @@ and use reviewed explicit recovery rather than rewriting applied history.
 
 ## Released backend pairing
 
-The released runtime pairing is netbox-proxbox 0.0.33.post6 with proxbox-api 0.0.33.post3, proxmox-sdk 0.0.16.post1, and netbox-sdk 0.0.13. Deploy and qualify the backend before the plugin.
+The released runtime pairing is netbox-proxbox 0.0.33.post7 with proxbox-api 0.0.33.post3, proxmox-sdk 0.0.16.post1, and netbox-sdk 0.0.13. Deploy and qualify the backend before the plugin.
 
 ## Version 0.0.33 stable Proxmox VE 9.3 guest UID identity
 
@@ -1805,9 +1805,13 @@ name-collision and duplicate_name_resolved behavior remains unchanged.
 The candidate pairs with proxbox-api 0.0.33 and proxmox-sdk 0.0.16.post1.
 Deploy proxbox-api 0.0.33 first. Exactly one migration, 0109, is new.
 
-## Version 0.0.33.post6 scope and contract review
+## Version 0.0.33.post7 scope and contract review
 
-Version 0.0.33.post6 pairs with proxbox-api 0.0.33.post3. Every Proxbox
+Version 0.0.33.post7 pairs with proxbox-api 0.0.33.post3. It replaces
+0.0.33.post6, which is withdrawn: that version did not export the two log relay
+views from `netbox_proxbox/views/__init__.py`, so NetBox could not import the
+plugin URL configuration. `tests/test_urls_view_exports.py` now checks that
+every view named in `netbox_proxbox/urls.py` is exported. Every Proxbox
 surface on a core NetBox object is gated by `netbox_proxbox/object_scope.py`:
 the Set Proxmox intent button requires `is_proxbox_virtual_machine`, the
 branch intent card requires `is_proxbox_branch`, and the Delete Selected

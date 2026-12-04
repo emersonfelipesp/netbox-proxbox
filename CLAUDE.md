@@ -1,6 +1,6 @@
 # netbox-proxbox Repository Guide
 
-Current source: netbox-proxbox 0.0.33.post6 requires proxbox-api 0.0.33.post3 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), deployed before the plugin. The netbox-sdk dependency remains proxbox-api's REST dependency only and does not provide the semantic MCP bridge.
+Current source: netbox-proxbox 0.0.33.post7 requires proxbox-api 0.0.33.post3 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), deployed before the plugin. The netbox-sdk dependency remains proxbox-api's REST dependency only and does not provide the semantic MCP bridge.
 
 > **LLM Agent Safety:** Before any destruction-adjacent operation, read
 > `AGENTS.md` § "LLM Agent Safety Guardrails". Automated agents may inspect and
@@ -100,16 +100,16 @@ depends on the backend network parser.
 ## Supported versions
 
 The certified stable NetBox range is `4.5.8` through `4.7.99` (the whole 4.7 series is admitted by the numeric gate; CI verifies GA `4.7.0`). The current
-plugin version is `0.0.33.post6`.
+plugin version is `0.0.33.post7`.
 
-Current source compatibility: netbox-proxbox 0.0.33.post6 requires proxbox-api 0.0.33.post3 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post1 and netbox-sdk 0.0.13. The netbox-sdk version is proxbox-api's REST dependency only and does not provide the semantic MCP bridge.
+Current source compatibility: netbox-proxbox 0.0.33.post7 requires proxbox-api 0.0.33.post3 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post1 and netbox-sdk 0.0.13. The netbox-sdk version is proxbox-api's REST dependency only and does not provide the semantic MCP bridge.
 
 The documented released runtime pairing for this release line is
-netbox-proxbox 0.0.33.post6 <-> proxbox-api 0.0.33.post3 <-> proxmox-sdk 0.0.16.post1
+netbox-proxbox 0.0.33.post7 <-> proxbox-api 0.0.33.post3 <-> proxmox-sdk 0.0.16.post1
 <-> netbox-sdk 0.0.13. Preserve release-note and compatibility rows as
 historical records unless a release workflow changes them.
 
-Current released runtime requirement: deploy proxbox-api 0.0.33.post3 before netbox-proxbox 0.0.33.post6. The proxmox-sdk and netbox-sdk versions are 0.0.16.post1 and 0.0.13 respectively. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
+Current released runtime requirement: deploy proxbox-api 0.0.33.post3 before netbox-proxbox 0.0.33.post7. The proxmox-sdk and netbox-sdk versions are 0.0.16.post1 and 0.0.13 respectively. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
 
 CI pairing: the E2E Docker, page-coverage, documentation-screenshot, and
 release-validation defaults select proxbox-api `0.0.33.post3`. These are intended

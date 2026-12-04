@@ -1,5 +1,10 @@
 # Version 0.0.33.post6
 
+!!! danger "Withdrawn"
+    Do not install this version. NetBox cannot import its URL configuration.
+    Install [version 0.0.33.post7](version-0.0.33.post7.md), which carries the
+    same changes with that defect corrected.
+
 ## Summary
 
 This maintenance release is the result of a complete review of two areas:

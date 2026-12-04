@@ -1,6 +1,6 @@
 [project]
 name = "netbox-proxbox"
-version = "0.0.33.post6"
+version = "0.0.33.post7"
 description = "Netbox Plugin - Integrate Proxmox and Netbox"
 readme = "README.md"
 authors = [

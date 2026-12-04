@@ -244,7 +244,28 @@ other tenants.
   for troubleshooting. See
   [Recovering / Regenerating Proxbox Data](docs/operations/recovering-proxbox-data.md).
 
+## What's New in v0.0.33.post7
+
+This release replaces `0.0.33.post6`, which could not load its URL
+configuration and must not be installed. It carries the same changes with
+that defect corrected. The release is the result of a complete review of the plugin
+user interface and of every call between the plugin and proxbox-api
+`0.0.33.post3`. The remaining Proxbox surfaces on unrelated objects are
+scoped: the **Set Proxmox intent** button, the branch intent card, and the
+**Delete Selected** action on the cluster virtual machines tab appear only on
+objects related to Proxbox. Cards and tabs omit every row without a value.
+The firewall synchronization reads the keys that the backend returns, the
+guest IP set entry update uses the correct URL, and the backend logs page
+works through plugin relay views that keep the backend key on the server.
+There is no new database migration and no backend change.
+
+Current source compatibility: netbox-proxbox 0.0.33.post7 requires proxbox-api 0.0.33.post3 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post1 and netbox-sdk 0.0.13. Deploy proxbox-api 0.0.33.post3 before the plugin.
+
+[Release Notes - v0.0.33.post7](docs/release-notes/version-0.0.33.post7.md).
+
 ## What's New in v0.0.33.post6
+
+> Version `0.0.33.post6` is withdrawn. Install `0.0.33.post7`.
 
 This maintenance release is the result of a complete review of the plugin
 user interface and of every call between the plugin and proxbox-api
@@ -256,8 +277,6 @@ The firewall synchronization reads the keys that the backend returns, the
 guest IP set entry update uses the correct URL, and the backend logs page
 works through plugin relay views that keep the backend key on the server.
 There is no new database migration and no backend change.
-
-Current source compatibility: netbox-proxbox 0.0.33.post6 requires proxbox-api 0.0.33.post3 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post1 and netbox-sdk 0.0.13. Deploy proxbox-api 0.0.33.post3 before the plugin.
 
 [Release Notes - v0.0.33.post6](docs/release-notes/version-0.0.33.post6.md).
 
@@ -680,7 +699,7 @@ Full notes: [Release Notes — v0.0.18](https://emersonfelipesp.github.io/netbox
 
 | NetBox | netbox-proxbox | proxbox-api | proxbox-api internal netbox-sdk (REST only) | proxmox-sdk |
 |--------|----------------|-------------|------------|-------------|
-| 4.5.8-4.7.0 GA | v0.0.33.post6 | v0.0.33.post3 | v0.0.13 | v0.0.16.post1 |
+| 4.5.8-4.7.0 GA | v0.0.33.post7 | v0.0.33.post3 | v0.0.13 | v0.0.16.post1 |
 | 4.5.8-4.7.0 GA | v0.0.33.post1 | v0.0.33.post1 | v0.0.13 | v0.0.16.post1 |
 | 4.5.8-4.7.0 GA | v0.0.33 | v0.0.33 | v0.0.13 | v0.0.16.post1 |
 | 4.5.8-4.7.0 GA | v0.0.32.post2 | v0.0.32 | v0.0.13 | v0.0.15 |
