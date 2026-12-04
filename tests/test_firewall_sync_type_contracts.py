@@ -24,7 +24,6 @@ EXPECTED_DICT_PARAMETERS = {
     "_sync_one_endpoint": {"summary_entry": dict[str, object]},
     "sync_firewall": {"auth_headers": dict[str, str] | None},
     "sync_node_firewall": {"auth_headers": dict[str, str]},
-    "sync_vm_firewall": {"auth_headers": dict[str, str]},
 }
 
 
@@ -72,6 +71,11 @@ def _load_sync_firewall(monkeypatch):
     backend_proxy.get_fastapi_request_context = lambda: None
     monkeypatch.setitem(
         sys.modules, "netbox_proxbox.services.backend_proxy", backend_proxy
+    )
+    endpoint_scope = types.ModuleType("netbox_proxbox.services.endpoint_scope")
+    endpoint_scope.enabled_backend_endpoint_scope = lambda **_kwargs: (None, {}, None)
+    monkeypatch.setitem(
+        sys.modules, "netbox_proxbox.services.endpoint_scope", endpoint_scope
     )
 
     requests = types.ModuleType("requests")

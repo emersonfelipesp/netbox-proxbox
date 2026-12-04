@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from django.contrib import messages
-from django.http import HttpRequest
+from django.http import Http404, HttpRequest
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext_lazy as _
@@ -21,6 +21,7 @@ from netbox_proxbox.jobs import (
     ProxboxSyncJob,
 )
 from netbox_proxbox.models import ProxmoxCluster, ProxmoxEndpoint
+from netbox_proxbox.object_scope import is_proxbox_virtual_machine
 from netbox_proxbox.views.proxbox_access import permission_enqueue_proxbox_sync
 
 __all__ = ("VirtualMachineSyncNowView",)
@@ -81,6 +82,8 @@ class VirtualMachineSyncNowView(
             VirtualMachine.objects.restrict(request.user, "view"),
             pk=pk,
         )
+        if not is_proxbox_virtual_machine(vm):
+            raise Http404
         ProxboxSyncJob.enqueue(
             instance=None,
             user=request.user,

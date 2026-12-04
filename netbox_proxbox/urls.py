@@ -648,6 +648,12 @@ urlpatterns = [
     # rather than at ``core:job_list``, which lists every job in the instance.
     path("jobs/", views.ProxboxJobListView.as_view(), name="job_list"),
     path("logs/", views.BackendLogsView.as_view(), name="backend_logs"),
+    path("logs/data/", views.BackendLogsDataView.as_view(), name="backend_logs_data"),
+    path(
+        "logs/stream/",
+        views.BackendLogsStreamView.as_view(),
+        name="backend_logs_stream",
+    ),
     path(
         "logs/path/",
         views.BackendLogPathUpdateView.as_view(),

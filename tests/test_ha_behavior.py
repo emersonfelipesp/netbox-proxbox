@@ -372,9 +372,14 @@ def vm_ha_module(monkeypatch: pytest.MonkeyPatch) -> Any:
     """
     django = types.ModuleType("django")
     django_http = types.ModuleType("django.http")
+    django_utils = types.ModuleType("django.utils")
+    django_translation = types.ModuleType("django.utils.translation")
     django_http.HttpRequest = SimpleNamespace
+    django_translation.gettext_lazy = lambda value: value
     monkeypatch.setitem(sys.modules, "django", django)
     monkeypatch.setitem(sys.modules, "django.http", django_http)
+    monkeypatch.setitem(sys.modules, "django.utils", django_utils)
+    monkeypatch.setitem(sys.modules, "django.utils.translation", django_translation)
 
     netbox = types.ModuleType("netbox")
     netbox_views = types.ModuleType("netbox.views")
@@ -416,6 +421,10 @@ def vm_ha_module(monkeypatch: pytest.MonkeyPatch) -> Any:
     virtualization_models.VirtualMachine = _VirtualMachine
     monkeypatch.setitem(sys.modules, "virtualization", virtualization)
     monkeypatch.setitem(sys.modules, "virtualization.models", virtualization_models)
+
+    ui_rows = types.ModuleType("netbox_proxbox.ui_rows")
+    ui_rows.populated_rows = lambda rows: rows
+    monkeypatch.setitem(sys.modules, "netbox_proxbox.ui_rows", ui_rows)
 
     _install_services_stubs(monkeypatch, request_context=None)
 

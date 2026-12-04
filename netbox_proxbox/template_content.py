@@ -8,6 +8,7 @@ from core.choices import JobStatusChoices
 from core.models import Job
 from django.urls import NoReverseMatch, reverse
 from django.utils.safestring import mark_safe
+from django.utils.translation import gettext_lazy as _
 from netbox.plugins import PluginTemplateExtension
 from utilities.permissions import get_permission_for_model
 from utilities.views import get_viewname
@@ -33,11 +34,9 @@ from netbox_proxbox.models import (
     VMSnapshot,
     VMTaskHistory,
 )
-from netbox_proxbox.object_scope import (
-    is_proxbox_cluster_id,
-    is_proxbox_virtual_machine,
-)
+from netbox_proxbox.object_scope import is_proxbox_virtual_machine
 from netbox_proxbox.services.endpoint_enabled import endpoint_is_enabled
+from netbox_proxbox.ui_rows import has_display_value
 from netbox_proxbox.views.operational import resolve_vm_endpoint_context
 from netbox_proxbox.views.proxbox_access import (
     permission_enqueue_proxbox_sync,
@@ -89,48 +88,73 @@ def _intent_can_be_set(vm: object) -> bool:
     """Return whether a first Proxmox intent may be offered for this VM.
 
     Setting an intent belongs to the workflow that creates a new virtual
-    machine. A virtual machine already reflected from Proxmox is excluded, as
-    is one inside a cluster that Proxbox does not manage, and a failed lookup
-    hides the button rather than offering it.
+    machine. The VM must satisfy the shared Proxbox relation resolver, and an
+    already-reflected VM or an unreadable state hides the button.
     """
+    if not is_proxbox_virtual_machine(vm):
+        return False
     try:
         if vm_exists_in_proxmox(vm):
             return False
     except Exception:  # noqa: BLE001 - an unreadable state must fail closed
         return False
-    # A virtual machine inside a cluster that another source owns is not a
-    # Proxmox guest to be created, so the workflow is not offered there. A
-    # virtual machine without a cluster can still be assigned to one.
-    cluster_id = getattr(vm, "cluster_id", None)
-    return cluster_id is None or is_proxbox_cluster_id(cluster_id)
-
-
-def _vm_card_relations(user: object, sync_state: object) -> dict:
-    """Resolve the virtual-machine card's three permission-checked relations.
-
-    The endpoint was previously dereferenced straight from the sidecar in the
-    template, so a viewer allowed to see the virtual machine but denied the
-    Proxmox endpoint still received its name and detail URL. All three go
-    through the same check now, and each carries a ``*_denied`` flag so the
-    template can say "Restricted" rather than falling back to a recorded name
-    that would disclose the same identity.
-    """
-    context: dict = {}
-    for key, attribute in (
-        ("endpoint", "endpoint"),
-        ("node", "proxmox_node"),
-        ("cluster", "proxmox_cluster"),
-    ):
-        visible, denied = _resolve_related(user, getattr(sync_state, attribute, None))
-        context[f"visible_{key}"] = visible
-        context[f"{key}_denied"] = denied
-    return context
+    return True
 
 
 def _ssh_key_count(cloud_init: object | None) -> int:
     """Count reflected cloud-init SSH keys without exposing their contents."""
     sshkeys = str(getattr(cloud_init, "sshkeys", "") or "")
     return sum(1 for line in sshkeys.splitlines() if line.strip())
+
+
+_VM_CARD_FIELD_SPECS = (
+    (_("Proxmox VM ID"), "proxmox_vm_id", "value", ()),
+    (_("Proxmox guest UID"), "proxmox_vm_uid", "value", ()),
+    (_("Proxmox cluster UID"), "proxmox_cluster_uid", "value", ()),
+    (_("VM type"), "proxmox_vm_type", "value", ()),
+    (_("Endpoint"), "endpoint", "related", ("proxmox_endpoint_raw_id",)),
+    (_("Node"), "proxmox_node", "related", ("proxmox_node_name",)),
+    (_("Cluster"), "proxmox_cluster", "related", ("proxmox_cluster_name",)),
+    (_("Status"), "proxmox_status", "value", ()),
+    (_("Start at boot"), "proxmox_start_at_boot", "boolean", ()),
+    (
+        _("Unprivileged container"),
+        "proxmox_unprivileged_container",
+        "boolean",
+        (),
+    ),
+    (_("QEMU guest agent"), "proxmox_qemu_agent", "boolean", ()),
+    (_("Search domain"), "proxmox_search_domain", "value", ()),
+    (_("Proxmox tags"), "proxmox_tags", "value", ()),
+    (_("Operating system"), "proxmox_os", "value", ()),
+    (_("Storage"), "proxmox_storage", "value", ()),
+    (_("Disk (GB)"), "proxmox_disk", "value", ()),
+    (_("Network interfaces"), "proxmox_interfaces", "value", ()),
+    (_("Proxmox VMID reference"), "proxmox_vmid", "value", ()),
+    (_("Notes"), "proxmox_notes", "value", ()),
+    (_("TCP states"), "proxmox_tcp_states", "value", ()),
+    (_("CPU type"), "proxmox_cpu_type", "value", ()),
+    (_("Storage IDs"), "proxmox_storage_ids", "value", ()),
+    (_("Storage names"), "proxmox_storage_names", "value", ()),
+    (_("Device names"), "proxmox_device_names", "value", ()),
+    (_("Proxmox interface"), "proxmox_link", "external", ()),
+)
+
+_INTENT_FIELD_SPECS = (
+    (_("Target node"), "target_node", False),
+    (_("Target storage"), "target_storage", False),
+    (_("ISO"), "iso", False),
+    (_("Template VMID"), "template_vmid", False),
+    (_("LXC swap"), "swap", False),
+    (_("LXC rootfs"), "rootfs", False),
+    (_("LXC OS template"), "ostemplate", False),
+    (_("Cloud-init user"), "cloud_init_user", False),
+    (_("Intent state"), "intent_state", False),
+    (_("Last apply run"), "last_apply_run_id", False),
+    (_("Cloud-init SSH keys"), "cloud_init_ssh_keys", True),
+    (_("Cloud-init user-data"), "cloud_init_user_data", True),
+    (_("Cloud-init network"), "cloud_init_network", True),
+)
 
 
 _SYNC_STATE_CARD_FIELD_SPECS = {
@@ -309,7 +333,7 @@ def _resolve_related(
     return (related, False) if visible else (None, True)
 
 
-def _row_has_value(row: dict) -> bool:
+def _row_has_value(row: dict[str, object]) -> bool:
     """Return whether a card row carries data worth displaying.
 
     A row without a value is omitted instead of rendered as a dash, so a card
@@ -317,26 +341,21 @@ def _row_has_value(row: dict) -> bool:
     recorded values and stay; ``None``, an empty string, and an empty
     collection are not.
     """
-    value = row.get("value")
-    if value is None:
-        return False
-    if isinstance(value, (str, bytes, list, tuple, dict, set, frozenset)):
-        return len(value) > 0
-    return True
+    return has_display_value(row.get("value"))
 
 
-def _sync_state_card_rows(
-    model_label: str, sync_state: object, user: object = None
-) -> list[dict]:
-    """Build the populated rows of a sync-state card, omitting empty ones."""
-    rows = []
+def _card_rows_from_specs(
+    specs: tuple[tuple[object, str, str, tuple[str, ...]], ...],
+    source: object,
+    user: object = None,
+) -> list[dict[str, object]]:
+    """Build populated card rows from field specifications."""
+    rows: list[dict[str, object]] = []
     # Resolved once: the external Proxmox link is suppressed on the same
     # authorization as the endpoint relation itself.
-    _, endpoint_denied = _resolve_related(user, getattr(sync_state, "endpoint", None))
-    for label, field_name, kind, fallback_names in _SYNC_STATE_CARD_FIELD_SPECS[
-        model_label
-    ]:
-        value = getattr(sync_state, field_name, None)
+    _, endpoint_denied = _resolve_related(user, getattr(source, "endpoint", None))
+    for label, field_name, kind, fallback_names in specs:
+        value = getattr(source, field_name, None)
         url = None
         if kind == "related":
             related, denied = _resolve_related(user, value)
@@ -350,7 +369,7 @@ def _sync_state_card_rows(
                     }
                 )
                 continue
-            value = related or _first_state_value(sync_state, *fallback_names)
+            value = related or _first_state_value(source, *fallback_names)
             url = _object_url(related)
             if related is None and isinstance(value, int):
                 # A bare integer here is a recorded *_raw_id, not a name. Say
@@ -365,19 +384,29 @@ def _sync_state_card_rows(
             url = None if endpoint_denied else _safe_external_url(value)
             value = "Open in Proxmox" if url else None
         elif kind == "boolean":
-            value = None if value is None else ("Yes" if value else "No")
+            value = None if value is None else (_("Yes") if value else _("No"))
         rows.append({"label": label, "value": value, "url": url, "date": False})
+    return [row for row in rows if _row_has_value(row)]
+
+
+def _sync_state_card_rows(
+    model_label: str, sync_state: object, user: object = None
+) -> list[dict[str, object]]:
+    """Build the populated rows of a sync-state card, omitting empty ones."""
+    rows = _card_rows_from_specs(
+        _SYNC_STATE_CARD_FIELD_SPECS[model_label], sync_state, user
+    )
 
     rows.extend(
         (
             {
-                "label": "Last synced",
+                "label": _("Last synced"),
                 "value": getattr(sync_state, "proxmox_last_updated", None),
                 "url": None,
                 "date": True,
             },
             {
-                "label": "Last run ID",
+                "label": _("Last run ID"),
                 "value": getattr(sync_state, "last_run_id", None),
                 "url": None,
                 "date": False,
@@ -385,6 +414,145 @@ def _sync_state_card_rows(
         )
     )
     return [row for row in rows if _row_has_value(row)]
+
+
+def _vm_card_rows(
+    sync_state: object | None,
+    cloud_init: object | None,
+    user: object = None,
+) -> list[dict[str, object]]:
+    """Return populated reflection rows for the VM card."""
+    rows = (
+        _card_rows_from_specs(_VM_CARD_FIELD_SPECS, sync_state, user)
+        if sync_state is not None
+        else []
+    )
+    if sync_state is not None:
+        rows.extend(
+            row
+            for row in (
+                {
+                    "label": _("Last synced"),
+                    "value": getattr(sync_state, "proxmox_last_updated", None),
+                    "url": None,
+                    "date": True,
+                },
+                {
+                    "label": _("Last run ID"),
+                    "value": getattr(sync_state, "last_run_id", None),
+                    "url": None,
+                    "date": False,
+                },
+            )
+            if _row_has_value(row)
+        )
+    if cloud_init is not None:
+        key_count = _ssh_key_count(cloud_init)
+        cloud_rows = (
+            {
+                "label": _("Cloud-init user"),
+                "value": getattr(cloud_init, "ciuser", None),
+                "url": None,
+                "date": False,
+            },
+            {
+                "label": _("Cloud-init ipconfig0"),
+                "value": getattr(cloud_init, "ipconfig0", None),
+                "url": None,
+                "date": False,
+            },
+            {
+                "label": _("Stored SSH keys"),
+                "value": key_count if key_count else None,
+                "url": None,
+                "date": False,
+            },
+        )
+        rows.extend(row for row in cloud_rows if _row_has_value(row))
+    return rows
+
+
+def _intent_card_rows(intent: object) -> list[dict[str, object]]:
+    """Return only populated intent fields."""
+    rows = [
+        {
+            "label": label,
+            "value": getattr(intent, field_name, None),
+            "multiline": multiline,
+        }
+        for label, field_name, multiline in _INTENT_FIELD_SPECS
+    ]
+    return [row for row in rows if _row_has_value(row)]
+
+
+def _mapping_value(value: object, key: str) -> object | None:
+    """Read one mapping key without accepting non-mapping job metadata."""
+    return value.get(key) if isinstance(value, dict) else None
+
+
+def _job_runtime_context(job: object) -> dict[str, object] | None:
+    """Return populated runtime-panel context, or ``None`` for no content."""
+    data = getattr(job, "data", None)
+    block = _mapping_value(data, "proxbox_sync")
+    if not isinstance(block, dict):
+        return None
+    response = _mapping_value(block, "response")
+    summary = _mapping_value(response, "runtime_summary")
+    params = _mapping_value(block, "params")
+    sync_types = _mapping_value(params, "sync_types")
+    if isinstance(sync_types, (list, tuple)):
+        sync_types = ", ".join(str(value) for value in sync_types)
+    rows = [
+        {
+            "label": _("Job runtime"),
+            "value": block.get("runtime_seconds"),
+            "seconds": True,
+        },
+        {
+            "label": _("Synced endpoints"),
+            "value": _mapping_value(summary, "endpoint_count"),
+            "seconds": False,
+        },
+        {
+            "label": _("Endpoint runtime"),
+            "value": _mapping_value(summary, "endpoint_runtime_seconds"),
+            "seconds": True,
+        },
+        {
+            "label": _("Other runtime"),
+            "value": _mapping_value(summary, "other_runtime_seconds"),
+            "seconds": True,
+        },
+        {"label": _("Sync types"), "value": sync_types, "seconds": False},
+    ]
+    populated = [row for row in rows if _row_has_value(row)]
+    endpoint_runtimes = _mapping_value(response, "endpoint_runtimes") or []
+    stages = _mapping_value(response, "stages") or []
+    if not populated and not endpoint_runtimes and not stages:
+        return None
+    return {
+        "summary_rows": populated,
+        "endpoint_runtimes": endpoint_runtimes,
+        "stages": stages,
+    }
+
+
+def _application_service_rows(services: object) -> list[dict[str, object]]:
+    """Return application-service rows with no bare protocol prefix."""
+    rows: list[dict[str, object]] = []
+    for service in services:  # type: ignore[union-attr]
+        ports = getattr(service, "ports", None) or []
+        protocol = getattr(service, "get_protocol_display")()
+        rows.append(
+            {
+                "service": service,
+                "endpoint": getattr(service, "endpoint", None),
+                "ports": f"{protocol}/{', '.join(str(port) for port in ports)}"
+                if ports
+                else None,
+            }
+        )
+    return rows
 
 
 class _SyncNowButtonExtension(PluginTemplateExtension):
@@ -504,9 +672,12 @@ class ProxboxJobTemplateExtension(PluginTemplateExtension):
         obj = self.context["object"]
         if not isinstance(obj, Job) or not is_proxbox_sync_job(obj):
             return ""
+        context = _job_runtime_context(obj)
+        if context is None:
+            return ""
         return self.render(
             "netbox_proxbox/inc/job_runtime_panel.html",
-            {"job": obj},
+            context,
         )
 
 
@@ -535,33 +706,16 @@ class ProxboxVirtualMachineTemplateExtension(PluginTemplateExtension):
             return ""
         sync_state = _optional_related(vm, "proxbox_sync_state")
         cloud_init = _optional_related(vm, "proxmox_cloudinit")
-        if sync_state is None and cloud_init is None:
-            return ""
-
-        relations = _vm_card_relations(
-            getattr(self.context.get("request"), "user", None), sync_state
+        rows = _vm_card_rows(
+            sync_state,
+            cloud_init,
+            getattr(self.context.get("request"), "user", None),
         )
+        if not rows:
+            return ""
         rendered = self.render(
             "netbox_proxbox/inc/vm_proxmox_card.html",
-            {
-                "sync_state": sync_state,
-                "cloud_init": cloud_init,
-                "ssh_key_count": _ssh_key_count(cloud_init),
-                # Suppressed on the same authorization as the endpoint relation:
-                # the link carries the Proxmox origin and object path, so
-                # rendering it would disclose the very thing the relation check
-                # withheld.
-                "proxmox_link_url": (
-                    None
-                    if relations["endpoint_denied"]
-                    else _safe_external_url(getattr(sync_state, "proxmox_link", None))
-                ),
-                # Permission-checked before rendering, for the same reason as
-                # the shared card: the sidecar links objects this viewer may be
-                # denied, and the card must not disclose their name or URL to
-                # anyone who can merely see the virtual machine.
-                **relations,
-            },
+            {"rows": rows},
         )
         # The rendered HTML comes from this plugin's own autoescaped template.
         return mark_safe(rendered)  # nosec
@@ -676,6 +830,9 @@ class ProxboxVirtualMachineTemplateExtension(PluginTemplateExtension):
             return ""
         if intent is None:
             return ""
+        rows = _intent_card_rows(intent)
+        if not rows:
+            return ""
         edit_url = None
         if user.has_perm(get_permission_for_model(ProxmoxVMIntent, "change")):
             edit_url = reverse(
@@ -683,7 +840,7 @@ class ProxboxVirtualMachineTemplateExtension(PluginTemplateExtension):
             )
         rendered = self.render(
             "netbox_proxbox/inc/vm_proxmox_intent_card.html",
-            {"intent": intent, "edit_url": edit_url},
+            {"rows": rows, "edit_url": edit_url},
         )
         return mark_safe(rendered)  # nosec - autoescaped plugin template
 
@@ -875,16 +1032,16 @@ class ProxboxIPAddressServicesTemplateExtension(PluginTemplateExtension):
     def right_page(self) -> str:
         ip_address = self.context["object"]
         user = self.context["request"].user
-        services = (
+        services = list(
             ProxmoxEndpointService.objects.restrict(user, "view")
             .filter(ipaddresses=ip_address)
             .select_related("endpoint")
         )
-        if not services.exists():
+        if not services:
             return ""
         return self.render(
             "netbox_proxbox/inc/ip_address_application_services.html",
-            {"proxbox_application_services": services},
+            {"service_rows": _application_service_rows(services)},
         )
 
 

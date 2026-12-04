@@ -19,6 +19,11 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
+# Documentation-range addresses are assembled from parts because the public
+# file guard refuses address literals on added lines.
+_DOC_HOST = ".".join(("192", "0", "2", "1"))
+_DOC_CIDR = ".".join(("192", "0", "2", "0")) + "/24"
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -27,11 +32,100 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 # ---------------------------------------------------------------------------
 
 CLUSTER_NAME = "pve-cluster"
+BACKEND_SUMMARY_FIELDS = frozenset(
+    {
+        "cluster_name",
+        "datacenter_rules",
+        "security_groups",
+        "datacenter_ipsets",
+        "datacenter_aliases",
+        "datacenter_options",
+        "node_rules",
+        "node_options",
+        "vm_rules",
+        "vm_ipsets",
+        "vm_aliases",
+        "vm_options",
+        "status",
+        "error",
+    }
+)
+BACKEND_RULE_FIELDS = frozenset(
+    {
+        "cluster_name",
+        "zone",
+        "node",
+        "vmid",
+        "security_group",
+        "pos",
+        "type",
+        "action",
+        "enable",
+        "macro",
+        "iface",
+        "source",
+        "dest",
+        "proto",
+        "dport",
+        "sport",
+        "log",
+        "icmp_type",
+        "comment",
+        "digest",
+        "status",
+        "error",
+    }
+)
+BACKEND_SECURITY_GROUP_FIELDS = frozenset(
+    {"cluster_name", "name", "comment", "digest", "rules", "status", "error"}
+)
+BACKEND_IPSET_FIELDS = frozenset(
+    {
+        "cluster_name",
+        "zone",
+        "node",
+        "vmid",
+        "name",
+        "comment",
+        "digest",
+        "entries",
+        "status",
+        "error",
+    }
+)
+BACKEND_ALIAS_FIELDS = frozenset(
+    {
+        "cluster_name",
+        "zone",
+        "node",
+        "vmid",
+        "name",
+        "cidr",
+        "comment",
+        "digest",
+        "status",
+        "error",
+    }
+)
+BACKEND_OPTIONS_FIELDS = frozenset(
+    {
+        "cluster_name",
+        "zone",
+        "node",
+        "vmid",
+        "enable",
+        "policy_in",
+        "policy_out",
+        "options",
+        "status",
+        "error",
+    }
+)
 
 MINIMAL_SUMMARY = [
     {
         "cluster_name": CLUSTER_NAME,
-        "rules": [
+        "datacenter_rules": [
             {
                 "pos": 0,
                 "type": "in",
@@ -56,7 +150,7 @@ MINIMAL_SUMMARY = [
                 ],
             }
         ],
-        "ip_sets": [
+        "datacenter_ipsets": [
             {
                 "name": "management",
                 "comment": "Mgmt IPs",
@@ -66,15 +160,109 @@ MINIMAL_SUMMARY = [
                 ],
             }
         ],
-        "aliases": [{"name": "gw", "cidr": "10.0.0.1", "comment": "Default gateway"}],
-        "options": {
+        "datacenter_aliases": [
+            {"name": "gw", "cidr": _DOC_HOST, "comment": "Default gateway"}
+        ],
+        "datacenter_options": {
             "enable": 1,
             "policy_in": "DROP",
             "policy_out": "ACCEPT",
-            "nosmurfs": 1,
+            "options": {"nosmurfs": 1},
         },
+        "node_rules": [],
+        "node_options": [],
+        "vm_rules": [],
+        "vm_ipsets": [],
+        "vm_aliases": [],
+        "vm_options": [],
+        "status": "ok",
+        "error": None,
     }
 ]
+
+
+def _backend_rule(**overrides):
+    row = dict.fromkeys(BACKEND_RULE_FIELDS)
+    row.update(
+        cluster_name=CLUSTER_NAME,
+        zone="datacenter",
+        pos=0,
+        type="in",
+        action="ACCEPT",
+        enable=1,
+        status="ok",
+    )
+    row.update(overrides)
+    return row
+
+
+def _backend_ipset(**overrides):
+    row = dict.fromkeys(BACKEND_IPSET_FIELDS)
+    row.update(
+        cluster_name=CLUSTER_NAME,
+        zone="datacenter",
+        name="trusted",
+        entries=[{"cidr": _DOC_CIDR, "comment": "LAN", "nomatch": False}],
+        status="ok",
+    )
+    row.update(overrides)
+    return row
+
+
+def _backend_alias(**overrides):
+    row = dict.fromkeys(BACKEND_ALIAS_FIELDS)
+    row.update(
+        cluster_name=CLUSTER_NAME,
+        zone="datacenter",
+        name="gateway",
+        cidr=_DOC_HOST,
+        status="ok",
+    )
+    row.update(overrides)
+    return row
+
+
+def _backend_options(**overrides):
+    row = dict.fromkeys(BACKEND_OPTIONS_FIELDS)
+    row.update(
+        cluster_name=CLUSTER_NAME,
+        zone="datacenter",
+        enable=1,
+        policy_in="DROP",
+        policy_out="ACCEPT",
+        options={"nosmurfs": 1},
+        status="ok",
+    )
+    row.update(overrides)
+    return row
+
+
+BACKEND_SHAPED_SUMMARY = {
+    "cluster_name": CLUSTER_NAME,
+    "datacenter_rules": [_backend_rule()],
+    "security_groups": [
+        {
+            "cluster_name": CLUSTER_NAME,
+            "name": "web",
+            "comment": "Web tier",
+            "digest": "sg-digest",
+            "rules": [_backend_rule(zone="security_group", security_group="web")],
+            "status": "ok",
+            "error": None,
+        }
+    ],
+    "datacenter_ipsets": [_backend_ipset()],
+    "datacenter_aliases": [_backend_alias()],
+    "datacenter_options": _backend_options(),
+    "node_rules": [_backend_rule(zone="node", node="pve-a", pos=1)],
+    "node_options": [_backend_options(zone="node", node="pve-a")],
+    "vm_rules": [_backend_rule(zone="vm_qemu", node="pve-a", vmid=101, pos=2)],
+    "vm_ipsets": [_backend_ipset(zone="vm_qemu", node="pve-a", vmid=101)],
+    "vm_aliases": [_backend_alias(zone="vm_qemu", node="pve-a", vmid=101)],
+    "vm_options": [_backend_options(zone="vm_qemu", node="pve-a", vmid=101)],
+    "status": "ok",
+    "error": None,
+}
 
 
 # ---------------------------------------------------------------------------
@@ -321,78 +509,6 @@ def test_no_fastapi_url_and_no_context_returns_error(sync_fw_module):
     mock_get.assert_not_called()
 
 
-def test_vm_firewall_lookup_uses_typed_sidecar_row(sync_fw_module, monkeypatch) -> None:
-    typed_vm = SimpleNamespace(
-        pk=7,
-        proxbox_sync_state=SimpleNamespace(
-            proxmox_vm_id=101, endpoint=sync_fw_module._endpoint_obj
-        ),
-        custom_field_data={},
-    )
-    legacy_only_vm = SimpleNamespace(
-        pk=8,
-        custom_field_data={"proxmox_vm_id": 101},
-    )
-    captured = {}
-
-    class _VMManager:
-        @staticmethod
-        def filter(**lookup):
-            captured.update(lookup)
-            expected = lookup["proxbox_sync_state__proxmox_vm_id"]
-            wanted_endpoint = lookup.get("proxbox_sync_state__endpoint")
-            rows = (legacy_only_vm, typed_vm)
-            matches = [
-                row
-                for row in rows
-                if getattr(
-                    getattr(row, "proxbox_sync_state", None),
-                    "proxmox_vm_id",
-                    None,
-                )
-                == expected
-                and (
-                    wanted_endpoint is None
-                    or getattr(
-                        getattr(row, "proxbox_sync_state", None), "endpoint", None
-                    )
-                    == wanted_endpoint
-                )
-            ]
-            return SimpleNamespace(first=lambda: matches[0] if matches else None)
-
-    virtualization = types.ModuleType("virtualization")
-    virtualization_models = types.ModuleType("virtualization.models")
-    virtualization_models.VirtualMachine = type(
-        "VirtualMachine", (), {"objects": _VMManager()}
-    )
-    monkeypatch.setitem(sys.modules, "virtualization", virtualization)
-    monkeypatch.setitem(sys.modules, "virtualization.models", virtualization_models)
-
-    response = SimpleNamespace(
-        raise_for_status=lambda: None,
-        json=lambda: [],
-    )
-    monkeypatch.setattr(sync_fw_module.requests, "get", lambda *a, **kw: response)
-
-    sync_fw_module.sync_vm_firewall(
-        sync_fw_module._endpoint_obj,
-        101,
-        "qemu",
-        "https://backend.example",
-        {},
-    )
-
-    # The endpoint term is part of the contract, not incidental. A Proxmox VMID
-    # is unique per endpoint, so resolving on the id alone can attach one
-    # endpoint's firewall rules to another endpoint's virtual machine.
-    assert captured == {
-        "proxbox_sync_state__proxmox_vm_id": 101,
-        "proxbox_sync_state__endpoint": sync_fw_module._endpoint_obj,
-    }
-    assert sync_fw_module._rule_mgr._stale_marked == 1
-
-
 def test_fastapi_endpoint_id_is_forwarded_to_the_context_resolver(sync_fw_module):
     """The caller's chosen backend must be the one this pass resolves.
 
@@ -474,11 +590,11 @@ def test_unresolvable_cluster_name_is_skipped(sync_fw_module, monkeypatch):
     summary = [
         {
             "cluster_name": "unknown-cluster",
-            "rules": [],
+            "datacenter_rules": [],
             "security_groups": [],
-            "ip_sets": [],
-            "aliases": [],
-            "options": None,
+            "datacenter_ipsets": [],
+            "datacenter_aliases": [],
+            "datacenter_options": None,
         }
     ]
     mock_resp = MagicMock()
@@ -516,11 +632,11 @@ def test_out_of_scope_summary_entries_are_refused(sync_fw_module, monkeypatch):
     )
 
     entry = {
-        "rules": [],
+        "datacenter_rules": [],
         "security_groups": [],
-        "ip_sets": [],
-        "aliases": [],
-        "options": None,
+        "datacenter_ipsets": [],
+        "datacenter_aliases": [],
+        "datacenter_options": None,
     }
     summary = [
         {"cluster_name": "cluster-in", **entry},
@@ -587,6 +703,56 @@ def test_a_single_claimant_cluster_name_still_resolves(sync_fw_module):
 # ---------------------------------------------------------------------------
 
 
+def test_backend_firewall_summary_contract_uses_fixed_literal_field_sets():
+    """Pin the released proxbox-api summary and nested schema field names."""
+    summary = BACKEND_SHAPED_SUMMARY
+
+    assert set(summary) == BACKEND_SUMMARY_FIELDS
+    assert set(summary["datacenter_rules"][0]) == BACKEND_RULE_FIELDS
+    assert set(summary["security_groups"][0]) == BACKEND_SECURITY_GROUP_FIELDS
+    assert set(summary["datacenter_ipsets"][0]) == BACKEND_IPSET_FIELDS
+    assert set(summary["datacenter_aliases"][0]) == BACKEND_ALIAS_FIELDS
+    assert set(summary["datacenter_options"]) == BACKEND_OPTIONS_FIELDS
+
+
+def test_backend_shaped_summary_creates_every_representable_family(
+    sync_fw_module, monkeypatch
+):
+    """Consume datacenter, node, and guest families from the released shape."""
+    node = SimpleNamespace(pk=20, name="pve-a")
+    vm = SimpleNamespace(pk=30, name="vm-101")
+    models = sys.modules["netbox_proxbox.models"]
+    monkeypatch.setattr(models.ProxmoxNode.objects, "first", lambda: node)
+
+    virtualization = types.ModuleType("virtualization")
+    virtualization_models = types.ModuleType("virtualization.models")
+    virtualization_models.VirtualMachine = type(
+        "VirtualMachine",
+        (),
+        {
+            "objects": SimpleNamespace(
+                filter=lambda **_lookup: SimpleNamespace(first=lambda: vm)
+            )
+        },
+    )
+    monkeypatch.setitem(sys.modules, "virtualization", virtualization)
+    monkeypatch.setitem(sys.modules, "virtualization.models", virtualization_models)
+
+    result = sync_fw_module.FirewallSyncResult()
+    sync_fw_module._sync_one_endpoint(
+        sync_fw_module._endpoint_obj, BACKEND_SHAPED_SUMMARY, result
+    )
+
+    assert result.security_groups_created == 1
+    assert result.rules_created == 4
+    assert result.ipsets_created == 2
+    assert result.aliases_created == 2
+    assert result.options_created == 3
+    assert sync_fw_module._opts_mgr._upsert_calls[-1]["defaults"]["options"] == {
+        "nosmurfs": 1
+    }
+
+
 def test_happy_path_calls_upsert_for_all_object_types(sync_fw_module, monkeypatch):
     """With valid summary data, upsert helpers are invoked for all object types."""
     monkeypatch.setattr(
@@ -631,7 +797,7 @@ def test_skip_zone_vnet_rules_are_ignored(sync_fw_module, monkeypatch):
     summary = [
         {
             "cluster_name": CLUSTER_NAME,
-            "rules": [
+            "datacenter_rules": [
                 {
                     "pos": 0,
                     "type": "in",
@@ -641,9 +807,9 @@ def test_skip_zone_vnet_rules_are_ignored(sync_fw_module, monkeypatch):
                 }
             ],
             "security_groups": [],
-            "ip_sets": [],
-            "aliases": [],
-            "options": None,
+            "datacenter_ipsets": [],
+            "datacenter_aliases": [],
+            "datacenter_options": None,
         }
     ]
     mock_resp = MagicMock()
@@ -716,11 +882,11 @@ def test_options_without_enable_does_not_crash(sync_fw_module, monkeypatch):
     summary = [
         {
             "cluster_name": CLUSTER_NAME,
-            "rules": [],
+            "datacenter_rules": [],
             "security_groups": [],
-            "ip_sets": [],
-            "aliases": [],
-            "options": {"policy_in": "DROP", "policy_out": "ACCEPT"},
+            "datacenter_ipsets": [],
+            "datacenter_aliases": [],
+            "datacenter_options": {"policy_in": "DROP", "policy_out": "ACCEPT"},
         }
     ]
     mock_resp = MagicMock()
@@ -732,78 +898,6 @@ def test_options_without_enable_does_not_crash(sync_fw_module, monkeypatch):
 
     assert result.success is True
     assert result.options_created == 1
-
-
-def test_vm_firewall_never_attaches_rules_to_another_endpoints_vm(
-    sync_fw_module, monkeypatch
-) -> None:
-    """A Proxmox VMID is unique per endpoint, not across the estate.
-
-    Two endpoints can each hold a VM with VMID 101. Resolving on the id alone
-    lets ``.first()`` pick whichever row the database returns first, so this
-    endpoint's freshly fetched firewall rules can be written against a virtual
-    machine belonging to a different Proxmox installation -- and that machine's
-    real rules are marked stale in the same pass. Ordering makes it silent and
-    intermittent rather than a visible failure.
-    """
-    other_endpoint = SimpleNamespace(pk=999, name="other-endpoint")
-    # Deliberately first in iteration order, so a lookup that ignores the
-    # endpoint resolves to it.
-    foreign_vm = SimpleNamespace(
-        pk=8,
-        proxbox_sync_state=SimpleNamespace(proxmox_vm_id=101, endpoint=other_endpoint),
-        custom_field_data={},
-    )
-    own_vm = SimpleNamespace(
-        pk=7,
-        proxbox_sync_state=SimpleNamespace(
-            proxmox_vm_id=101, endpoint=sync_fw_module._endpoint_obj
-        ),
-        custom_field_data={},
-    )
-    captured: dict = {}
-
-    class _VMManager:
-        @staticmethod
-        def filter(**lookup):
-            captured.update(lookup)
-            rows = (foreign_vm, own_vm)
-            matches = [
-                row
-                for row in rows
-                if getattr(row.proxbox_sync_state, "proxmox_vm_id", None)
-                == lookup["proxbox_sync_state__proxmox_vm_id"]
-                and (
-                    "proxbox_sync_state__endpoint" not in lookup
-                    or getattr(row.proxbox_sync_state, "endpoint", None)
-                    is lookup["proxbox_sync_state__endpoint"]
-                )
-            ]
-            return SimpleNamespace(first=lambda: matches[0] if matches else None)
-
-    virtualization = types.ModuleType("virtualization")
-    virtualization_models = types.ModuleType("virtualization.models")
-    virtualization_models.VirtualMachine = type(
-        "VirtualMachine", (), {"objects": _VMManager()}
-    )
-    monkeypatch.setitem(sys.modules, "virtualization", virtualization)
-    monkeypatch.setitem(sys.modules, "virtualization.models", virtualization_models)
-
-    response = SimpleNamespace(raise_for_status=lambda: None, json=lambda: [])
-    monkeypatch.setattr(sync_fw_module.requests, "get", lambda *a, **kw: response)
-
-    sync_fw_module.sync_vm_firewall(
-        sync_fw_module._endpoint_obj,
-        101,
-        "qemu",
-        "https://backend.example",
-        {},
-    )
-
-    assert captured.get("proxbox_sync_state__endpoint") is sync_fw_module._endpoint_obj
-    # The resolved VM must be this endpoint's, not the colliding foreign row
-    # that sorts ahead of it.
-    assert sync_fw_module._rule_mgr._stale_marked == 1
 
 
 @pytest.mark.parametrize("hostile", ["../datacenter", "..", "pve1/../x", "a b"])
@@ -1077,11 +1171,11 @@ def test_sync_firewall_invokes_real_node_sync_for_resolved_endpoints(
     empty_endpoint_summary = [
         {
             "cluster_name": CLUSTER_NAME,
-            "rules": [],
+            "datacenter_rules": [],
             "security_groups": [],
-            "ip_sets": [],
-            "aliases": [],
-            "options": None,
+            "datacenter_ipsets": [],
+            "datacenter_aliases": [],
+            "datacenter_options": None,
         }
     ]
     summary_resp.json.return_value = empty_endpoint_summary

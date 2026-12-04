@@ -30,6 +30,7 @@ from netbox_proxbox.intent.payload import (
     build_lxc_payload,
     build_update_delta,
     build_vm_payload,
+    validate_apply_identity,
 )
 from netbox_proxbox.intent.intent_writes import stamp_intent_state
 from netbox_proxbox.intent.proxmox_tags import tag_pending_deletion
@@ -458,6 +459,7 @@ class ProxmoxApplyJob(JobRunner):
                             ],
                             "run_uuid": str(normalized_uuid),
                         }
+                        validate_apply_identity(payload, vm)
                         body = _call_apply_endpoint(
                             apply_payload,
                             actor_username=actor_username,
@@ -509,6 +511,7 @@ class ProxmoxApplyJob(JobRunner):
                         ],
                         "run_uuid": str(normalized_uuid),
                     }
+                    validate_apply_identity(payload, vm)
                     body = _call_apply_endpoint(
                         apply_payload,
                         actor_username=actor_username,

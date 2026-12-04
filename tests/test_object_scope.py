@@ -46,6 +46,26 @@ CORE_MODELS = frozenset(
     }
 )
 
+CORE_MODEL_LABELS = frozenset(
+    {
+        "core.job",
+        "dcim.device",
+        "dcim.devicerole",
+        "dcim.devicetype",
+        "dcim.interface",
+        "dcim.manufacturer",
+        "dcim.site",
+        "ipam.ipaddress",
+        "ipam.vlan",
+        "virtualization.cluster",
+        "virtualization.clustergroup",
+        "virtualization.clustertype",
+        "virtualization.virtualdisk",
+        "virtualization.virtualmachine",
+        "virtualization.vminterface",
+    }
+)
+
 VM_ROWS = "virtual_machine_tab_visible(lambda obj: {model}.objects.filter(virtual_machine=obj))"
 
 # (view file, view class) -> (core model, tab label, exact ``visible`` source).
@@ -102,11 +122,68 @@ EXPECTED_CORE_TABS = {
     ),
 }
 
+# (file, extension, hook) -> (exact models expression, required gate expressions).
+EXPECTED_CORE_TEMPLATE_HOOKS = {
+    ("template_content.py", "ProxboxJobTemplateExtension", "alerts"): (
+        "['core.job']",
+        ("is_proxbox_sync_job(obj)",),
+    ),
+    ("template_content.py", "ProxboxJobTemplateExtension", "buttons"): (
+        "['core.job']",
+        ("is_proxbox_sync_job(obj)",),
+    ),
+    ("template_content.py", "ProxboxJobTemplateExtension", "left_page"): (
+        "['core.job']",
+        ("is_proxbox_sync_job(obj)", "if context is None"),
+    ),
+    ("template_content.py", "ProxboxVirtualMachineTemplateExtension", "left_page"): (
+        "['virtualization.virtualmachine']",
+        ("_vm_card_rows", "if not rows"),
+    ),
+    ("template_content.py", "ProxboxVirtualMachineTemplateExtension", "buttons"): (
+        "['virtualization.virtualmachine']",
+        (
+            "_intent_can_be_set(obj)",
+            "is_proxbox_virtual_machine(obj)",
+            "resolve_vm_endpoint_context(obj)",
+        ),
+    ),
+    ("template_content.py", "ProxboxVirtualMachineTemplateExtension", "right_page"): (
+        "['virtualization.virtualmachine']",
+        ("restrict(user, 'view')", "if intent is None", "if not rows"),
+    ),
+    ("template_content.py", "ProxboxSyncStateTemplateExtension", "left_page"): (
+        "list(_SYNC_STATE_CARD_FIELD_SPECS)",
+        ("if sync_state is None", "if not rows"),
+    ),
+    ("template_content.py", "ProxmoxClusterTemplateExtension", "buttons"): (
+        "['virtualization.cluster']",
+        ("permission_enqueue_proxbox_sync()", "self.tracking_attr"),
+    ),
+    ("template_content.py", "ProxmoxClusterTemplateExtension", "left_page"): (
+        "['virtualization.cluster']",
+        ("filter(netbox_cluster_id=self.context['object'].pk)", "if endpoint is None"),
+    ),
+    ("template_content.py", "ProxmoxNodeTemplateExtension", "buttons"): (
+        "['dcim.device']",
+        ("permission_enqueue_proxbox_sync()", "self.tracking_attr"),
+    ),
+    (
+        "template_content.py",
+        "ProxboxIPAddressServicesTemplateExtension",
+        "right_page",
+    ): (
+        "['ipam.ipaddress']",
+        ("filter(ipaddresses=ip_address)", "if not services"),
+    ),
+}
+
 
 class _Switches:
     """Recorded evidence lookups standing in for the plugin model queries."""
 
     def __init__(self) -> None:
+        self.branch: dict[int, list[object]] = {}
         self.cluster: dict[int, list[object]] = {}
         self.virtual_machine: dict[int, list[object]] = {}
         self.calls: list[tuple[str, int]] = []
@@ -130,6 +207,15 @@ class _Switches:
     def virtual_machine_evidence(self, vm_id: int):
         return self._checks("vm", vm_id, self.virtual_machine)
 
+    def branch_evidence(
+        self, branch_id: int, branch_schema_id: str
+    ) -> tuple[object, ...]:
+        return self._checks(
+            "branch",
+            branch_id,
+            self.branch,
+        )
+
 
 @pytest.fixture
 def scope():
@@ -141,6 +227,7 @@ def scope():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     switches = _Switches()
+    module._branch_evidence = switches.branch_evidence
     module._cluster_evidence = switches.cluster_evidence
     module._virtual_machine_evidence = switches.virtual_machine_evidence
     return SimpleNamespace(module=module, switches=switches)
@@ -228,6 +315,27 @@ def test_virtual_machine_without_cluster_or_evidence_is_unrelated(scope):
     assert scope.module.is_proxbox_virtual_machine(_vm(9)) is False
 
 
+@pytest.mark.parametrize("position", [0, 1])
+def test_each_branch_evidence_source_marks_it_related(scope, position) -> None:
+    outcomes = [False, False]
+    outcomes[position] = True
+    scope.switches.branch[7] = outcomes
+
+    branch = SimpleNamespace(pk=7, schema_id="schema-7")
+
+    assert scope.module.is_proxbox_branch(branch) is True
+
+
+def test_branch_without_evidence_or_identity_is_unrelated(scope) -> None:
+    scope.switches.branch[7] = [False, False]
+
+    assert (
+        scope.module.is_proxbox_branch(SimpleNamespace(pk=7, schema_id="schema-7"))
+        is False
+    )
+    assert scope.module.is_proxbox_branch(SimpleNamespace(pk=7, schema_id="")) is False
+
+
 def test_answer_is_computed_once_per_instance(scope):
     """NetBox asks every registered tab about the same instance on one page."""
     scope.switches.virtual_machine[9] = [True]
@@ -280,25 +388,108 @@ def test_virtual_machine_tab_visibility(scope, related, child_rows, expected):
     assert visible(_vm(9)) is expected
 
 
-def _decorator_model(decorator: ast.expr) -> str | None:
-    if not isinstance(decorator, ast.Call):
+def _registration_model(call: ast.Call) -> str | None:
+    name = getattr(call.func, "id", getattr(call.func, "attr", ""))
+    if name != "register_model_view" or not call.args:
         return None
-    name = getattr(decorator.func, "id", getattr(decorator.func, "attr", ""))
-    if name != "register_model_view" or not decorator.args:
-        return None
-    target = decorator.args[0]
+    target = call.args[0]
+    if isinstance(target, ast.Constant) and isinstance(target.value, str):
+        return target.value.rsplit(".", 1)[-1].title().replace("_", "")
     return getattr(target, "id", getattr(target, "attr", None))
 
 
-def _view_tab(node: ast.ClassDef) -> ast.Call | None:
+def _view_tab(
+    node: ast.ClassDef,
+    classes: dict[str, ast.ClassDef],
+    seen: frozenset[str] = frozenset(),
+) -> ast.Call | None:
+    if node.name in seen:
+        return None
     for statement in node.body:
-        if (
-            isinstance(statement, ast.Assign)
-            and any(getattr(target, "id", "") == "tab" for target in statement.targets)
-            and isinstance(statement.value, ast.Call)
+        targets = statement.targets if isinstance(statement, ast.Assign) else ()
+        if isinstance(statement, ast.AnnAssign):
+            targets = (statement.target,)
+        value = getattr(statement, "value", None)
+        if any(getattr(target, "id", "") == "tab" for target in targets) and isinstance(
+            value, ast.Call
         ):
-            return statement.value
+            return value
+    for base in node.bases:
+        base_node = classes.get(getattr(base, "id", getattr(base, "attr", "")))
+        if base_node is not None:
+            tab = _view_tab(base_node, classes, seen | {node.name})
+            if tab is not None:
+                return tab
     return None
+
+
+def _call_form_registrations(tree: ast.Module) -> dict[str, str]:
+    registrations: dict[str, str] = {}
+    for statement in tree.body:
+        if not isinstance(statement, ast.Expr) or not isinstance(
+            statement.value, ast.Call
+        ):
+            continue
+        outer = statement.value
+        if not isinstance(outer.func, ast.Call):
+            continue
+        model = _registration_model(outer.func)
+        if (
+            model is None
+            or len(outer.args) != 1
+            or not isinstance(outer.args[0], ast.Name)
+        ):
+            continue
+        registrations[outer.args[0].id] = model
+    return registrations
+
+
+def _class_registration_model(
+    node: ast.ClassDef, call_forms: dict[str, str]
+) -> str | None:
+    models = []
+    for decorator in node.decorator_list:
+        if isinstance(decorator, ast.Call):
+            model = _registration_model(decorator)
+            if model is not None:
+                models.append(model)
+    if node.name in call_forms:
+        models.append(call_forms[node.name])
+    if len(set(models)) > 1:
+        raise AssertionError(f"ambiguous register_model_view forms for {node.name}")
+    return models[0] if models else None
+
+
+def _assert_registration_forms_are_known(tree: ast.Module) -> None:
+    recognized: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ClassDef):
+            recognized.update(
+                id(decorator)
+                for decorator in node.decorator_list
+                if isinstance(decorator, ast.Call)
+                and _registration_model(decorator) is not None
+            )
+    for statement in tree.body:
+        if (
+            isinstance(statement, ast.Expr)
+            and isinstance(statement.value, ast.Call)
+            and isinstance(statement.value.func, ast.Call)
+            and _registration_model(statement.value.func) is not None
+        ):
+            recognized.add(id(statement.value.func))
+    unknown = [
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Call)
+        and _registration_model(node) is not None
+        and id(node) not in recognized
+    ]
+    if unknown:
+        raise AssertionError(
+            "unrecognized register_model_view form: "
+            + ", ".join(ast.unparse(node) for node in unknown)
+        )
 
 
 def _registered_core_tabs() -> dict[tuple[str, str], tuple[str, str, str | None]]:
@@ -308,24 +499,105 @@ def _registered_core_tabs() -> dict[tuple[str, str], tuple[str, str, str | None]
         if relative.parts[0] in {"migrations", "tests"}:
             continue
         tree = ast.parse(path.read_text(encoding="utf-8"))
-        for node in ast.walk(tree):
-            if not isinstance(node, ast.ClassDef):
+        _assert_registration_forms_are_known(tree)
+        classes = {
+            node.name: node for node in tree.body if isinstance(node, ast.ClassDef)
+        }
+        call_forms = _call_form_registrations(tree)
+        for node in classes.values():
+            model = _class_registration_model(node, call_forms)
+            if model not in CORE_MODELS:
                 continue
-            tab = _view_tab(node)
+            tab = _view_tab(node, classes)
             if tab is None:
                 continue
-            for decorator in node.decorator_list:
-                model = _decorator_model(decorator)
-                if model not in CORE_MODELS:
-                    continue
-                keywords = {keyword.arg: keyword.value for keyword in tab.keywords}
-                label = ast.literal_eval(keywords["label"])
-                visible = keywords.get("visible")
-                found[(relative.as_posix(), node.name)] = (
-                    model,
-                    label,
-                    None if visible is None else ast.unparse(visible),
-                )
+            keywords = {keyword.arg: keyword.value for keyword in tab.keywords}
+            label = ast.literal_eval(keywords["label"])
+            visible = keywords.get("visible")
+            found[(relative.as_posix(), node.name)] = (
+                model,
+                label,
+                None if visible is None else ast.unparse(visible),
+            )
+    return found
+
+
+def _class_assignment(node: ast.ClassDef, name: str) -> ast.expr | None:
+    for statement in node.body:
+        if isinstance(statement, ast.Assign) and any(
+            getattr(target, "id", "") == name for target in statement.targets
+        ):
+            return statement.value
+    return None
+
+
+def _extension_models(expression: ast.expr) -> set[str]:
+    if isinstance(expression, (ast.List, ast.Tuple)):
+        return {
+            element.value
+            for element in expression.elts
+            if isinstance(element, ast.Constant) and isinstance(element.value, str)
+        }
+    if (
+        isinstance(expression, ast.Call)
+        and isinstance(expression.func, ast.Name)
+        and expression.func.id == "list"
+        and len(expression.args) == 1
+        and isinstance(expression.args[0], ast.Name)
+        and expression.args[0].id == "_SYNC_STATE_CARD_FIELD_SPECS"
+    ):
+        return set(CORE_MODEL_LABELS) - {
+            "core.job",
+            "virtualization.virtualmachine",
+        }
+    raise AssertionError(
+        f"unrecognized template-extension models: {ast.unparse(expression)}"
+    )
+
+
+def _inherited_hook(
+    node: ast.ClassDef,
+    hook: str,
+    classes: dict[str, ast.ClassDef],
+) -> ast.FunctionDef | None:
+    for statement in node.body:
+        if isinstance(statement, ast.FunctionDef) and statement.name == hook:
+            return statement
+    for base in node.bases:
+        base_node = classes.get(getattr(base, "id", getattr(base, "attr", "")))
+        if base_node is not None:
+            inherited = _inherited_hook(base_node, hook, classes)
+            if inherited is not None:
+                return inherited
+    return None
+
+
+def _registered_core_template_hooks() -> dict[
+    tuple[str, str, str], tuple[str, tuple[str, ...]]
+]:
+    path = PACKAGE_PATH / "template_content.py"
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    classes = {node.name: node for node in tree.body if isinstance(node, ast.ClassDef)}
+    found: dict[tuple[str, str, str], tuple[str, tuple[str, ...]]] = {}
+    for node in classes.values():
+        models_expression = _class_assignment(node, "models")
+        if models_expression is None:
+            continue
+        if not (_extension_models(models_expression) & CORE_MODEL_LABELS):
+            continue
+        for hook in ("alerts", "buttons", "left_page", "right_page"):
+            method = _inherited_hook(node, hook, classes)
+            if method is None:
+                continue
+            source = ast.unparse(method)
+            expected = EXPECTED_CORE_TEMPLATE_HOOKS.get(
+                ("template_content.py", node.name, hook)
+            )
+            markers = () if expected is None else expected[1]
+            found[("template_content.py", node.name, hook)] = (
+                ast.unparse(models_expression),
+                tuple(marker for marker in markers if marker in source),
+            )
     return found
 
 
@@ -333,7 +605,7 @@ def test_scan_finds_the_core_model_tabs():
     """The scanner must see the tabs, or the matrix below proves nothing."""
     found = _registered_core_tabs()
 
-    assert len(found) == 10
+    assert set(found) == set(EXPECTED_CORE_TABS)
     assert {model for model, _label, _visible in found.values()} == {
         "Cluster",
         "VirtualMachine",
@@ -349,3 +621,30 @@ def test_views_import_the_scope_helper_they_use():
     for relative, _view in EXPECTED_CORE_TABS:
         source = (PACKAGE_PATH / relative).read_text(encoding="utf-8")
         assert "from netbox_proxbox.object_scope import" in source, relative
+
+
+def test_every_core_template_extension_hook_has_its_exact_scope_gate() -> None:
+    assert _registered_core_template_hooks() == EXPECTED_CORE_TEMPLATE_HOOKS
+
+
+def test_cluster_bulk_delete_is_scoped_and_replaces_no_stock_action() -> None:
+    """The only change to the core cluster tab is one appended, scoped action."""
+    source = (PACKAGE_PATH / "views/cluster.py").read_text(encoding="utf-8")
+    tree = ast.parse(source)
+    action = next(
+        node
+        for node in tree.body
+        if isinstance(node, ast.ClassDef) and node.name == "ProxboxClusterBulkDelete"
+    )
+    render = next(
+        node
+        for node in action.body
+        if isinstance(node, ast.FunctionDef) and node.name == "render"
+    )
+
+    assert "is_proxbox_cluster_id(_request_cluster_id(context))" in ast.unparse(render)
+    assert (
+        "ClusterVirtualMachinesView.actions = (*actions, ProxboxClusterBulkDelete)"
+        in source
+    )
+    assert "DeleteObject" not in source

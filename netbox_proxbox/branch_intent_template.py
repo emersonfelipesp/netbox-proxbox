@@ -9,6 +9,7 @@ from utilities.permissions import get_permission_for_model
 
 from netbox_proxbox.services.branch_intent import resolve_branch_intent_flags
 from netbox_proxbox.services.branch_lifecycle import is_branching_available
+from netbox_proxbox.object_scope import is_proxbox_branch
 
 
 class ProxboxBranchIntentTemplateExtension(PluginTemplateExtension):
@@ -31,6 +32,7 @@ class ProxboxBranchIntentTemplateExtension(PluginTemplateExtension):
             or branch_id is None
             or not branch_schema_id
             or not is_branching_available()
+            or not is_proxbox_branch(branch)
         ):
             return ""
 

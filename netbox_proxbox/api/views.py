@@ -7,6 +7,7 @@ from django.db import DatabaseError
 from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
+from django.urls import reverse
 from django.views.decorators.debug import sensitive_variables
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema
@@ -2570,8 +2571,7 @@ class ScheduleSyncAPIView(APIView):
 class BackendLogsAPIView(APIView):
     """API mirror of the Proxbox backend logs page (/plugins/proxbox/logs/).
 
-    Returns the FastAPI backend log endpoint URLs and the configured log file path.
-    Actual log content is served directly by the FastAPI backend.
+    Returns same-origin plugin relay URLs and the configured log file path.
     Read-only GET endpoint.
     """
 
@@ -2579,28 +2579,16 @@ class BackendLogsAPIView(APIView):
 
     @extend_schema(responses={200: OpenApiTypes.OBJECT})
     def get(self, request: Request) -> Response:
-        """Return backend log URLs and the configured log file path."""
-        from netbox_proxbox.models import FastAPIEndpoint, ProxboxPluginSettings
-        from netbox_proxbox.utils import get_fastapi_url
+        """Return plugin log relay URLs and the configured log file path."""
+        from netbox_proxbox.models import ProxboxPluginSettings
         from netbox_proxbox.views.logs import DEFAULT_BACKEND_LOG_FILE_PATH
 
-        endpoint = (
-            FastAPIEndpoint.objects.restrict(request.user, "view")
-            .filter(enabled=True)
-            .first()
-        )
-        fastapi_info = get_fastapi_url(endpoint) if endpoint is not None else {}
         settings_obj = ProxboxPluginSettings.get_solo()
 
-        fastapi_url = fastapi_info.get("http_url", "")
         return Response(
             {
-                "fastapi_url": fastapi_url,
-                "fastapi_websocket_url": fastapi_info.get("websocket_url", ""),
-                "logs_api_url": f"{fastapi_url}/admin/logs" if fastapi_url else "",
-                "sse_stream_url": (
-                    f"{fastapi_url}/admin/logs/stream" if fastapi_url else ""
-                ),
+                "logs_api_url": reverse("plugins:netbox_proxbox:backend_logs_data"),
+                "sse_stream_url": reverse("plugins:netbox_proxbox:backend_logs_stream"),
                 "backend_log_file_path": (
                     settings_obj.backend_log_file_path or DEFAULT_BACKEND_LOG_FILE_PATH
                 ),

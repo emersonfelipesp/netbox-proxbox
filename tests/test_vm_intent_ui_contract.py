@@ -51,12 +51,12 @@ def test_apply_managed_stamps_are_not_in_the_operator_form():
     } <= fields
 
 
-def test_user_data_is_rendered_through_django_autoescape_not_safe_markup():
+def test_user_data_is_rendered_through_django_autoescape_not_safe_markup() -> None:
     source = CARD.read_text(encoding="utf-8")
     payload = '<script>alert("intent-xss")</script>'
 
-    assert "{{ intent.cloud_init_user_data }}" in source
-    assert "intent.cloud_init_user_data|safe" not in source
+    assert "{{ row.value }}" in source
+    assert "row.value|safe" not in source
     assert "mark_safe" not in source
     assert html.escape(payload) == (
         "&lt;script&gt;alert(&quot;intent-xss&quot;)&lt;/script&gt;"
@@ -98,10 +98,13 @@ def test_set_intent_button_is_gated_on_vm_not_existing_in_proxmox():
     assert "_intent_can_be_set" not in edit_condition
 
 
-def test_set_intent_gate_fails_closed_and_uses_the_canonical_resolver():
+def test_set_intent_gate_fails_closed_and_uses_the_canonical_resolver() -> None:
     gate = _template_content_function("_intent_can_be_set")
     guarded = next(node for node in gate.body if isinstance(node, ast.Try))
 
+    assert ast.unparse(gate.body[1]) == (
+        "if not is_proxbox_virtual_machine(vm):\n    return False"
+    )
     assert [ast.unparse(node) for node in guarded.body] == [
         "if vm_exists_in_proxmox(vm):\n    return False"
     ]
@@ -109,8 +112,4 @@ def test_set_intent_gate_fails_closed_and_uses_the_canonical_resolver():
     handler = guarded.handlers[0]
     assert ast.unparse(handler.type) == "Exception"
     assert [ast.unparse(node) for node in handler.body] == ["return False"]
-    # After the reflection check, the workflow is offered only when the
-    # virtual machine has no cluster or sits in a cluster Proxbox manages.
-    assert ast.unparse(gate.body[-1]) == (
-        "return cluster_id is None or is_proxbox_cluster_id(cluster_id)"
-    )
+    assert ast.unparse(gate.body[-1]) == "return True"

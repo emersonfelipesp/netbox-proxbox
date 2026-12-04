@@ -11,32 +11,12 @@
         </h5>
         <div class="card-body">
           <table class="table table-hover attr-table">
-            <tr>
-              <th scope="row">{% trans "Cluster Name" %}</th>
-              <td>{{ object.name }}</td>
-            </tr>
-            <tr>
-              <th scope="row">{% trans "Proxmox Endpoint" %}</th>
-              <td>
-                {% if proxmox_endpoint %}
-                  <a href="{{ proxmox_endpoint.get_absolute_url }}">{{ proxmox_endpoint }}</a>
-                {% else %}
-                  <span class="text-muted">{% trans "Not configured" %}</span>
-                {% endif %}
-              </td>
-            </tr>
-            <tr>
-              <th scope="row">{% trans "Storage Count" %}</th>
-              <td>
-                {% if storage_count %}
-                  <a href="{% url 'virtualization:cluster_proxbox-storages' pk=object.pk %}">
-                    {{ storage_count }}
-                  </a>
-                {% else %}
-                  0
-                {% endif %}
-              </td>
-            </tr>
+            {% for row in summary_rows %}
+              <tr>
+                <th scope="row">{{ row.label }}</th>
+                <td>{% if row.url %}<a href="{{ row.url }}">{{ row.value }}</a>{% else %}{{ row.value }}{% endif %}</td>
+              </tr>
+            {% endfor %}
           </table>
         </div>
       </div>

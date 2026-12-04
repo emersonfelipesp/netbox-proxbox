@@ -31,26 +31,35 @@ Proxmox, before the first synchronization writes a sync-state record.
 
 If Proxbox cannot read the records, it hides the surface.
 
+A **netbox-branching branch** is related when it has an exact Proxbox branch
+intent record or the installation has at least one configured Proxmox endpoint.
+This keeps the branch intent card off unrelated branch pages on installations
+that have not configured Proxmox.
+
 ## What is conditional
 
 | Object | Surface | Shown when |
 |---|---|---|
 | Cluster | Storages tab, Proxmox Summary tab | The cluster is related to Proxbox. |
 | Cluster | Sync Now button | A Proxmox cluster tracking record exists. |
+| Cluster | Delete Selected action on the Virtual Machines tab | The cluster is related to Proxbox. |
 | Virtual machine | Proxmox Config, HA, and Console tabs | The virtual machine is related to Proxbox. |
 | Virtual machine | Backups, Snapshots, Task History, and Replications tabs | The virtual machine is related to Proxbox, or records of that type exist for it. |
 | Virtual machine | Cloud-init tab | A cloud-init record exists. |
 | Virtual machine | Sync Now button | The virtual machine is related to Proxbox. |
-| Virtual machine | Set Proxmox intent button | The virtual machine has no cluster, or its cluster is related to Proxbox. A synchronized virtual machine does not show it. |
+| Virtual machine | Set Proxmox intent button | The virtual machine is related to Proxbox and has not been synchronized from Proxmox. |
 | Virtual machine, device, cluster, interface, disk | Proxmox panels | The matching sync-state record exists. |
 | Device | Sync Now button | The device is linked to a Proxmox node. |
 | IP address | Proxbox application services panel | An endpoint service that the user can view is bound to the address. |
+| Branch | Proxbox intent card | The branch is related to Proxbox. |
 
 A tab that lists records stays visible while records exist. Recorded backups,
 snapshots, task history, and replications therefore stay reachable.
 
 A hidden tab does not change permissions. The page behind each tab keeps its
-own permission checks.
+own permission checks. The virtual-machine Sync Now POST handler repeats the
+same relation check and returns HTTP 404 before enqueueing a job for an
+unrelated virtual machine.
 
 ## Empty values
 

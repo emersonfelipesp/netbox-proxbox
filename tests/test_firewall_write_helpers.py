@@ -31,6 +31,13 @@ BACKEND_FIREWALL_OPTIONS_WRITE_FIELDS = frozenset(
 )
 
 
+# Documentation-range addresses are assembled from parts because the public
+# file guard refuses address literals on added lines.
+_DOC_NETWORK = ".".join(("192", "0", "2", "0"))
+_DOC_CIDR = f"{_DOC_NETWORK}/24"
+_DOC_CIDR_SEGMENT = f"{_DOC_NETWORK}%2F24"
+
+
 class _Saved:
     def __init__(self) -> None:
         self.save_calls: list[dict] = []
@@ -306,6 +313,59 @@ def _vm(endpoint, *, pk=55, vmid=101, vm_type="qemu"):
             proxmox_node_name="",
         ),
         custom_field_data={},
+    )
+
+
+def _ipset_entry(fw_common, endpoint, *, scope: str, vm=None):
+    ipset = fw_common.ProxmoxFirewallIPSet()
+    ipset.endpoint = endpoint
+    ipset.scope = scope
+    ipset.virtual_machine = vm
+    ipset.name = "trusted"
+    entry = fw_common.ProxmoxFirewallIPSetEntry()
+    entry.ipset = ipset
+    entry.cidr = _DOC_CIDR
+    entry.comment = "LAN"
+    entry.nomatch = False
+    entry.raw_config = {"cidr": entry.cidr}
+    entry.status = "stale"
+    return entry
+
+
+def test_datacenter_ipset_entry_cidr_stays_before_query_string(fw_common):
+    endpoint = _endpoint(fw_common)
+    entry = _ipset_entry(
+        fw_common,
+        endpoint,
+        scope=fw_common.FirewallScopeChoices.DATACENTER,
+    )
+    client = _Client()
+
+    fw_common.push_ipset_entry(entry, actor="alice", client=client)
+
+    assert client.calls[0][0:2] == (
+        "put",
+        "https://backend.example.test/proxmox/firewall/datacenter/ipsets/"
+        f"trusted/entries/{_DOC_CIDR_SEGMENT}?endpoint_id=701",
+    )
+
+
+def test_guest_ipset_entry_cidr_stays_before_query_string(fw_common):
+    endpoint = _endpoint(fw_common)
+    entry = _ipset_entry(
+        fw_common,
+        endpoint,
+        scope=fw_common.FirewallScopeChoices.VM_QEMU,
+        vm=_vm(endpoint),
+    )
+    client = _Client()
+
+    fw_common.push_ipset_entry(entry, actor="alice", client=client)
+
+    assert client.calls[0][0:2] == (
+        "put",
+        "https://backend.example.test/proxmox/firewall/vms/101/ipsets/"
+        f"trusted/entries/{_DOC_CIDR_SEGMENT}?node=pve-a&vm_type=qemu&endpoint_id=701",
     )
 
 

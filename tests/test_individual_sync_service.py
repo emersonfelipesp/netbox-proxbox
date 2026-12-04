@@ -184,6 +184,7 @@ def test_vm_sync_now_view_fails_fast_without_cluster(monkeypatch):
         "netbox_proxbox.views.sync_now.vm",
         monkeypatch=monkeypatch,
     )
+    monkeypatch.setattr(module, "is_proxbox_virtual_machine", lambda _vm: True)
 
     request = SimpleNamespace(user=SimpleNamespace(username="root"))
     vm = SimpleNamespace(

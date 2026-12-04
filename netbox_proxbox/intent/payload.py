@@ -65,6 +65,21 @@ def _str_or_none(value: Any) -> str | None:
     return str(value)
 
 
+def validate_apply_identity(payload: dict[str, Any], vm: Any) -> None:
+    """Refuse an apply payload without an exact positive VMID and target node."""
+    label = str(getattr(vm, "name", None) or getattr(vm, "pk", None) or "unknown")
+    vmid = payload.get("vmid")
+    if not isinstance(vmid, int) or isinstance(vmid, bool) or vmid <= 0:
+        raise ValueError(
+            f"Virtual machine {label!r} has no valid Proxmox VMID; intent apply was not sent."
+        )
+    node = payload.get("node")
+    if not isinstance(node, str) or not node.strip():
+        raise ValueError(
+            f"Virtual machine {label!r} has no target Proxmox node; intent apply was not sent."
+        )
+
+
 def _cloud_init_text(value: Any) -> Any:
     if value in (None, ""):
         return None

@@ -1,15 +1,13 @@
 """Sync service for Proxmox firewall objects from proxbox-api.
 
-Calls ``GET /proxmox/firewall/summary`` on proxbox-api to retrieve
-datacenter-level firewall data (security groups with their rules, IP sets
-with their entries, aliases, and datacenter firewall options) for every
-configured Proxmox endpoint, then upserts the results into the six
-firewall Django models.
+Calls ``GET /proxmox/firewall/summary`` on proxbox-api and consumes every
+resource family defined by its response schema. The released backend currently
+populates datacenter data and security groups; node and VM families are also
+mapped when a backend includes them.
 
 After the datacenter pass, node-level firewall rules are synced for every
 ``ProxmoxNode`` row belonging to a successfully-resolved endpoint by calling
-the per-node backend route.  Per-VM firewall sync is deferred until a reliable
-per-VM ``vm_type`` (qemu vs lxc) source is available from the DB.
+the per-node backend route.
 """
 
 from __future__ import annotations
@@ -25,7 +23,6 @@ from django.db import transaction
 from netbox_proxbox.services.backend_path import (
     UnsafeBackendPathSegment,
     safe_path_segment,
-    safe_vmid,
 )
 from netbox_proxbox.choices import (
     FirewallSyncStatusChoices,
@@ -183,6 +180,8 @@ def _upsert_rule(
     *,
     zone_override: str | None = None,
     sg_obj: ProxmoxFirewallSecurityGroup | None = None,
+    proxmox_node: object | None = None,
+    virtual_machine: object | None = None,
 ) -> None:
     """Upsert a ProxmoxFirewallRule."""
     # Skip "vnet" (and any other future skip zones) before applying the
@@ -226,8 +225,8 @@ def _upsert_rule(
         endpoint=endpoint,
         zone=zone,
         pos=pos,
-        proxmox_node=None,
-        virtual_machine=None,
+        proxmox_node=proxmox_node,
+        virtual_machine=virtual_machine,
         security_group=sg_obj,
         defaults=defaults,
     )
@@ -244,6 +243,9 @@ def _upsert_ipset(
     synced_sg_ids: set[int],
     synced_entry_ids: set[int],
     result: FirewallSyncResult,
+    *,
+    scope: str = FirewallScopeChoices.DATACENTER,
+    virtual_machine: object | None = None,
 ) -> None:
     """Upsert a ProxmoxFirewallIPSet and its entries."""
     name = raw.get("name")
@@ -252,9 +254,9 @@ def _upsert_ipset(
 
     ipset, created = ProxmoxFirewallIPSet.objects.update_or_create(
         endpoint=endpoint,
-        scope=FirewallScopeChoices.DATACENTER,
+        scope=scope,
         name=name,
-        virtual_machine=None,
+        virtual_machine=virtual_machine,
         defaults={
             "comment": raw.get("comment") or None,
             "status": FirewallSyncStatusChoices.ACTIVE,
@@ -294,6 +296,9 @@ def _upsert_alias(
     raw: dict[str, object],
     synced_ids: set[int],
     result: FirewallSyncResult,
+    *,
+    scope: str = FirewallScopeChoices.DATACENTER,
+    virtual_machine: object | None = None,
 ) -> None:
     """Upsert a ProxmoxFirewallAlias."""
     name = raw.get("name")
@@ -306,9 +311,9 @@ def _upsert_alias(
 
     alias, created = ProxmoxFirewallAlias.objects.update_or_create(
         endpoint=endpoint,
-        scope=FirewallScopeChoices.DATACENTER,
+        scope=scope,
         name=name,
-        virtual_machine=None,
+        virtual_machine=virtual_machine,
         defaults={
             "cidr": cidr,
             "comment": raw.get("comment") or None,
@@ -327,23 +332,25 @@ def _upsert_options(
     raw: dict[str, object] | None,
     synced_ids: set[int],
     result: FirewallSyncResult,
+    *,
+    zone: str = FirewallZoneChoices.DATACENTER,
+    proxmox_node: object | None = None,
+    virtual_machine: object | None = None,
 ) -> None:
-    """Upsert the datacenter-level ProxmoxFirewallOptions record."""
+    """Upsert one scope's ProxmoxFirewallOptions record."""
     if not raw:
         return
 
     enable_raw = raw.get("enable")
     enable = bool(int(enable_raw)) if enable_raw is not None else None
 
-    extra = {
-        k: v for k, v in raw.items() if k not in ("enable", "policy_in", "policy_out")
-    }
+    extra = raw.get("options") if isinstance(raw.get("options"), dict) else {}
 
     opts, created = ProxmoxFirewallOptions.objects.update_or_create(
         endpoint=endpoint,
-        zone=FirewallZoneChoices.DATACENTER,
-        proxmox_node=None,
-        virtual_machine=None,
+        zone=zone,
+        proxmox_node=proxmox_node,
+        virtual_machine=virtual_machine,
         defaults={
             "enable": enable,
             "policy_in": raw.get("policy_in") or "",
@@ -365,73 +372,217 @@ def _upsert_options(
 # ---------------------------------------------------------------------------
 
 
+def _summary_node(endpoint: ProxmoxEndpoint, raw: dict[str, object]) -> object | None:
+    """Resolve a backend summary row to this endpoint's node."""
+    from netbox_proxbox.models import ProxmoxNode  # noqa: PLC0415
+
+    node_name = raw.get("node")
+    if not node_name:
+        return None
+    return ProxmoxNode.objects.filter(endpoint=endpoint, name=node_name).first()
+
+
+def _summary_vm(endpoint: ProxmoxEndpoint, raw: dict[str, object]) -> object | None:
+    """Resolve a backend summary row to this endpoint's typed VM identity."""
+    from virtualization.models import VirtualMachine  # noqa: PLC0415
+
+    zone = raw.get("zone")
+    vm_type = {"vm_qemu": "qemu", "vm_lxc": "lxc"}.get(str(zone))
+    vmid = raw.get("vmid")
+    if vm_type is None or vmid is None:
+        return None
+    return VirtualMachine.objects.filter(
+        proxbox_sync_state__endpoint=endpoint,
+        proxbox_sync_state__proxmox_vm_id=vmid,
+        proxbox_sync_state__proxmox_vm_type=vm_type,
+    ).first()
+
+
+def _sync_summary_resources(
+    endpoint: ProxmoxEndpoint,
+    summary_entry: dict[str, object],
+    synced: dict[str, set[int]],
+    result: FirewallSyncResult,
+) -> None:
+    """Consume every firewall resource family in the backend summary schema."""
+    for raw_sg in summary_entry.get("security_groups") or []:
+        sg_obj = _upsert_security_group(endpoint, raw_sg, synced["sg"], result)
+        if sg_obj is not None:
+            for raw_rule in raw_sg.get("rules") or []:
+                _upsert_rule(
+                    endpoint,
+                    raw_rule,
+                    synced["rule"],
+                    result,
+                    zone_override=FirewallZoneChoices.SECURITY_GROUP,
+                    sg_obj=sg_obj,
+                )
+    for raw_rule in summary_entry.get("datacenter_rules") or []:
+        _upsert_rule(
+            endpoint,
+            raw_rule,
+            synced["rule"],
+            result,
+            zone_override=FirewallZoneChoices.DATACENTER,
+        )
+    for raw_ipset in summary_entry.get("datacenter_ipsets") or []:
+        _upsert_ipset(endpoint, raw_ipset, synced["ipset"], synced["entry"], result)
+    for raw_alias in summary_entry.get("datacenter_aliases") or []:
+        _upsert_alias(endpoint, raw_alias, synced["alias"], result)
+    _upsert_options(
+        endpoint, summary_entry.get("datacenter_options"), synced["options"], result
+    )
+    _sync_node_summary_resources(endpoint, summary_entry, synced, result)
+    _sync_vm_summary_resources(endpoint, summary_entry, synced, result)
+
+
+def _sync_node_summary_resources(
+    endpoint: ProxmoxEndpoint,
+    summary_entry: dict[str, object],
+    synced: dict[str, set[int]],
+    result: FirewallSyncResult,
+) -> None:
+    """Consume node resource families when the backend includes them."""
+    for raw_rule in summary_entry.get("node_rules") or []:
+        node = _summary_node(endpoint, raw_rule)
+        if node is not None:
+            _upsert_rule(
+                endpoint,
+                raw_rule,
+                synced["rule"],
+                result,
+                zone_override=FirewallZoneChoices.NODE,
+                proxmox_node=node,
+            )
+    for raw_options in summary_entry.get("node_options") or []:
+        node = _summary_node(endpoint, raw_options)
+        if node is not None:
+            _upsert_options(
+                endpoint,
+                raw_options,
+                synced["options"],
+                result,
+                zone=FirewallZoneChoices.NODE,
+                proxmox_node=node,
+            )
+
+
+def _sync_vm_summary_resources(
+    endpoint: ProxmoxEndpoint,
+    summary_entry: dict[str, object],
+    synced: dict[str, set[int]],
+    result: FirewallSyncResult,
+) -> None:
+    """Consume guest resource families when the backend includes them."""
+    for key, callback in (
+        ("vm_rules", _sync_vm_summary_rule),
+        ("vm_ipsets", _sync_vm_summary_ipset),
+        ("vm_aliases", _sync_vm_summary_alias),
+        ("vm_options", _sync_vm_summary_options),
+    ):
+        for raw in summary_entry.get(key) or []:
+            vm = _summary_vm(endpoint, raw)
+            if vm is not None:
+                callback(endpoint, raw, vm, synced, result)
+
+
+def _sync_vm_summary_rule(
+    endpoint: ProxmoxEndpoint,
+    raw: dict[str, object],
+    vm: object,
+    synced: dict[str, set[int]],
+    result: FirewallSyncResult,
+) -> None:
+    _upsert_rule(
+        endpoint,
+        raw,
+        synced["rule"],
+        result,
+        zone_override=str(raw["zone"]),
+        virtual_machine=vm,
+    )
+
+
+def _sync_vm_summary_ipset(
+    endpoint: ProxmoxEndpoint,
+    raw: dict[str, object],
+    vm: object,
+    synced: dict[str, set[int]],
+    result: FirewallSyncResult,
+) -> None:
+    _upsert_ipset(
+        endpoint,
+        raw,
+        synced["ipset"],
+        synced["entry"],
+        result,
+        scope=str(raw["zone"]),
+        virtual_machine=vm,
+    )
+
+
+def _sync_vm_summary_alias(
+    endpoint: ProxmoxEndpoint,
+    raw: dict[str, object],
+    vm: object,
+    synced: dict[str, set[int]],
+    result: FirewallSyncResult,
+) -> None:
+    _upsert_alias(
+        endpoint,
+        raw,
+        synced["alias"],
+        result,
+        scope=str(raw["zone"]),
+        virtual_machine=vm,
+    )
+
+
+def _sync_vm_summary_options(
+    endpoint: ProxmoxEndpoint,
+    raw: dict[str, object],
+    vm: object,
+    synced: dict[str, set[int]],
+    result: FirewallSyncResult,
+) -> None:
+    _upsert_options(
+        endpoint,
+        raw,
+        synced["options"],
+        result,
+        zone=str(raw["zone"]),
+        virtual_machine=vm,
+    )
+
+
 def _sync_one_endpoint(
     endpoint: ProxmoxEndpoint,
     summary_entry: dict[str, object],
     result: FirewallSyncResult,
 ) -> None:
-    """Upsert all datacenter-level firewall objects for one endpoint."""
-    synced_sg_ids: set[int] = set()
-    synced_rule_ids: set[int] = set()
-    synced_ipset_ids: set[int] = set()
-    synced_entry_ids: set[int] = set()
-    synced_alias_ids: set[int] = set()
-    synced_opts_ids: set[int] = set()
+    """Upsert all representable summary firewall objects for one endpoint."""
+    synced = {
+        "sg": set(),
+        "rule": set(),
+        "ipset": set(),
+        "entry": set(),
+        "alias": set(),
+        "options": set(),
+    }
 
     with transaction.atomic():
-        # -- Security groups and their embedded rules ----------------------
-        for raw_sg in summary_entry.get("security_groups") or []:
-            sg_obj = _upsert_security_group(endpoint, raw_sg, synced_sg_ids, result)
-            if sg_obj is None:
-                continue
-            for raw_rule in raw_sg.get("rules") or []:
-                _upsert_rule(
-                    endpoint,
-                    raw_rule,
-                    synced_rule_ids,
-                    result,
-                    zone_override=FirewallZoneChoices.SECURITY_GROUP,
-                    sg_obj=sg_obj,
-                )
-
-        # -- Datacenter-level rules ----------------------------------------
-        for raw_rule in summary_entry.get("rules") or []:
-            _upsert_rule(
-                endpoint,
-                raw_rule,
-                synced_rule_ids,
-                result,
-                zone_override=FirewallZoneChoices.DATACENTER,
-            )
-
-        # -- IP sets (with embedded entries) ------------------------------
-        for raw_ipset in summary_entry.get("ip_sets") or []:
-            _upsert_ipset(
-                endpoint, raw_ipset, synced_ipset_ids, synced_entry_ids, result
-            )
-
-        # -- Aliases -------------------------------------------------------
-        for raw_alias in summary_entry.get("aliases") or []:
-            _upsert_alias(endpoint, raw_alias, synced_alias_ids, result)
-
-        # -- Options -------------------------------------------------------
-        _upsert_options(
-            endpoint,
-            summary_entry.get("options"),
-            synced_opts_ids,
-            result,
-        )
+        _sync_summary_resources(endpoint, summary_entry, synced, result)
 
         # -- Stale detection: mark objects no longer in Proxmox -----------
         stale_sgs = (
             ProxmoxFirewallSecurityGroup.objects.filter(endpoint=endpoint)
-            .exclude(pk__in=synced_sg_ids)
+            .exclude(pk__in=synced["sg"])
             .update(status=FirewallSyncStatusChoices.STALE)
         )
         result.security_groups_stale += stale_sgs
 
-        # Only mark datacenter and security_group rules as stale
-        # (node/VM rules were never synced from this call).
+        # Mark only the families the released summary always returns. Node and
+        # VM arrays may be intentionally omitted, so absence is not stale proof.
         stale_rules = (
             ProxmoxFirewallRule.objects.filter(
                 endpoint=endpoint,
@@ -442,7 +593,7 @@ def _sync_one_endpoint(
                 proxmox_node=None,
                 virtual_machine=None,
             )
-            .exclude(pk__in=synced_rule_ids)
+            .exclude(pk__in=synced["rule"])
             .update(status=FirewallSyncStatusChoices.STALE)
         )
         result.rules_stale += stale_rules
@@ -453,17 +604,17 @@ def _sync_one_endpoint(
                 scope=FirewallScopeChoices.DATACENTER,
                 virtual_machine=None,
             )
-            .exclude(pk__in=synced_ipset_ids)
+            .exclude(pk__in=synced["ipset"])
             .update(status=FirewallSyncStatusChoices.STALE)
         )
         result.ipsets_stale += stale_ipsets
 
         # Stale entries: entries whose parent ipset is still active but
         # the cidr is gone from the backend.
-        if synced_ipset_ids:
+        if synced["ipset"]:
             stale_entries = (
-                ProxmoxFirewallIPSetEntry.objects.filter(ipset__in=synced_ipset_ids)
-                .exclude(pk__in=synced_entry_ids)
+                ProxmoxFirewallIPSetEntry.objects.filter(ipset__in=synced["ipset"])
+                .exclude(pk__in=synced["entry"])
                 .delete()
             )
             result.ipset_entries_stale += stale_entries[0]
@@ -474,7 +625,7 @@ def _sync_one_endpoint(
                 scope=FirewallScopeChoices.DATACENTER,
                 virtual_machine=None,
             )
-            .exclude(pk__in=synced_alias_ids)
+            .exclude(pk__in=synced["alias"])
             .update(status=FirewallSyncStatusChoices.STALE)
         )
         result.aliases_stale += stale_aliases
@@ -486,7 +637,7 @@ def _sync_one_endpoint(
                 proxmox_node=None,
                 virtual_machine=None,
             )
-            .exclude(pk__in=synced_opts_ids)
+            .exclude(pk__in=synced["options"])
             .update(status=FirewallSyncStatusChoices.STALE)
         )
         result.options_stale += stale_opts
@@ -560,7 +711,7 @@ def sync_firewall(
     endpoint_ids: list[int] | None = None,
     deadline: float | None = None,
 ) -> FirewallSyncResult:
-    """Sync datacenter-level firewall objects for the Proxmox endpoints in scope.
+    """Sync summary firewall objects for the Proxmox endpoints in scope.
 
     Calls ``GET /proxmox/firewall/summary`` which returns one entry per
     configured Proxmox endpoint.  Each entry is matched to a
@@ -749,7 +900,7 @@ def sync_firewall(
 
 
 # ---------------------------------------------------------------------------
-# Node-level and VM-level firewall helpers (PVE 9.2+)
+# Node-level firewall helper (PVE 9.2+)
 # ---------------------------------------------------------------------------
 
 
@@ -889,137 +1040,4 @@ def sync_node_firewall(
 
     logger.debug(
         "Node %r firewall sync: %d rules upserted", node_name, len(synced_rule_ids)
-    )
-
-
-def sync_vm_firewall(
-    endpoint: ProxmoxEndpoint,
-    vmid: int,
-    vm_type: str,
-    fastapi_url: str,
-    auth_headers: dict[str, str],
-    verify_ssl: bool = True,
-    backend_endpoint_id: int | None = None,
-) -> None:
-    """Sync firewall rules for a single Proxmox VM or container.
-
-    Calls GET /proxmox/firewall/vms/{vmid}/rules (with vm_type query param),
-    then upserts ProxmoxFirewallRule rows with zone='vm_qemu' or 'vm_lxc' and
-    the matching VirtualMachine FK set.
-
-    vm_type should be 'qemu' or 'lxc'.
-    """
-    if not bool(getattr(endpoint, "enabled", True)):
-        logger.info("Skipping VM firewall sync for disabled endpoint %s", endpoint.pk)
-        return
-
-    if vm_type not in ("qemu", "lxc"):
-        logger.warning(
-            "sync_vm_firewall called with unknown vm_type=%r for vmid=%d — skipping",
-            vm_type,
-            vmid,
-        )
-        return
-
-    from virtualization.models import VirtualMachine  # noqa: PLC0415
-
-    # Scoped to the endpoint whose firewall data was just fetched. A Proxmox
-    # VMID is unique per endpoint, not across the estate, so matching on the id
-    # alone can resolve another endpoint's virtual machine and write these rules
-    # against it -- and mark that machine's real rules stale in the same pass.
-    # The sidecar carries the owning endpoint, which the custom field this
-    # replaced never did, so the ambiguity is now fixable rather than inherent.
-    vm_obj = VirtualMachine.objects.filter(
-        proxbox_sync_state__proxmox_vm_id=vmid,
-        proxbox_sync_state__endpoint=endpoint,
-    ).first()
-    if vm_obj is None:
-        logger.debug(
-            "VM with Proxbox sync-state VM ID %d on endpoint %s not found in DB "
-            "— skipping VM firewall sync",
-            vmid,
-            getattr(endpoint, "pk", None),
-        )
-        return
-
-    zone = (
-        FirewallZoneChoices.VM_QEMU if vm_type == "qemu" else FirewallZoneChoices.VM_LXC
-    )
-
-    try:
-        resp = requests.get(
-            f"{fastapi_url}/proxmox/firewall/vms/{safe_vmid(vmid)}/rules",
-            headers=auth_headers,
-            verify=verify_ssl,
-            timeout=SYNC_TIMEOUT,
-            params={
-                "vm_type": vm_type,
-                **(
-                    {
-                        "source": "database",
-                        "proxmox_endpoint_ids": str(backend_endpoint_id),
-                    }
-                    if backend_endpoint_id is not None
-                    else {}
-                ),
-            },
-            allow_redirects=False,
-        )
-        resp.raise_for_status()
-        data = resp.json()
-        rules = data if isinstance(data, list) else []
-    except requests.RequestException as exc:
-        logger.warning("Failed to fetch VM %d firewall rules: %s", vmid, exc)
-        return
-
-    synced_rule_ids: set[int] = set()
-
-    with transaction.atomic():
-        for raw in rules:
-            pos_raw = raw.get("pos")
-            if pos_raw is None:
-                continue
-            pos = int(pos_raw)
-            enable_raw = raw.get("enable", 1)
-            enable = bool(int(enable_raw)) if enable_raw is not None else True
-            defaults = {
-                "rule_type": raw.get("type") or "",
-                "action": raw.get("action") or "",
-                "enable": enable,
-                "macro": raw.get("macro") or "",
-                "iface": raw.get("iface") or "",
-                "source": raw.get("source") or "",
-                "dest": raw.get("dest") or "",
-                "proto": raw.get("proto") or "",
-                "dport": raw.get("dport") or "",
-                "sport": raw.get("sport") or "",
-                "log": raw.get("log") or "",
-                "icmp_type": raw.get("icmp_type") or "",
-                "comment": raw.get("comment") or None,
-                "digest": raw.get("digest") or "",
-                "status": FirewallSyncStatusChoices.ACTIVE,
-                "raw_config": raw,
-            }
-            rule, _ = ProxmoxFirewallRule.objects.update_or_create(
-                endpoint=endpoint,
-                zone=zone,
-                pos=pos,
-                proxmox_node=None,
-                virtual_machine=vm_obj,
-                security_group=None,
-                defaults=defaults,
-            )
-            synced_rule_ids.add(rule.pk)
-
-        ProxmoxFirewallRule.objects.filter(
-            endpoint=endpoint,
-            zone=zone,
-            virtual_machine=vm_obj,
-        ).exclude(pk__in=synced_rule_ids).update(status=FirewallSyncStatusChoices.STALE)
-
-    logger.debug(
-        "VM %d (%s) firewall sync: %d rules upserted",
-        vmid,
-        vm_type,
-        len(synced_rule_ids),
     )

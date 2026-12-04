@@ -5,11 +5,11 @@
   <table class="table table-hover attr-table mb-0">
     <thead><tr><th>{% trans "Service" %}</th><th>{% trans "Endpoint" %}</th><th>{% trans "Ports" %}</th></tr></thead>
     <tbody>
-      {% for service in proxbox_application_services %}
+      {% for row in service_rows %}
         <tr>
-          <td>{{ service|linkify }}</td>
-          <td>{{ service.endpoint|linkify }}</td>
-          <td>{{ service.get_protocol_display }}/{{ service.ports|join:", " }}</td>
+          <td>{{ row.service|linkify }}</td>
+          <td>{{ row.endpoint|linkify }}</td>
+          <td>{{ row.ports|default:"" }}</td>
         </tr>
       {% endfor %}
     </tbody>

@@ -122,6 +122,7 @@ def test_branch_template_extension_registration_is_availability_gated() -> None:
     source = EXTENSION.read_text(encoding="utf-8")
     assert 'models = ("netbox_branching.branch",)' in source
     assert "is_branching_available()" in source
+    assert "not is_proxbox_branch(branch)" in source
     assert "resolve_branch_intent_flags(branch)" in source
     assert "return []" in source
     template_content = (ROOT / "netbox_proxbox" / "template_content.py").read_text(
@@ -186,6 +187,9 @@ def test_branch_template_extension_registration_follows_runtime_availability(
         "netbox_proxbox.services.branch_lifecycle",
         lifecycle,
     )
+    object_scope = types.ModuleType("netbox_proxbox.object_scope")
+    object_scope.is_proxbox_branch = lambda _branch: True
+    monkeypatch.setitem(sys.modules, "netbox_proxbox.object_scope", object_scope)
 
     name = f"branch_intent_template_test_{available}"
     spec = importlib.util.spec_from_file_location(name, EXTENSION)

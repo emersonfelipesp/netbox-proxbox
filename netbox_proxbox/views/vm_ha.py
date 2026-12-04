@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 
 import requests
 from django.http import HttpRequest
+from django.utils.translation import gettext_lazy as _
 from netbox.views import generic
 from utilities.views import ViewTab, register_model_view
 from virtualization.models import VirtualMachine
@@ -21,6 +22,7 @@ from netbox_proxbox.services.endpoint_scope import (
     enabled_backend_endpoint_scope,
     viewable_enabled_endpoint_ids,
 )
+from netbox_proxbox.ui_rows import populated_rows
 from netbox_proxbox.vm_identity import resolve_vm_endpoint_context, resolve_vm_vmid
 
 if TYPE_CHECKING:
@@ -119,6 +121,33 @@ def _request_vm_ha(
         return None, f"Invalid HA payload from backend: {exc}"
 
 
+def _ha_rows(ha: dict[str, object]) -> list[dict[str, object]]:
+    """Return populated HA identity and state rows."""
+    rows = [
+        {"label": _("SID"), "value": ha.get("sid"), "kind": "code"},
+        {"label": _("Type"), "value": ha.get("type"), "kind": "upper"},
+        {"label": _("Group"), "value": ha.get("group"), "kind": "text"},
+        {"label": _("Node"), "value": ha.get("node"), "kind": "text"},
+        {"label": _("Configured State"), "value": ha.get("state"), "kind": "status"},
+        {"label": _("CRM State"), "value": ha.get("crm_state"), "kind": "status"},
+        {"label": _("Request State"), "value": ha.get("request_state"), "kind": "text"},
+        {"label": _("Status"), "value": ha.get("status"), "kind": "text"},
+        {"label": _("Cluster"), "value": ha.get("cluster_name"), "kind": "text"},
+    ]
+    return populated_rows(rows)
+
+
+def _ha_counter_rows(ha: dict[str, object]) -> list[dict[str, object]]:
+    """Return populated HA counter and policy rows."""
+    rows = [
+        {"label": _("Max Restart"), "value": ha.get("max_restart"), "kind": "text"},
+        {"label": _("Max Relocate"), "value": ha.get("max_relocate"), "kind": "text"},
+        {"label": _("Failback"), "value": ha.get("failback"), "kind": "boolean"},
+        {"label": _("Comment"), "value": ha.get("comment"), "kind": "text"},
+    ]
+    return populated_rows(rows)
+
+
 @register_model_view(VirtualMachine, "proxmox_ha", path="proxmox-ha")
 class ProxmoxVMHATabView(generic.ObjectView):
     """Live Proxmox High-Availability tab for VM details."""
@@ -142,6 +171,8 @@ class ProxmoxVMHATabView(generic.ObjectView):
         context: dict[str, object] = {
             "vmid": vmid,
             "ha": None,
+            "ha_rows": [],
+            "ha_counter_rows": [],
             "detail": detail,
         }
         if detail is not None or endpoint_id is None or vmid is None:
@@ -156,4 +187,7 @@ class ProxmoxVMHATabView(generic.ObjectView):
             endpoint_id=endpoint_id,
             vmid=vmid,
         )
+        if isinstance(context["ha"], dict):
+            context["ha_rows"] = _ha_rows(context["ha"])
+            context["ha_counter_rows"] = _ha_counter_rows(context["ha"])
         return context

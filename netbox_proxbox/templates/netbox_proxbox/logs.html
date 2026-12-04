@@ -9,7 +9,6 @@
         window.proxboxLogsConfig = {
             logsApiUrl: "{{ logs_api_url|default:''|escapejs }}",
             sseStreamUrl: "{{ sse_stream_url|default:''|escapejs }}",
-            fastapiUrl: "{{ fastapi_url|default:''|escapejs }}",
             saveLogPathUrl: "{{ save_log_path_api_url|default:''|escapejs }}",
             backendLogFilePath: "{{ backend_log_file_path|default:'/var/log/proxbox.log'|escapejs }}"
         };

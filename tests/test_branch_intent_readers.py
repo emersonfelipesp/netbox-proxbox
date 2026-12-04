@@ -140,6 +140,7 @@ def _install_reader_stubs(monkeypatch, calls):
                 build_lxc_payload=lambda *_args: {},
                 build_update_delta=lambda *_args: {},
                 build_vm_payload=lambda *_args: {},
+                validate_apply_identity=lambda *_args: None,
             ),
             "netbox_proxbox.intent.plan_client": _module(
                 "netbox_proxbox.intent.plan_client",

@@ -1,7 +1,7 @@
 """Individual sync for VirtualMachine using proxbox-api individual sync endpoint."""
 
 from django.contrib import messages
-from django.http import HttpRequest
+from django.http import Http404, HttpRequest
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext_lazy as _
@@ -9,11 +9,11 @@ from django.views import View
 from utilities.views import (
     ContentTypePermissionRequiredMixin,
     TokenConditionalLoginRequiredMixin,
-    register_model_view,
 )
 from virtualization.models import VirtualMachine
 
 from netbox_proxbox.models import ProxmoxCluster
+from netbox_proxbox.object_scope import is_proxbox_virtual_machine
 from netbox_proxbox.vm_identity import (
     resolve_vm_cluster_name,
     resolve_vm_node,
@@ -33,13 +33,12 @@ from netbox_proxbox.views.sync_now import (
 )
 
 
-@register_model_view(VirtualMachine, "proxbox_sync_now", path="proxbox-sync-now")
 class VirtualMachineSyncNowView(
     TokenConditionalLoginRequiredMixin,
     ContentTypePermissionRequiredMixin,
     View,
 ):
-    """POST: sync a single VirtualMachine from proxbox-api using individual sync."""
+    """Legacy direct-sync implementation retained without URL registration."""
 
     http_method_names = ["post"]
 
@@ -52,6 +51,8 @@ class VirtualMachineSyncNowView(
         vm = get_object_or_404(
             VirtualMachine.objects.restrict(request.user, "view"), pk=pk
         )
+        if not is_proxbox_virtual_machine(vm):
+            raise Http404
         vmid = resolve_vm_vmid(vm)
         vm_type = resolve_vm_type(vm)
         proxmox_cluster = ProxmoxCluster.objects.filter(

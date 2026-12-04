@@ -206,10 +206,10 @@ topology.
 
 ### Version
 
-- Plugin version: `0.0.33.post5`
+- Plugin version: `0.0.33.post6`
 - NetBox compatibility: `4.5.8` through `4.7.99`
-- Current source compatibility: `netbox-proxbox 0.0.33.post5` requires proxbox-api 0.0.33.post3 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with `proxmox-sdk 0.0.16.post1` and `netbox-sdk 0.0.13`.
-- Documented released runtime pairing: `netbox-proxbox 0.0.33.post5`,
+- Current source compatibility: `netbox-proxbox 0.0.33.post6` requires proxbox-api 0.0.33.post3 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with `proxmox-sdk 0.0.16.post1` and `netbox-sdk 0.0.13`.
+- Documented released runtime pairing: `netbox-proxbox 0.0.33.post6`,
   `proxbox-api 0.0.33.post3`, `proxmox-sdk 0.0.16.post1`, and `netbox-sdk 0.0.13`
 
 ---
@@ -1789,7 +1789,7 @@ and use reviewed explicit recovery rather than rewriting applied history.
 
 ## Released backend pairing
 
-The released runtime pairing is netbox-proxbox 0.0.33.post5 with proxbox-api 0.0.33.post3, proxmox-sdk 0.0.16.post1, and netbox-sdk 0.0.13. Deploy and qualify the backend before the plugin.
+The released runtime pairing is netbox-proxbox 0.0.33.post6 with proxbox-api 0.0.33.post3, proxmox-sdk 0.0.16.post1, and netbox-sdk 0.0.13. Deploy and qualify the backend before the plugin.
 
 ## Version 0.0.33 stable Proxmox VE 9.3 guest UID identity
 
@@ -1804,6 +1804,26 @@ name-collision and duplicate_name_resolved behavior remains unchanged.
 
 The candidate pairs with proxbox-api 0.0.33 and proxmox-sdk 0.0.16.post1.
 Deploy proxbox-api 0.0.33 first. Exactly one migration, 0109, is new.
+
+## Version 0.0.33.post6 scope and contract review
+
+Version 0.0.33.post6 pairs with proxbox-api 0.0.33.post3. Every Proxbox
+surface on a core NetBox object is gated by `netbox_proxbox/object_scope.py`:
+the Set Proxmox intent button requires `is_proxbox_virtual_machine`, the
+branch intent card requires `is_proxbox_branch`, and the Delete Selected
+action on the cluster virtual machines tab is `ProxboxClusterBulkDelete`,
+which renders only when `is_proxbox_cluster_id` is true. The Sync Now POST
+handler returns HTTP 404 for an unrelated virtual machine. Cards and tabs
+build their rows in Python (`netbox_proxbox/ui_rows.py`) and omit rows without
+a value. `netbox_proxbox/services/sync_firewall.py` reads the backend summary
+keys (`datacenter_rules`, `security_groups`, `datacenter_ipsets`,
+`datacenter_aliases`, `datacenter_options`, and the node and guest families).
+The guest IP set entry update places the encoded CIDR in the path before the
+query. The backend logs page calls the plugin relay views `backend_logs_data`
+and `backend_logs_stream`, which require the plugin settings change
+permission and add the backend key on the server. `VMBackupSerializer`
+normalizes `subtype` with `netbox_proxbox/backup_subtype.py`. There is no new
+migration and no backend change.
 
 ## Version 0.0.33.post5 model and migration parity
 

@@ -26,6 +26,7 @@ from collections.abc import Callable, Iterable
 
 __all__ = (
     "cluster_tab_visible",
+    "is_proxbox_branch",
     "is_proxbox_cluster",
     "is_proxbox_cluster_id",
     "is_proxbox_virtual_machine",
@@ -33,6 +34,7 @@ __all__ = (
 )
 
 _CLUSTER_CACHE_ATTR = "_proxbox_scope_is_cluster"
+_BRANCH_CACHE_ATTR = "_proxbox_scope_is_branch"
 _VM_CACHE_ATTR = "_proxbox_scope_is_virtual_machine"
 
 EvidenceCheck = Callable[[], bool]
@@ -111,6 +113,21 @@ def _virtual_machine_evidence(vm_id: int) -> tuple[EvidenceCheck, ...]:
     )
 
 
+def _branch_evidence(
+    branch_id: int, branch_schema_id: str
+) -> tuple[EvidenceCheck, ...]:
+    """Return the lookups that prove a branch is related to Proxbox."""
+    from netbox_proxbox.models import ProxboxBranchIntent, ProxmoxEndpoint
+
+    return (
+        lambda: ProxboxBranchIntent.objects.filter(
+            branch_id=branch_id,
+            branch_schema_id=branch_schema_id,
+        ).exists(),
+        lambda: ProxmoxEndpoint.objects.exists(),
+    )
+
+
 def is_proxbox_cluster_id(cluster_id: object) -> bool:
     """Return whether the native cluster with this primary key is a Proxbox cluster."""
     parsed = _positive_pk(cluster_id)
@@ -137,6 +154,29 @@ def is_proxbox_cluster(cluster: object) -> bool:
         _CLUSTER_CACHE_ATTR,
         lambda: is_proxbox_cluster_id(getattr(cluster, "pk", None)),
     )
+
+
+def _compute_branch(branch: object) -> bool:
+    branch_id = _positive_pk(getattr(branch, "pk", None))
+    branch_schema_id = str(getattr(branch, "schema_id", "") or "").strip()
+    if branch_id is None or not branch_schema_id:
+        return False
+    try:
+        checks = _branch_evidence(branch_id, branch_schema_id)
+    except Exception:  # noqa: BLE001 - an unreadable state must fail closed
+        return False
+    return _any_evidence(checks)
+
+
+def is_proxbox_branch(branch: object) -> bool:
+    """Return whether a branching-plugin branch has recorded Proxbox evidence.
+
+    Evidence is an exact branch-intent reference or the presence of at least
+    one configured Proxmox endpoint. A lookup failure hides the surface.
+    """
+    if branch is None:
+        return False
+    return _cached(branch, _BRANCH_CACHE_ATTR, lambda: _compute_branch(branch))
 
 
 def _compute_virtual_machine(vm: object) -> bool:

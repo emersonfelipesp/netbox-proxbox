@@ -266,11 +266,11 @@ def test_job_runtime_panel_renders_endpoint_runtime_cards():
     )
 
     assert "Proxbox sync summary" in contents
-    assert "block.response.runtime_summary" in contents
-    assert "block.response.endpoint_runtimes" in contents
+    assert "summary_rows" in contents
+    assert "endpoint_runtimes" in contents
     assert "endpoint_runtime.phases" in contents
     assert "phase.runtime_seconds" in contents
-    assert "block.response.stages" in contents
+    assert "stages" in contents
     assert "Proxbox sync stages" in contents
 
 

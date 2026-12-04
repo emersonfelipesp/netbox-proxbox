@@ -6,6 +6,7 @@ disables every editable field. Edits flow in only via the plugin DRF endpoint
 """
 
 from django.http import HttpRequest
+from django.utils.translation import gettext_lazy as _
 from django.views.decorators.debug import sensitive_variables
 from netbox.object_actions import BulkExport, BulkDelete
 from netbox.views import generic
@@ -20,6 +21,7 @@ from netbox_proxbox.forms import (
 )
 from netbox_proxbox.models import ProxmoxVMCloudInit
 from netbox_proxbox.tables import ProxmoxVMCloudInitTable
+from netbox_proxbox.ui_rows import populated_rows
 
 
 __all__ = (
@@ -30,6 +32,26 @@ __all__ = (
     "ProxmoxVMCloudInitBulkDeleteView",
     "ProxmoxVMCloudInitTabView",
 )
+
+
+def _cloudinit_rows(cloudinit: ProxmoxVMCloudInit) -> list[dict[str, object]]:
+    """Return populated cloud-init summary rows."""
+    rows = [
+        {"label": _("Cloud-init User"), "value": cloudinit.ciuser, "kind": "text"},
+        {"label": _("ipconfig0"), "value": cloudinit.ipconfig0, "kind": "code"},
+        {
+            "label": _("SSH Keys Truncated"),
+            "value": cloudinit.sshkeys_truncated,
+            "kind": "boolean",
+        },
+        {
+            "label": _("Last Synced"),
+            "value": cloudinit.last_synced,
+            "kind": "date",
+        },
+        {"label": _("Detail Record"), "value": cloudinit, "kind": "link"},
+    ]
+    return populated_rows(rows)
 
 
 @register_model_view(ProxmoxVMCloudInit, "list", path="", detail=False)
@@ -134,11 +156,16 @@ class ProxmoxVMCloudInitTabView(generic.ObjectView):
         hide_if_empty=True,
     )
 
-    def get_queryset(self, request: HttpRequest):
+    def get_queryset(self, request: HttpRequest) -> object:
         """Restrict parent VMs to those the user may view."""
         return VirtualMachine.objects.restrict(request.user, "view")
 
-    def get_extra_context(self, request: HttpRequest, instance: VirtualMachine):
+    def get_extra_context(
+        self, request: HttpRequest, instance: VirtualMachine
+    ) -> dict[str, object]:
         """Surface the cloud-init row (if any) for the tab template."""
         cloudinit = ProxmoxVMCloudInit.objects.filter(virtual_machine=instance).first()
-        return {"cloudinit": cloudinit}
+        return {
+            "cloudinit": cloudinit,
+            "cloudinit_rows": _cloudinit_rows(cloudinit) if cloudinit else [],
+        }

@@ -2970,6 +2970,8 @@ def is_proxbox_sync_job(job: Job) -> bool:
     data = getattr(job, "data", None)
     if isinstance(data, dict) and "proxbox_sync" in data:
         return True
+    # The name and queue are the plugin-owned identity for legacy Proxbox jobs
+    # that predate persisted ``proxbox_sync`` metadata.
     qn = getattr(job, "queue_name", None) or ""
     if qn == LEGACY_PROXBOX_RQ_QUEUE:
         return True

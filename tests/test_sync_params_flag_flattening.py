@@ -214,6 +214,17 @@ def test_build_base_query_params_includes_other_runtime_settings(sync_stages_mod
     assert base_query["sync_node_interfaces"] == "false"
 
 
+def test_build_base_query_params_does_not_wire_legacy_netbox_scope(
+    sync_stages_module,
+):
+    base_query = sync_stages_module._build_base_query_params(
+        proxmox_endpoint_ids=["1"],
+        netbox_endpoint_ids=["41", "42"],
+    )
+
+    assert "netbox_endpoint_ids" not in base_query
+
+
 @pytest.mark.parametrize(
     ("configured", "expected"),
     [

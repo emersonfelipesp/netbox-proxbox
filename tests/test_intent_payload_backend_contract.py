@@ -17,6 +17,7 @@ from __future__ import annotations
 import ast
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -144,3 +145,34 @@ def test_apply_job_passes_the_classified_kind_to_build_update_delta():
     assert len(arguments) == 3, "build_update_delta(vm, prev_state, kind) expected"
     assert isinstance(arguments[2], ast.Name)
     assert arguments[2].id == "kind"
+
+
+@pytest.mark.parametrize(
+    ("invalid_payload", "message"),
+    [
+        ({"vmid": None, "node": "pve-a"}, "no valid Proxmox VMID"),
+        ({"vmid": 101, "node": None}, "no target Proxmox node"),
+    ],
+)
+def test_apply_identity_refuses_missing_vmid_or_node(payload, invalid_payload, message):
+    with pytest.raises(ValueError, match=message):
+        payload.validate_apply_identity(
+            invalid_payload, SimpleNamespace(name="guest-a", pk=1)
+        )
+
+
+def test_apply_job_validates_identity_immediately_before_both_vm_calls():
+    tree = ast.parse(APPLY_JOB_PATH.read_text(encoding="utf-8"))
+    run = next(
+        node
+        for node in ast.walk(tree)
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+        and node.name == "run"
+    )
+    names = [
+        node.func.id
+        for node in ast.walk(run)
+        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+    ]
+
+    assert names.count("validate_apply_identity") == 2

@@ -12,10 +12,12 @@ field is available.
 
 ## Deleting several VMs from a cluster
 
-On a NetBox cluster's **Virtual Machines** tab, select the VM rows and use
-**Delete Selected** in the selected-row toolbar. Proxbox repairs the NetBox
-4.5–4.7 child-view action declaration so this button targets NetBox's core
-`VirtualMachine` bulk-delete endpoint. The normal delete permission,
+On the **Virtual Machines** tab of a cluster that is related to Proxbox, select
+the VM rows and use **Delete Selected** in the selected-row toolbar. NetBox
+4.5–4.7 declare no multi-object delete on that tab, so Proxbox adds one that
+targets NetBox's core `VirtualMachine` bulk-delete endpoint. A cluster that is
+not related to Proxbox keeps the stock NetBox toolbar; see
+[Proxbox scope](proxbox-scope.md). The normal delete permission,
 confirmation page, changelog snapshots, transaction, and protected-object
 checks still apply.
 

@@ -49,6 +49,7 @@ except Exception as exc:  # pragma: no cover - external test harness availabilit
     )
 
 from django.test import Client, TestCase  # noqa: E402
+from core.models import Job  # noqa: E402
 from virtualization.models import Cluster, ClusterType, VirtualMachine  # noqa: E402
 
 from netbox_proxbox.models import (  # noqa: E402
@@ -119,6 +120,7 @@ class ProxboxSurfaceScopeTest(TestCase):
         ProxboxVirtualMachineSyncState.objects.create(
             virtual_machine=cls.proxbox_vm, proxmox_vm_id=101
         )
+        cls.clusterless_vm = VirtualMachine.objects.create(name="scope-clusterless")
 
     def setUp(self) -> None:
         self.user = make_user(
@@ -161,6 +163,20 @@ class ProxboxSurfaceScopeTest(TestCase):
         self.assertNotIn("Set Proxmox intent", page)
         self.assertNotIn("Proxmox Config", page)
 
+    def test_clusterless_virtual_machine_has_no_button_and_post_is_refused(
+        self,
+    ) -> None:
+        page = self._page(self.clusterless_vm)
+        base = self.clusterless_vm.get_absolute_url()
+        jobs_before = Job.objects.count()
+
+        self.assertNotIn("Set Proxmox intent", page)
+        self.assertNotIn(f"{base}{VM_SYNC_NOW_PATH}", page)
+        response = self.client.post(f"{base}{VM_SYNC_NOW_PATH}")
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(Job.objects.count(), jobs_before)
+
     def test_proxbox_virtual_machine_page_shows_every_proxbox_tab(self) -> None:
         page = self._page(self.proxbox_vm)
         base = self.proxbox_vm.get_absolute_url()
@@ -201,6 +217,24 @@ class ProxboxSurfaceScopeTest(TestCase):
         # Nothing recorded these, so their rows are not rendered at all.
         for label in ("Search domain", "TCP states", "Storage IDs", "CPU type"):
             self.assertNotIn(label, page, label)
+
+    def test_cluster_summary_uses_only_the_recorded_endpoint_relation(self) -> None:
+        matching_name = ProxmoxEndpoint.objects.create(
+            name=self.proxbox_cluster.name,
+            domain="wrong.example.test",
+            enabled=True,
+        )
+        ProxmoxEndpoint.objects.filter(pk=self.endpoint.pk).update(
+            netbox_cluster=self.proxbox_cluster
+        )
+
+        response = self.client.get(f"{self.proxbox_cluster.get_absolute_url()}summary/")
+        page = response.content.decode()
+
+        self.assertEqual(response.status_code, 200)
+        self.assertIn(str(self.endpoint), page)
+        self.assertNotIn(str(matching_name), page)
+        self.assertNotIn("Storage Count", page)
 
 
 class ProxboxScopeEvidenceTest(TestCase):

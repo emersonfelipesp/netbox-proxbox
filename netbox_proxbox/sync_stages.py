@@ -752,7 +752,12 @@ def _build_base_query_params(
     proxbox-api ``proxmox_sessions`` dependency filters on; they are what gets
     sent on the wire. When the backend ids are not supplied the plugin pks are
     used as-is (legacy single-id-space callers/tests).
+
+    ``netbox_endpoint_ids`` remains plugin-side job metadata for operator
+    selection and reporting. proxbox-api has no corresponding query parameter,
+    so it must not be represented as backend scope on the wire.
     """
+    del netbox_endpoint_ids
     base_query: dict[str, str] = {}
     base_query["use_guest_agent_interface_name"] = (
         "true" if _use_guest_agent_interface_name_setting() else "false"
@@ -791,8 +796,6 @@ def _build_base_query_params(
     )
     if wire_ids:
         base_query["proxmox_endpoint_ids"] = ",".join(wire_ids)
-    if netbox_endpoint_ids:
-        base_query["netbox_endpoint_ids"] = ",".join(netbox_endpoint_ids)
     return base_query
 
 

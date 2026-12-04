@@ -670,7 +670,11 @@ def push_ipset_entry(
     return _call_firewall_backend(
         entry,
         method=method,
-        path=path if method == "post" else f"{path}/{_ipset_entry_segment(entry.cidr)}",
+        path=(
+            path
+            if method == "post"
+            else _path_add_segments(path, _ipset_entry_segment(entry.cidr))
+        ),
         payload=payload,
         actor=actor,
         target=target,

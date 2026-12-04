@@ -1,4 +1,4 @@
-"""Real-Django regressions for cluster-scoped virtual-machine bulk deletion."""
+"""Real-Django regressions for virtual-machine bulk deletion on Proxbox clusters."""
 
 from __future__ import annotations
 
@@ -45,6 +45,7 @@ from django.test import Client, TestCase  # noqa: E402
 from django.urls import reverse  # noqa: E402
 from virtualization.models import Cluster, ClusterType, VirtualMachine  # noqa: E402
 
+from netbox_proxbox.models import ProxmoxCluster, ProxmoxEndpoint  # noqa: E402
 from tests.django_support import make_user  # noqa: E402
 
 
@@ -61,6 +62,22 @@ class ClusterScopedVirtualMachineBulkDeleteTest(TestCase):
         )
         cls.other_cluster = Cluster.objects.create(
             name="bulk-delete-other-cluster", type=cluster_type
+        )
+        endpoint = ProxmoxEndpoint.objects.create(
+            name="bulk-delete-endpoint",
+            domain="bulk-delete.example.test",
+            enabled=True,
+        )
+        # Only ``cls.cluster`` is related to Proxbox. ``bulk_create`` writes the
+        # tracking link directly, as the protected cluster binding action does.
+        ProxmoxCluster.objects.bulk_create(
+            [
+                ProxmoxCluster(
+                    endpoint=endpoint,
+                    netbox_cluster=cls.cluster,
+                    name="bulk-delete-cluster",
+                )
+            ]
         )
         cls.selected = [
             VirtualMachine.objects.create(
@@ -129,6 +146,17 @@ class ClusterScopedVirtualMachineBulkDeleteTest(TestCase):
             f'formaction="{self.delete_url}?return_url=',
             html=False,
         )
+
+    def test_unrelated_cluster_tab_keeps_the_stock_netbox_actions(self) -> None:
+        response = self.client.get(
+            reverse(
+                "virtualization:cluster_virtualmachines",
+                kwargs={"pk": self.other_cluster.pk},
+            )
+        )
+
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, f'formaction="{self.delete_url}', html=False)
 
     def test_vm_bulk_delete_requires_delete_permission(self) -> None:
         view_only_user = make_user(

@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from types import SimpleNamespace
+
+import pytest
 
 from tests.conftest import load_plugin_module
 
@@ -33,10 +36,12 @@ class _FakeQuerySet:
 
 
 def _load(monkeypatch):
-    return load_plugin_module(
+    module = load_plugin_module(
         "netbox_proxbox.views.vm_sync_now",
         monkeypatch=monkeypatch,
     )
+    monkeypatch.setattr(module, "is_proxbox_virtual_machine", lambda _vm: True)
+    return module
 
 
 def _install_fake_enqueue(monkeypatch, module, captured):
@@ -137,3 +142,35 @@ def test_targeted_sync_falls_back_to_all_endpoints_when_unresolvable(monkeypatch
     vm_sync_now.VirtualMachineSyncNowView().post(request, pk=77)
 
     assert captured["proxmox_endpoint_ids"] == [1, 2]
+
+
+def test_unrelated_vm_is_refused_before_enqueue(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    vm_sync_now = _load(monkeypatch)
+    request = SimpleNamespace(user=SimpleNamespace(username="root"))
+    vm = SimpleNamespace(pk=88, cluster_id=None)
+    calls: list[dict[str, object]] = []
+
+    monkeypatch.setattr(vm_sync_now, "get_object_or_404", lambda *args, **kwargs: vm)
+    monkeypatch.setattr(vm_sync_now, "is_proxbox_virtual_machine", lambda _vm: False)
+    monkeypatch.setattr(
+        vm_sync_now.ProxboxSyncJob,
+        "enqueue",
+        classmethod(lambda cls, **kwargs: calls.append(kwargs)),
+    )
+
+    with pytest.raises(vm_sync_now.Http404):
+        vm_sync_now.VirtualMachineSyncNowView().post(request, pk=88)
+
+    assert calls == []
+
+
+def test_only_active_vm_sync_view_is_registered() -> None:
+    root = Path(__file__).resolve().parents[1]
+    active = (root / "netbox_proxbox/views/vm_sync_now.py").read_text()
+    legacy = (root / "netbox_proxbox/views/sync_now/vm.py").read_text()
+    marker = '@register_model_view(VirtualMachine, "proxbox_sync_now", path="proxbox-sync-now")'
+
+    assert active.count(marker) == 1
+    assert marker not in legacy

@@ -435,7 +435,7 @@ class LogsPage {
         const noLogsMessage = document.getElementById("noLogsMessage");
         if (!tbody) return;
 
-        tbody.innerHTML = "";
+        tbody.replaceChildren();
         if (this.displayedLogs.length === 0) {
             if (noLogsMessage) noLogsMessage.style.display = "block";
             this.updateCopyButtonState();
@@ -473,33 +473,74 @@ class LogsPage {
 
     buildLogRow(log) {
         const row = document.createElement("tr");
-        const levelClass = String(log.level || "info").toLowerCase();
+        const knownLevels = new Set(["debug", "info", "warning", "error", "critical"]);
+        const rawLevelClass = String(log.level || "info").toLowerCase();
+        const levelClass = knownLevels.has(rawLevelClass) ? rawLevelClass : "info";
         row.className = `log-entry log-level-${levelClass}`;
         if (log.expandable) {
             row.classList.add("expandable");
             row.dataset.expanded = "false";
         }
 
-        row.innerHTML = `
-            <td class="log-timestamp">${this.escapeHtml(this.formatTimestamp(log.timestamp))}</td>
-            <td class="log-level">
-                <span class="badge bg-${this.getLevelBadgeColor(log.level)}">${this.escapeHtml(log.level || "-")}</span>
-            </td>
-            <td class="log-module">${this.escapeHtml(log.module)}</td>
-            <td class="log-message">
-                <span class="log-message-text">${this.escapeHtml(log.message)}</span>
-                ${log.expandable ? '<i class="mdi mdi-chevron-down expand-icon"></i>' : ""}
-            </td>
-            <td class="log-operation">
-                ${log.operation_id ? `<code class="operation-id">${this.escapeHtml(log.operation_id.substring(0, 8))}</code>` : "-"}
-            </td>
-        `;
+        this.appendTextCell(row, "log-timestamp", this.formatTimestamp(log.timestamp));
+
+        const levelCell = document.createElement("td");
+        levelCell.className = "log-level";
+        const levelBadge = document.createElement("span");
+        levelBadge.className = `badge bg-${this.getLevelBadgeColor(log.level)}`;
+        levelBadge.textContent = String(log.level || "-");
+        levelCell.appendChild(levelBadge);
+        row.appendChild(levelCell);
+
+        this.appendTextCell(row, "log-module", log.module);
+        const messageCell = document.createElement("td");
+        messageCell.className = "log-message";
+        const messageText = document.createElement("span");
+        messageText.className = "log-message-text";
+        messageText.textContent = String(log.message || "");
+        messageCell.appendChild(messageText);
+        if (log.expandable) {
+            const icon = document.createElement("i");
+            icon.className = "mdi mdi-chevron-down expand-icon";
+            messageCell.appendChild(icon);
+        }
+        row.appendChild(messageCell);
+
+        const operationCell = document.createElement("td");
+        operationCell.className = "log-operation";
+        if (log.operation_id) {
+            const code = document.createElement("code");
+            code.className = "operation-id";
+            code.textContent = String(log.operation_id).substring(0, 8);
+            operationCell.appendChild(code);
+        } else {
+            operationCell.textContent = "-";
+        }
+        row.appendChild(operationCell);
 
         if (log.expandable) {
             row.addEventListener("click", () => this.toggleExpand(row, log));
             row.style.cursor = "pointer";
         }
         return row;
+    }
+
+    appendTextCell(row, className, value) {
+        const cell = document.createElement("td");
+        cell.className = className;
+        cell.textContent = value === null || value === undefined ? "" : String(value);
+        row.appendChild(cell);
+        return cell;
+    }
+
+    appendDetailField(container, label, value) {
+        const field = document.createElement("div");
+        field.className = "mb-2";
+        const heading = document.createElement("strong");
+        heading.textContent = `${label}:`;
+        field.appendChild(heading);
+        field.appendChild(document.createTextNode(` ${String(value)}`));
+        container.appendChild(field);
     }
 
     toggleExpand(row, log) {
@@ -514,21 +555,32 @@ class LogsPage {
 
         const detailRow = document.createElement("tr");
         detailRow.className = "log-detail-row";
-        detailRow.innerHTML = `
-            <td colspan="5" class="p-0">
-                <div class="log-detail-content">
-                    <div class="p-3 bg-light border-top">
-                        ${log.expandable?.traceback ? `
-                            <h6 class="mb-2">Traceback:</h6>
-                            <pre class="mb-0 small"><code>${this.escapeHtml(log.expandable.traceback)}</code></pre>
-                        ` : ""}
-                        ${log.operation ? `<div class="mb-2"><strong>Operation:</strong> ${this.escapeHtml(log.operation)}</div>` : ""}
-                        ${log.phase ? `<div class="mb-2"><strong>Phase:</strong> ${this.escapeHtml(log.phase)}</div>` : ""}
-                        ${log.resource_type && log.resource_id != null ? `<div class="mb-2"><strong>Resource:</strong> ${this.escapeHtml(log.resource_type)}#${this.escapeHtml(String(log.resource_id))}</div>` : ""}
-                    </div>
-                </div>
-            </td>
-        `;
+        const cell = document.createElement("td");
+        cell.colSpan = 5;
+        cell.className = "p-0";
+        const detail = document.createElement("div");
+        detail.className = "log-detail-content";
+        const content = document.createElement("div");
+        content.className = "p-3 bg-light border-top";
+        if (log.expandable?.traceback) {
+            const heading = document.createElement("h6");
+            heading.className = "mb-2";
+            heading.textContent = "Traceback:";
+            const pre = document.createElement("pre");
+            pre.className = "mb-0 small";
+            const code = document.createElement("code");
+            code.textContent = String(log.expandable.traceback);
+            pre.appendChild(code);
+            content.append(heading, pre);
+        }
+        if (log.operation) this.appendDetailField(content, "Operation", log.operation);
+        if (log.phase) this.appendDetailField(content, "Phase", log.phase);
+        if (log.resource_type && log.resource_id != null) {
+            this.appendDetailField(content, "Resource", `${log.resource_type}#${log.resource_id}`);
+        }
+        detail.appendChild(content);
+        cell.appendChild(detail);
+        detailRow.appendChild(cell);
         row.after(detailRow);
         row.dataset.expanded = "true";
         row.classList.add("expanded");
@@ -698,13 +750,6 @@ class LogsPage {
     getLevelBadgeColor(level) {
         const colors = { DEBUG: "secondary", INFO: "primary", WARNING: "warning", ERROR: "danger", CRITICAL: "danger" };
         return colors[level] || "secondary";
-    }
-
-    escapeHtml(text) {
-        if (text === null || text === undefined) return "";
-        const div = document.createElement("div");
-        div.textContent = String(text);
-        return div.innerHTML;
     }
 
     // ── Log path save ────────────────────────────────────────────────────────

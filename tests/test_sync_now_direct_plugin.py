@@ -65,7 +65,7 @@ def _install_action_stubs(
     resolver_name=None,
     resolver_result=None,
     scope_result=None,
-):
+) -> dict[str, object]:
     captured = {}
 
     individual_sync = types.ModuleType("netbox_proxbox.services.individual_sync")
@@ -112,6 +112,10 @@ def _install_action_stubs(
         "netbox_proxbox.services.tenant_assignment",
         tenant_assignment,
     )
+
+    object_scope = types.ModuleType("netbox_proxbox.object_scope")
+    object_scope.is_proxbox_virtual_machine = lambda _obj: True
+    monkeypatch.setitem(sys.modules, "netbox_proxbox.object_scope", object_scope)
 
     endpoint_scope = types.ModuleType("netbox_proxbox.views.sync_now.endpoint_scope")
     resolved_scope = scope_result or (

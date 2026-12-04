@@ -71,6 +71,23 @@ class _RestrictableObjectQuery(_ObjectQuery):
         return _ObjectQuery()
 
 
+class _PluginTemplateExtension:
+    def __init__(self, context: dict[str, object]) -> None:
+        self.context = context
+        self.render_calls = []
+
+    def render(
+        self, template_name: str, context: dict[str, object] | None = None
+    ) -> str:
+        context = context or {}
+        self.render_calls.append((template_name, context))
+        if template_name == "netbox_proxbox/inc/vm_proxmox_card.html":
+            return "rendered-proxmox-card"
+        if template_name == "netbox_proxbox/inc/sync_state_card.html":
+            return "rendered-sync-state-card"
+        return str(context.get("action_url", ""))
+
+
 def _model_class(name: str, *, app_label: str, model_name: str | None = None):
     model = type(name, (), {})
     model._meta = SimpleNamespace(
@@ -88,7 +105,7 @@ def _module(name: str, **attributes):
 
 
 @pytest.fixture
-def template_content_module(monkeypatch):
+def template_content_module(monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
     """Load ``template_content`` against small, route-recording NetBox stubs."""
     calls = {"get_viewname": [], "reverse": []}
 
@@ -107,20 +124,6 @@ def template_content_module(monkeypatch):
         calls["reverse"].append((viewname, values))
         suffix = f"{values['pk']}/" if "pk" in values else ""
         return f"/route/{viewname}/{suffix}"
-
-    class PluginTemplateExtension:
-        def __init__(self, context):
-            self.context = context
-            self.render_calls = []
-
-        def render(self, template_name, context=None):
-            context = context or {}
-            self.render_calls.append((template_name, context))
-            if template_name == "netbox_proxbox/inc/vm_proxmox_card.html":
-                return "rendered-proxmox-card"
-            if template_name == "netbox_proxbox/inc/sync_state_card.html":
-                return "rendered-sync-state-card"
-            return str(context.get("action_url", ""))
 
     model_classes = {
         name: _model_class(name, app_label="netbox_proxbox")
@@ -195,9 +198,12 @@ def template_content_module(monkeypatch):
         "django.utils.safestring": _module(
             "django.utils.safestring", mark_safe=lambda value: value
         ),
+        "django.utils.translation": _module(
+            "django.utils.translation", gettext_lazy=lambda value: value
+        ),
         "netbox": _module("netbox"),
         "netbox.plugins": _module(
-            "netbox.plugins", PluginTemplateExtension=PluginTemplateExtension
+            "netbox.plugins", PluginTemplateExtension=_PluginTemplateExtension
         ),
         "utilities": _module("utilities"),
         "utilities.permissions": _module(
@@ -228,6 +234,7 @@ def template_content_module(monkeypatch):
         "netbox_proxbox.models": model_module,
         "netbox_proxbox.object_scope": _module(
             "netbox_proxbox.object_scope",
+            is_proxbox_branch=lambda branch: False,
             is_proxbox_cluster_id=is_proxbox_cluster_id,
             is_proxbox_virtual_machine=lambda vm: scope.virtual_machine,
         ),
@@ -291,7 +298,7 @@ def test_vm_intent_card_has_a_permission_checked_edit_link(
     harness = template_content_module
     vm = harness.virtual_machine()
     vm.pk = 71
-    intent = SimpleNamespace(pk=91, virtual_machine=vm)
+    intent = SimpleNamespace(pk=91, virtual_machine=vm, target_node="pve-a")
     harness.classes["ProxmoxVMIntent"].objects.value = intent
     view_permission = "netbox_proxbox.view_proxmoxvmintent"
     change_permission = "netbox_proxbox.change_proxmoxvmintent"
@@ -306,7 +313,7 @@ def test_vm_intent_card_has_a_permission_checked_edit_link(
     template, context = extension.render_calls[-1]
     assert template == "netbox_proxbox/inc/vm_proxmox_intent_card.html"
     assert context == {
-        "intent": intent,
+        "rows": [{"label": "Target node", "value": "pve-a", "multiline": False}],
         "edit_url": "/route/plugins:netbox_proxbox:proxmoxvmintent_edit/91/",
     }
 
@@ -509,23 +516,12 @@ def test_virtual_machine_card_renders_typed_state_and_cloud_init(
     )
     template_name, context = extension.render_calls[-1]
     assert template_name == "netbox_proxbox/inc/vm_proxmox_card.html"
-    assert context == {
-        "sync_state": sync_state,
-        "cloud_init": cloud_init,
-        "ssh_key_count": 2,
-        "proxmox_link_url": None,
-        # Permission-checked before rendering: the sidecar links objects this
-        # viewer may be denied, and the card must not disclose their name or
-        # detail URL to anyone who can merely see the virtual machine. The
-        # endpoint is included because the template used to dereference it
-        # straight off the sidecar, bypassing the check entirely.
-        "visible_endpoint": None,
-        "endpoint_denied": False,
-        "visible_node": node,
-        "node_denied": False,
-        "visible_cluster": cluster,
-        "cluster_denied": False,
-    }
+    rows = {row["label"]: row for row in context["rows"]}
+    assert rows["Proxmox VM ID"]["value"] == 100
+    assert rows["Node"]["value"] is node
+    assert rows["Cluster"]["value"] is cluster
+    assert rows["Cloud-init user"]["value"] == "ubuntu"
+    assert rows["Stored SSH keys"]["value"] == 2
 
 
 def test_virtual_machine_card_renders_sidecar_without_cloud_init(
@@ -540,9 +536,14 @@ def test_virtual_machine_card_renders_sidecar_without_cloud_init(
     extension = harness.module.ProxboxVirtualMachineTemplateExtension(_context(vm))
 
     assert extension.left_page() == "rendered-proxmox-card"
-    assert extension.render_calls[-1][1]["cloud_init"] is None
-    assert extension.render_calls[-1][1]["ssh_key_count"] == 0
-    assert extension.render_calls[-1][1]["proxmox_link_url"] is None
+    assert extension.render_calls[-1][1]["rows"] == [
+        {
+            "label": "Proxmox VM ID",
+            "value": 101,
+            "url": None,
+            "date": False,
+        }
+    ]
 
 
 def test_virtual_machine_card_is_hidden_when_neither_related_row_exists(
@@ -563,23 +564,11 @@ def test_virtual_machine_card_never_renders_ssh_key_material_as_template_data():
     template = CARD_TEMPLATE_PATH.read_text()
 
     assert 'target="_blank" rel="noopener"' in template
-    assert "{{ ssh_key_count }}" in template
+    assert "{{ row.value }}" in template
     assert "cloud_init.sshkeys" not in template
     assert "|safe" not in template
-    for reflected_field in (
-        "proxmox_tags",
-        "proxmox_os",
-        "proxmox_disk",
-        "proxmox_interfaces",
-        "proxmox_vmid",
-        "proxmox_notes",
-        "proxmox_tcp_states",
-        "proxmox_cpu_type",
-        "proxmox_storage_ids",
-        "proxmox_storage_names",
-        "proxmox_device_names",
-    ):
-        assert f"sync_state.{reflected_field}" in template
+    source = MODULE_PATH.read_text(encoding="utf-8")
+    assert "_ssh_key_count(cloud_init)" in source
 
 
 def test_other_sync_state_card_registers_every_sidecar_parent_type(
@@ -859,8 +848,9 @@ def test_virtual_machine_card_hides_an_endpoint_the_viewer_cannot_see(
     extension.left_page()
     _, context = extension.render_calls[-1]
 
-    assert context["visible_endpoint"] is None
-    assert context["endpoint_denied"] is True
+    rows = {row["label"]: row for row in context["rows"]}
+    assert rows["Endpoint"]["value"] == harness.module.RESTRICTED_LABEL
+    assert rows["Endpoint"]["url"] is None
 
 
 def test_cards_suppress_the_proxmox_link_when_the_endpoint_is_denied(
@@ -918,7 +908,8 @@ def test_cards_suppress_the_proxmox_link_when_the_endpoint_is_denied(
 
     card = harness.module.ProxboxVirtualMachineTemplateExtension(_context(vm))
     card.left_page()
-    assert card.render_calls[-1][1]["proxmox_link_url"] is None
+    rows = {row["label"]: row for row in card.render_calls[-1][1]["rows"]}
+    assert "Proxmox interface" not in rows
 
 
 def test_virtual_machine_sync_now_is_hidden_on_an_unrelated_virtual_machine(
@@ -939,20 +930,20 @@ def test_virtual_machine_sync_now_is_hidden_on_an_unrelated_virtual_machine(
 
 
 @pytest.mark.parametrize(
-    ("cluster_id", "proxbox_cluster_ids", "offered"),
+    ("cluster_id", "related", "offered"),
     [
-        (None, set(), True),
-        (5, {5}, True),
-        (5, set(), False),
-        (5, {6}, False),
+        (None, False, False),
+        (None, True, True),
+        (5, True, True),
+        (5, False, False),
     ],
 )
-def test_set_intent_is_offered_only_outside_a_foreign_cluster(
-    template_content_module, cluster_id, proxbox_cluster_ids, offered
-):
-    """The create workflow is not offered inside a cluster Proxbox does not manage."""
+def test_set_intent_requires_recorded_proxbox_evidence(
+    template_content_module, cluster_id, related, offered
+) -> None:
+    """The create workflow is not offered on an unrelated VM."""
     harness = template_content_module
-    harness.scope.cluster_ids = proxbox_cluster_ids
+    harness.scope.virtual_machine = related
     vm = SimpleNamespace(pk=63, cluster_id=cluster_id, proxbox_sync_state=None)
 
     assert harness.module._intent_can_be_set(vm) is offered
@@ -1004,18 +995,51 @@ def test_sync_state_card_omits_rows_without_a_value(template_content_module):
     assert [row["label"] for row in rows] == ["Last run ID"]
 
 
-def test_vm_card_template_guards_every_row_with_a_value_condition():
-    """Every row of the virtual-machine card sits inside its own condition."""
-    lines = CARD_TEMPLATE_PATH.read_text(encoding="utf-8").splitlines()
-    row_starts = [index for index, line in enumerate(lines) if line.strip() == "<tr>"]
+def test_vm_card_uses_only_pre_filtered_rows() -> None:
+    template = CARD_TEMPLATE_PATH.read_text(encoding="utf-8")
 
-    # 27 sync-state rows and 3 cloud-init rows, transcribed from the template.
-    assert len(row_starts) == 30
-    unguarded = [
-        lines[index + 1].strip()
-        for index in row_starts
-        if not lines[index - 1].strip().startswith("{% if ")
+    assert "{% for row in rows %}" in template
+    assert "sync_state." not in template
+    assert "cloud_init." not in template
+
+
+def test_vm_card_omits_an_empty_cloud_init_record(template_content_module) -> None:
+    rows = template_content_module.module._vm_card_rows(
+        None,
+        SimpleNamespace(ciuser="", ipconfig0="", sshkeys=""),
+    )
+
+    assert rows == []
+
+
+def test_intent_card_omits_empty_fields(template_content_module) -> None:
+    rows = template_content_module.module._intent_card_rows(
+        SimpleNamespace(target_node="", template_vmid=None, swap=0)
+    )
+
+    assert rows == [{"label": "LXC swap", "value": 0, "multiline": False}]
+
+
+def test_job_summary_card_is_omitted_without_runtime_rows(
+    template_content_module,
+) -> None:
+    helper = template_content_module.module._job_runtime_context
+
+    assert helper(SimpleNamespace(data={"proxbox_sync": {}})) is None
+    assert helper(SimpleNamespace(data={"proxbox_sync": {"runtime_seconds": 0}}))[
+        "summary_rows"
+    ] == [{"label": "Job runtime", "value": 0, "seconds": True}]
+
+
+def test_application_service_with_no_ports_has_no_protocol_prefix(
+    template_content_module,
+) -> None:
+    service = SimpleNamespace(
+        ports=[],
+        endpoint="endpoint",
+        get_protocol_display=lambda: "TCP",
+    )
+
+    assert template_content_module.module._application_service_rows([service]) == [
+        {"service": service, "endpoint": "endpoint", "ports": None}
     ]
-    # The stored-key count is a number that is meaningful even at zero, so it
-    # is the single row shown whenever the cloud-init section is.
-    assert unguarded == ['<th scope="row">{% trans "Stored SSH keys" %}</th>']
