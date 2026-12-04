@@ -261,6 +261,7 @@ def test_put_forwards_replace_payload(monkeypatch: pytest.MonkeyPatch) -> None:
     assert captured["params"] == {"endpoint_id": 701}
     assert captured["json"] == {"node": "pve1", "tags": ["alpha"]}
     assert captured["headers"]["X-Proxbox-Actor"] == "alice"
+    assert "Idempotency-Key" not in captured["headers"]
     assert response.data["endpoint_id"] == 701
 
 

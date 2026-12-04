@@ -265,6 +265,9 @@ class ProxboxPluginSettings(NetBoxModel):
     )
     session_acquire_concurrency = models.PositiveSmallIntegerField(
         default=8,
+        # Migration 0110 records the database default; the model must declare
+        # it too, or Django reports a pending change on every deploy.
+        db_default=8,
         validators=[MinValueValidator(1), MaxValueValidator(64)],
         verbose_name=_("Session acquire concurrency"),
         help_text=_(

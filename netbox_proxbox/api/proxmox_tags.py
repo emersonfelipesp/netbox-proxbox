@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import uuid
 from typing import Any, Literal
 
 import requests
@@ -153,7 +152,6 @@ def _forward_tags_request(
     headers = dict(ctx.headers or {})
     headers.setdefault("Content-Type", "application/json")
     headers["X-Proxbox-Actor"] = _actor_from_request(request)
-    headers["Idempotency-Key"] = str(uuid.uuid4())
 
     try:
         response = requests.request(

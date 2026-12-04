@@ -557,6 +557,7 @@ def preview_firewall_object(
             reason="backend_endpoint_mismatch",
             detail="The backend returned firewall state for a different endpoint.",
         )
+    proxmox_state = _comparable_proxmox_state(obj, proxmox_state)
     differing_fields = _differing_fields(netbox_state, proxmox_state or {})
     return FirewallPreviewResult(
         status="ready" if proxmox_state is not None else "missing",
@@ -585,12 +586,12 @@ def firewall_object_state(obj: object) -> dict[str, Any]:
     if isinstance(obj, ProxmoxFirewallAlias):
         return _drop_empty({"name": obj.name, "cidr": obj.cidr, "comment": obj.comment})
     if isinstance(obj, ProxmoxFirewallOptions):
-        return _drop_empty(
+        return _comparable_firewall_options_state(
             {
                 "enable": obj.enable,
                 "policy_in": obj.policy_in,
                 "policy_out": obj.policy_out,
-                **dict(obj.options or {}),
+                "options": dict(obj.options or {}),
             }
         )
     return {}
@@ -717,12 +718,17 @@ def push_options(
     client: HttpClient | None = None,
 ) -> FirewallPushResult:
     path = _options_path(options)
+    extra_options = dict(options.options or {})
+    include_policies = options.zone != FirewallZoneChoices.NODE
+    if not include_policies:
+        extra_options.pop("policy_in", None)
+        extra_options.pop("policy_out", None)
     payload = _drop_empty(
         {
             "enable": options.enable,
-            "policy_in": options.policy_in,
-            "policy_out": options.policy_out,
-            "options": dict(options.options or {}),
+            "policy_in": options.policy_in if include_policies else None,
+            "policy_out": options.policy_out if include_policies else None,
+            "options": extra_options,
         }
     )
     return _call_firewall_backend(
@@ -997,6 +1003,30 @@ def _differing_fields(
         if netbox_value != proxmox_value:
             differing.append(field_name)
     return differing
+
+
+def _comparable_proxmox_state(
+    obj: object, proxmox_state: dict[str, Any] | None
+) -> dict[str, Any] | None:
+    """Return live state in the shape that the NetBox state is compared with."""
+    if proxmox_state is None or not isinstance(obj, ProxmoxFirewallOptions):
+        return proxmox_state
+    return _comparable_firewall_options_state(proxmox_state)
+
+
+def _comparable_firewall_options_state(raw: dict[str, Any]) -> dict[str, Any]:
+    """Return the backend's comparable firewall options response shape."""
+    raw_options = raw.get("options")
+    options = dict(raw_options) if isinstance(raw_options, dict) else {}
+    options.pop("log_ratelimit", None)
+    return _drop_empty(
+        {
+            "enable": raw.get("enable"),
+            "policy_in": raw.get("policy_in"),
+            "policy_out": raw.get("policy_out"),
+            "options": options,
+        }
+    )
 
 
 def _normalize_compare_value(value: Any) -> Any:

@@ -12,6 +12,23 @@ from types import SimpleNamespace
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+BACKEND_FIREWALL_OPTIONS_RESPONSE_FIELDS = frozenset(
+    {
+        "cluster_name",
+        "zone",
+        "node",
+        "vmid",
+        "enable",
+        "policy_in",
+        "policy_out",
+        "options",
+        "status",
+        "error",
+    }
+)
+BACKEND_FIREWALL_OPTIONS_WRITE_FIELDS = frozenset(
+    {"enable", "policy_in", "policy_out", "log_ratelimit", "options"}
+)
 
 
 class _Saved:
@@ -255,6 +272,23 @@ def _rule(fw_common, endpoint):
     rule.raw_config = {}
     rule.status = "stale"
     return rule
+
+
+def _options(fw_common, endpoint, *, zone: str) -> object:
+    options = fw_common.ProxmoxFirewallOptions()
+    options.endpoint = endpoint
+    options.zone = zone
+    options.proxmox_node = SimpleNamespace(endpoint=endpoint, name="pve-a")
+    options.virtual_machine = None
+    options.enable = True
+    options.policy_in = "ACCEPT"
+    options.policy_out = "DROP"
+    options.options = {
+        "nf_conntrack_max": 262144,
+        "log_ratelimit": "enable=1,rate=1/second,burst=5",
+    }
+    options.status = "stale"
+    return options
 
 
 def _vm(endpoint, *, pk=55, vmid=101, vm_type="qemu"):
@@ -551,6 +585,74 @@ def test_preview_compares_live_proxmox_state(fw_common):
     assert result.status == "ready"
     assert result.proxmox_state["action"] == "DROP"
     assert "action" in result.differing_fields
+
+
+def test_options_preview_uses_the_backend_shape_without_false_drift(fw_common) -> None:
+    endpoint = _endpoint(fw_common)
+    options = _options(
+        fw_common, endpoint, zone=fw_common.FirewallZoneChoices.DATACENTER
+    )
+    backend_state = {
+        "cluster_name": endpoint.name,
+        "zone": "datacenter",
+        "node": None,
+        "vmid": None,
+        "enable": True,
+        "policy_in": "ACCEPT",
+        "policy_out": "DROP",
+        "options": {"nf_conntrack_max": 262144},
+        "status": "ok",
+        "error": None,
+    }
+    client = _Client(_Response(backend_state))
+
+    result = fw_common.preview_firewall_object(options, client=client)
+
+    assert set(backend_state) == BACKEND_FIREWALL_OPTIONS_RESPONSE_FIELDS
+    assert result.status == "ready"
+    assert result.netbox_state == {
+        "enable": True,
+        "policy_in": "ACCEPT",
+        "policy_out": "DROP",
+        "options": {"nf_conntrack_max": 262144},
+    }
+    assert result.proxmox_state == result.netbox_state
+    assert result.differing_fields == []
+
+
+def test_node_options_push_omits_unsupported_policy_fields(fw_common) -> None:
+    endpoint = _endpoint(fw_common)
+    options = _options(fw_common, endpoint, zone=fw_common.FirewallZoneChoices.NODE)
+    client = _Client()
+
+    fw_common.push_options(options, actor="alice", client=client)
+
+    _method, _url, kwargs = client.calls[0]
+    payload = kwargs["json"]
+    assert set(payload) <= BACKEND_FIREWALL_OPTIONS_WRITE_FIELDS
+    assert payload == {
+        "enable": True,
+        "options": {
+            "nf_conntrack_max": 262144,
+            "log_ratelimit": "enable=1,rate=1/second,burst=5",
+        },
+    }
+    assert "policy_in" not in payload
+    assert "policy_out" not in payload
+
+
+def test_datacenter_options_push_keeps_supported_policy_fields(fw_common) -> None:
+    endpoint = _endpoint(fw_common)
+    options = _options(
+        fw_common, endpoint, zone=fw_common.FirewallZoneChoices.DATACENTER
+    )
+    client = _Client()
+
+    fw_common.push_options(options, actor="alice", client=client)
+
+    payload = client.calls[0][2]["json"]
+    assert payload["policy_in"] == "ACCEPT"
+    assert payload["policy_out"] == "DROP"
 
 
 def test_preview_scopes_real_helper_and_ignores_unauthorized_first_row(fw_common):

@@ -19,6 +19,18 @@ import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 MODULE_PATH = REPO_ROOT / "netbox_proxbox" / "api" / "device_openbao_ssh_resolver.py"
+BACKEND_HARDWARE_CREDENTIAL_FIELDS = frozenset(
+    {
+        "node_id",
+        "username",
+        "known_host_fingerprint",
+        "port",
+        "private_key",
+        "password",
+        "sudo_required",
+    }
+)
+FINGERPRINT = "SHA256:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
 
 
 class _FakeApps:
@@ -499,7 +511,12 @@ def test_reveal_openbao_endpoint_password_payload(monkeypatch) -> None:
     credential = types.SimpleNamespace(
         pk=1, credential_type="ssh-password", username="root"
     )
-    endpoint = types.SimpleNamespace(credential_id=1, port=2222, pk=7)
+    endpoint = types.SimpleNamespace(
+        credential_id=1,
+        port=2222,
+        pk=7,
+        known_host_fingerprint=FINGERPRINT,
+    )
     module, _ = _load_module(
         monkeypatch,
         installed={"netbox_openbao"},
@@ -520,18 +537,22 @@ def test_reveal_openbao_endpoint_password_payload(monkeypatch) -> None:
         "username": "root",
         "port": 2222,
         "auth_method": "password",
-        "known_host_fingerprint": "",
+        "known_host_fingerprint": FINGERPRINT,
         "sudo_required": False,
         "has_password": True,
         "has_private_key": False,
         "password": "s3cret",
         "private_key": "",
     }
+    assert BACKEND_HARDWARE_CREDENTIAL_FIELDS <= set(payload)
 
 
 def test_reveal_openbao_endpoint_keypair_payload(monkeypatch) -> None:
     credential = types.SimpleNamespace(
-        pk=1, credential_type="ssh-keypair", username="root"
+        pk=1,
+        credential_type="ssh-keypair",
+        username="root",
+        known_host_fingerprint=FINGERPRINT,
     )
     endpoint = types.SimpleNamespace(credential_id=1, port=None, pk=7)
     module, _ = _load_module(
@@ -555,6 +576,36 @@ def test_reveal_openbao_endpoint_keypair_payload(monkeypatch) -> None:
     assert payload["private_key"] == "-----BEGIN-----"
     assert payload["password"] == ""
     assert payload["port"] == 22  # falls back when the endpoint has no port
+    assert payload["known_host_fingerprint"] == FINGERPRINT
+
+
+def test_reveal_openbao_endpoint_requires_a_recorded_host_fingerprint(
+    monkeypatch,
+) -> None:
+    credential = types.SimpleNamespace(
+        pk=1, credential_type="ssh-password", username="root"
+    )
+    endpoint = types.SimpleNamespace(credential_id=1, port=22, pk=7)
+    module, PermissionDenied = _load_module(
+        monkeypatch,
+        installed={"netbox_openbao"},
+        models={
+            ("netbox_openbao", "Credential"): _credential_model(
+                credential, endpoint_pk=7
+            )
+        },
+    )
+    _install_reveal_stub(monkeypatch, {"password": "s3cret"})
+
+    with pytest.raises(PermissionDenied) as caught:
+        module._reveal_openbao_endpoint(
+            types.SimpleNamespace(pk=7), endpoint, user=_authenticated_user()
+        )
+
+    assert str(caught.value) == (
+        "The OpenBao SSH credential has no recorded known_host_fingerprint; "
+        "hardware discovery requires a pinned SSH host key."
+    )
 
 
 def test_reveal_openbao_endpoint_never_exposes_provider_errors(monkeypatch) -> None:
@@ -638,7 +689,12 @@ def test_reveal_openbao_endpoint_allows_an_authorized_caller(monkeypatch) -> Non
     credential = types.SimpleNamespace(
         pk=1, credential_type="ssh-password", username="root"
     )
-    endpoint = types.SimpleNamespace(credential_id=1, port=22, pk=7)
+    endpoint = types.SimpleNamespace(
+        credential_id=1,
+        port=22,
+        pk=7,
+        known_host_fingerprint=FINGERPRINT,
+    )
     authorized = _authenticated_user("authorized-caller")
     module, _ = _load_module(
         monkeypatch,

@@ -54,6 +54,7 @@ LXC_KEYS = {
     "password",
     "start_after_provision",
 }
+BACKEND_CLOUD_PROVISION_HEADERS = frozenset({"X-Proxbox-Actor"})
 
 
 @pytest.fixture(scope="module")
@@ -292,9 +293,11 @@ def test_create_view_enforces_write_gate_before_backend_resolution(view_src):
     assert "writes_disabled_for_endpoint" in view_src
 
 
-def test_create_view_has_required_headers_timeout_syncback_and_no_disk_field(view_src):
+def test_create_view_has_required_headers_timeout_syncback_and_no_disk_field(
+    view_src,
+) -> None:
     assert "X-Proxbox-Actor" in view_src
-    assert "Idempotency-Key" in view_src
+    assert "Idempotency-Key" not in view_src
     assert "_PROVISION_TIMEOUT_S = 90" in view_src
     assert "sync_individual(" in view_src
     assert '"sync/individual/vm"' in view_src
@@ -434,9 +437,10 @@ def test_validate_payloads_reject_unknown_fields(monkeypatch):
     assert exc.value.reason == "unknown_fields"
 
 
-def test_vmid_retry_increments_on_collision(monkeypatch):
+def test_vmid_retry_increments_on_collision(monkeypatch) -> None:
     module = _load_create_view(monkeypatch)
     calls: list[int] = []
+    sent_headers: list[dict[str, str]] = []
     responses = [
         _response(409, {"detail": "VMID 200 already exists"}),
         _response(200, {"new_vmid": 201, "status": "started"}),
@@ -444,15 +448,16 @@ def test_vmid_retry_increments_on_collision(monkeypatch):
 
     def fake_post(
         url, json=None, headers=None, verify=None, timeout=None, allow_redirects=True
-    ):
+    ) -> object:
         calls.append(json["new_vmid"])
+        sent_headers.append(dict(headers))
         return responses.pop(0)
 
     monkeypatch.setattr(module.requests, "post", fake_post)
     response, chosen = module._post_qemu_with_vmid_retry(
         url="https://backend/cloud/vm/provision",
         payload={"new_vmid": 200},
-        headers={"X-Proxbox-Actor": "ops", "Idempotency-Key": "first"},
+        headers={"X-Proxbox-Actor": "ops"},
         verify_ssl=False,
         timeout=90,
         base_vmid=200,
@@ -462,15 +467,23 @@ def test_vmid_retry_increments_on_collision(monkeypatch):
     assert response.status_code == 200
     assert chosen == 201
     assert calls == [200, 201]
+    assert sent_headers == [
+        {"X-Proxbox-Actor": "ops"},
+        {"X-Proxbox-Actor": "ops"},
+    ]
+    assert BACKEND_CLOUD_PROVISION_HEADERS <= set(sent_headers[0])
 
 
-def test_provision_headers_include_actor_and_idempotency_key(monkeypatch):
+def test_provision_headers_include_only_headers_consumed_by_cloud_routes(
+    monkeypatch,
+) -> None:
     module = _load_create_view(monkeypatch)
     headers = module.build_provision_headers({"X-Proxbox-API-Key": "secret"}, "ops")
     assert headers["X-Proxbox-API-Key"] == "secret"
     assert headers["X-Proxbox-Actor"] == "ops"
     assert headers["Content-Type"] == "application/json"
-    assert headers["Idempotency-Key"]
+    assert "Idempotency-Key" not in headers
+    assert BACKEND_CLOUD_PROVISION_HEADERS <= set(headers)
 
     fallback = module.build_provision_headers({}, "")
     assert fallback["X-Proxbox-Actor"] == "netbox"

@@ -244,6 +244,21 @@ other tenants.
   for troubleshooting. See
   [Recovering / Regenerating Proxbox Data](docs/operations/recovering-proxbox-data.md).
 
+## What's New in v0.0.33.post5
+
+This maintenance release removes the remaining differences between the plugin
+and the proxbox-api `0.0.33.post3` contract. The template build request and
+response match the backend models, firewall options previews and node option
+writes use the backend field set, and the OpenBao SSH fallback sends a
+recorded host fingerprint or stops. The plugin settings field
+`session_acquire_concurrency` now declares the database default that
+migration `0110` records, so Django no longer reports a pending model change
+after an upgrade. There is no new database migration and no backend change.
+
+Current source compatibility: netbox-proxbox 0.0.33.post5 requires proxbox-api 0.0.33.post3 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post1 and netbox-sdk 0.0.13. Deploy proxbox-api 0.0.33.post3 before the plugin.
+
+[Release Notes - v0.0.33.post5](docs/release-notes/version-0.0.33.post5.md).
+
 ## What's New in v0.0.33.post4
 
 This maintenance release shows every Proxbox tab, button, and panel on a core
@@ -254,7 +269,7 @@ also aligns the plugin with the proxbox-api contract: intent payload keys, the
 session concurrency setting, and the operator name on every Proxmox write.
 There is one database migration, `0110`.
 
-Current source compatibility: netbox-proxbox 0.0.33.post4 requires proxbox-api 0.0.33.post3 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post1 and netbox-sdk 0.0.13. Deploy proxbox-api 0.0.33.post3 before the plugin.
+Release compatibility: netbox-proxbox 0.0.33.post4 requires proxbox-api 0.0.33.post3, with proxmox-sdk 0.0.16.post1 and netbox-sdk 0.0.13. Deploy proxbox-api 0.0.33.post3 before the plugin.
 
 [Release Notes - v0.0.33.post4](docs/release-notes/version-0.0.33.post4.md).
 
@@ -650,7 +665,7 @@ Full notes: [Release Notes — v0.0.18](https://emersonfelipesp.github.io/netbox
 
 | NetBox | netbox-proxbox | proxbox-api | proxbox-api internal netbox-sdk (REST only) | proxmox-sdk |
 |--------|----------------|-------------|------------|-------------|
-| 4.5.8-4.7.0 GA | v0.0.33.post4 | v0.0.33.post3 | v0.0.13 | v0.0.16.post1 |
+| 4.5.8-4.7.0 GA | v0.0.33.post5 | v0.0.33.post3 | v0.0.13 | v0.0.16.post1 |
 | 4.5.8-4.7.0 GA | v0.0.33.post1 | v0.0.33.post1 | v0.0.13 | v0.0.16.post1 |
 | 4.5.8-4.7.0 GA | v0.0.33 | v0.0.33 | v0.0.13 | v0.0.16.post1 |
 | 4.5.8-4.7.0 GA | v0.0.32.post2 | v0.0.32 | v0.0.13 | v0.0.15 |

@@ -48,7 +48,8 @@ def test_pve_template_serializer_module_exists() -> None:
         "target_node",
         "pve_version_pin",
         "ssh_authorized_keys",
-        "create_vm",
+        "preflight_plan_token",
+        "include_sensitive_preview",
     ):
         assert token in src, f"missing token in pve_template.py serializer: {token!r}"
 
@@ -91,6 +92,8 @@ def test_cloud_image_build_pipeline_serializer_supports_firewall_products() -> N
     serializer = (ROOT / "netbox_proxbox/api/serializers/pve_template.py").read_text()
     assert "pfsense" in serializer
     assert "opnsense" in serializer
+    assert "proxmox_iso" in serializer
+    assert "ubuntu_cloud_image" in serializer
     assert "release_image" in serializer
     assert "source_tree" in serializer
 

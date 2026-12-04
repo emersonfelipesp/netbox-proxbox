@@ -206,10 +206,10 @@ topology.
 
 ### Version
 
-- Plugin version: `0.0.33.post4`
+- Plugin version: `0.0.33.post5`
 - NetBox compatibility: `4.5.8` through `4.7.99`
-- Current source compatibility: `netbox-proxbox 0.0.33.post4` requires proxbox-api 0.0.33.post3 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with `proxmox-sdk 0.0.16.post1` and `netbox-sdk 0.0.13`.
-- Documented released runtime pairing: `netbox-proxbox 0.0.33.post4`,
+- Current source compatibility: `netbox-proxbox 0.0.33.post5` requires proxbox-api 0.0.33.post3 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with `proxmox-sdk 0.0.16.post1` and `netbox-sdk 0.0.13`.
+- Documented released runtime pairing: `netbox-proxbox 0.0.33.post5`,
   `proxbox-api 0.0.33.post3`, `proxmox-sdk 0.0.16.post1`, and `netbox-sdk 0.0.13`
 
 ---
@@ -1789,7 +1789,7 @@ and use reviewed explicit recovery rather than rewriting applied history.
 
 ## Released backend pairing
 
-The released runtime pairing is netbox-proxbox 0.0.33.post4 with proxbox-api 0.0.33.post3, proxmox-sdk 0.0.16.post1, and netbox-sdk 0.0.13. Deploy and qualify the backend before the plugin.
+The released runtime pairing is netbox-proxbox 0.0.33.post5 with proxbox-api 0.0.33.post3, proxmox-sdk 0.0.16.post1, and netbox-sdk 0.0.13. Deploy and qualify the backend before the plugin.
 
 ## Version 0.0.33 stable Proxmox VE 9.3 guest UID identity
 
@@ -1804,6 +1804,21 @@ name-collision and duplicate_name_resolved behavior remains unchanged.
 
 The candidate pairs with proxbox-api 0.0.33 and proxmox-sdk 0.0.16.post1.
 Deploy proxbox-api 0.0.33 first. Exactly one migration, 0109, is new.
+
+## Version 0.0.33.post5 model and migration parity
+
+Version 0.0.33.post5 pairs with proxbox-api 0.0.33.post3. The model field
+`ProxboxPluginSettings.session_acquire_concurrency` declares `db_default=8`,
+the same value migration `0110` records. Django reports no pending model
+change. The template build serializers in
+`netbox_proxbox/api/serializers/pve_template.py` mirror the backend
+`CloudImageTemplateBuildRequest` and response models; unset optional fields
+are omitted from the proxied body. The firewall options preview compares the
+backend shape (`enable`, `policy_in`, `policy_out`, `options`), and node-zone
+option writes omit `policy_in` and `policy_out`. The device OpenBao SSH
+fallback sends a recorded `known_host_fingerprint` or fails closed.
+`Idempotency-Key` is sent only to the operational verb routes that read it.
+There is no new migration and no backend change.
 
 ## Version 0.0.33.post4 Proxbox scope and backend contract
 

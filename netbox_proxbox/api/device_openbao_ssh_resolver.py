@@ -174,14 +174,18 @@ def _reveal_openbao_endpoint(
 
     is_keypair = credential.credential_type == _CREDENTIAL_TYPE_SSH_KEYPAIR
     material_field = "private_key" if is_keypair else "password"
-    material = _reveal_material(credential, material_field, user=user)
+    revealed = _reveal_payload(credential, user=user)
+    material = _required_material(credential, revealed, material_field)
+    known_host_fingerprint = _recorded_known_host_fingerprint(
+        endpoint, credential, revealed
+    )
 
     return {
         "node_id": node.pk,
         "username": credential.username,
         "port": endpoint.port or 22,
         "auth_method": "key" if is_keypair else "password",
-        "known_host_fingerprint": "",
+        "known_host_fingerprint": known_host_fingerprint,
         "sudo_required": False,
         "has_password": not is_keypair,
         "has_private_key": is_keypair,
@@ -190,17 +194,14 @@ def _reveal_openbao_endpoint(
     }
 
 
-def _reveal_material(
-    credential: Any, material_field: str, *, user: Any | None = None
-) -> str:
-    """Resolve one required OpenBao field without exposing provider errors.
+def _reveal_payload(credential: Any, *, user: Any | None = None) -> dict[str, object]:
+    """Reveal one OpenBao payload without exposing provider errors.
 
     Mirrors ``integrations.openbao``'s "never expose provider errors or
     material" contract for this reveal path.
     """
     message = (
-        f"OpenBao did not return {material_field} material for credential "
-        f"{getattr(credential, 'pk', None)}."
+        f"OpenBao did not return credential {getattr(credential, 'pk', None)} material."
     )
     from netbox_proxbox.integrations.openbao import reveal_credential_material
 
@@ -208,7 +209,40 @@ def _reveal_material(
         payload = reveal_credential_material(credential, user=user)
     except Exception:  # noqa: BLE001 - never expose provider errors or material
         raise PermissionDenied(message) from None
-    material = payload.get(material_field) if isinstance(payload, dict) else None
-    if not isinstance(material, str) or not material:
+    if not isinstance(payload, dict):
         raise PermissionDenied(message)
+    return payload
+
+
+def _required_material(
+    credential: Any, payload: dict[str, object], material_field: str
+) -> str:
+    """Return one required secret field from an already revealed payload."""
+    material = payload.get(material_field)
+    if not isinstance(material, str) or not material:
+        raise PermissionDenied(
+            f"OpenBao did not return {material_field} material for credential "
+            f"{getattr(credential, 'pk', None)}."
+        )
     return material
+
+
+def _recorded_known_host_fingerprint(
+    endpoint: Any,
+    credential: Any,
+    payload: dict[str, object],
+) -> str:
+    """Return a recorded SSH host fingerprint or fail closed."""
+    for record in (endpoint, credential, payload):
+        for field_name in ("known_host_fingerprint", "ssh_known_host_fingerprint"):
+            if isinstance(record, dict):
+                value = record.get(field_name)
+            else:
+                value = getattr(record, field_name, None)
+            fingerprint = str(value or "").strip()
+            if fingerprint:
+                return fingerprint
+    raise PermissionDenied(
+        "The OpenBao SSH credential has no recorded known_host_fingerprint; "
+        "hardware discovery requires a pinned SSH host key."
+    )

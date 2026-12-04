@@ -12,7 +12,6 @@ import ipaddress
 import json
 import logging
 import re
-import uuid
 from typing import ClassVar
 
 import requests
@@ -112,11 +111,10 @@ def endpoint_allows_instance_create(endpoint: object) -> bool:
 def build_provision_headers(
     base_headers: dict[str, str] | None, username: object
 ) -> dict[str, str]:
-    """Build proxbox-api provision headers with actor and idempotency metadata."""
+    """Build the headers consumed by proxbox-api cloud provision routes."""
     actor = str(username or "").strip() or "netbox"
     headers = dict(base_headers or {})
     headers["X-Proxbox-Actor"] = actor
-    headers["Idempotency-Key"] = str(uuid.uuid4())
     headers["Content-Type"] = "application/json"
     return headers
 
@@ -550,12 +548,10 @@ def _post_qemu_with_vmid_retry(
         candidate_vmid = base_vmid + attempt
         last_vmid = candidate_vmid
         payload["new_vmid"] = candidate_vmid
-        attempt_headers = dict(headers)
-        attempt_headers["Idempotency-Key"] = str(uuid.uuid4())
         response = requests.post(
             url,
             json=payload,
-            headers=attempt_headers,
+            headers=headers,
             verify=verify_ssl,
             timeout=timeout,
             allow_redirects=False,
