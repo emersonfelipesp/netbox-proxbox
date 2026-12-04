@@ -27,9 +27,14 @@ def test_cloud_init_user_data_is_autoescaped_in_the_intent_card():
         last_apply_run_id="",
     )
 
+    from netbox_proxbox.template_content import _intent_card_rows
+
+    rows = _intent_card_rows(intent)
+    assert [row["value"] for row in rows] == [payload]
+
     rendered = loader.render_to_string(
         "netbox_proxbox/inc/vm_proxmox_intent_card.html",
-        {"intent": intent, "edit_url": None},
+        {"rows": rows, "edit_url": None},
     )
 
     assert payload not in rendered

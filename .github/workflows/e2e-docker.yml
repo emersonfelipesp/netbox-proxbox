@@ -350,7 +350,8 @@ jobs:
           RUN python -m pip install --upgrade pip
           ARG PROXBOX_API_PACKAGE_INDEX
           ARG PROXBOX_API_PACKAGE_SPEC
-          RUN python -m pip install --no-cache-dir ${PROXBOX_API_PACKAGE_INDEX} "${PROXBOX_API_PACKAGE_SPEC}"
+          # proxbox-api 0.0.33.post3 imports a private OpenTelemetry module that release 1.46 removed.
+          RUN python -m pip install --no-cache-dir ${PROXBOX_API_PACKAGE_INDEX} "${PROXBOX_API_PACKAGE_SPEC}" "opentelemetry-api<1.46" "opentelemetry-sdk<1.46" "opentelemetry-exporter-otlp-proto-http<1.46"
           CMD ["python", "-m", "uvicorn", "proxbox_api.main:app", "--host", "0.0.0.0", "--port", "8000"]
           EOF
             docker build \

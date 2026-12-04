@@ -232,8 +232,10 @@ class ProxboxSurfaceScopeTest(TestCase):
         page = response.content.decode()
 
         self.assertEqual(response.status_code, 200)
-        self.assertIn(str(self.endpoint), page)
-        self.assertNotIn(str(matching_name), page)
+        # The other endpoint has the same name as the cluster, so its name is
+        # always on the page. Its link is there only if the view selected it.
+        self.assertIn(f'href="{self.endpoint.get_absolute_url()}"', page)
+        self.assertNotIn(f'href="{matching_name.get_absolute_url()}"', page)
         self.assertNotIn("Storage Count", page)
 
 
