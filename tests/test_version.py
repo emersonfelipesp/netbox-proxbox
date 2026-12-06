@@ -186,7 +186,7 @@ DJANGO_TESTED_NETBOX_ROWS = (
         ),
         "netbox_input_sha256": "4f521b3602fb88aee82df329627aef2e37e73ab199bc71636020dc330cce2911",
         "netbox_lock": "ci/netbox-requirements/v4.5.8-py313-linux-x86_64.txt",
-        "netbox_lock_sha256": "9dc81ce9fae5c23bdaa3d4e55e9768d7df5af3f20876dda50113e705b829d4d8",
+        "netbox_lock_sha256": "c0546e4234ec3a80c8f2f1b5c6e8cb78aba14db89f99e8d65b1962b9aa8230ee",
     },
     {
         "netbox": "v4.5.10",
@@ -200,7 +200,7 @@ DJANGO_TESTED_NETBOX_ROWS = (
         ),
         "netbox_input_sha256": "1330408050544316e4d22f1308213274e5d25da152a9f5718bdd0838277cb085",
         "netbox_lock": "ci/netbox-requirements/v4.5.10-py313-linux-x86_64.txt",
-        "netbox_lock_sha256": "9abe67af07b63d6cf0de7d811b5e06bf49186a7a7bc73982c32d7426bde9f3fc",
+        "netbox_lock_sha256": "9eddd052b23d5f9e2ce78a2caecad02ea53522df749ac5e1928aed27c2429710",
     },
     {
         "netbox": "v4.6.0",
@@ -214,7 +214,7 @@ DJANGO_TESTED_NETBOX_ROWS = (
         ),
         "netbox_input_sha256": "6340efc2f529582eaa08e834f9dfb7b39005dcf7714c42dbfe534788328608ce",
         "netbox_lock": "ci/netbox-requirements/v4.6.0-py313-linux-x86_64.txt",
-        "netbox_lock_sha256": "78518c88a1664c66f917588ed1042c6202d180e1a237a66e127e4bc0ecd39051",
+        "netbox_lock_sha256": "cedf1201e7bd19afb44f07d966d695adf55ad5f33dfd6fe941713878a5823a3a",
     },
     {
         "netbox": "v4.6.6",
@@ -228,7 +228,7 @@ DJANGO_TESTED_NETBOX_ROWS = (
         ),
         "netbox_input_sha256": "69affed022354777752d55869d8b345a91064f15acc87daeb0defc39232289ca",
         "netbox_lock": "ci/netbox-requirements/v4.6.6-py313-linux-x86_64.txt",
-        "netbox_lock_sha256": "19a2932b63c99072d26044d9c8ed6156f6cd09e296e9eb69059d1d1db4ae9571",
+        "netbox_lock_sha256": "094335f1baf9c263ab4ca6492ba5a06de67a59e66a5afa8713bda572c8c62f92",
     },
     {
         "netbox": "v4.7.0",
@@ -242,7 +242,7 @@ DJANGO_TESTED_NETBOX_ROWS = (
         ),
         "netbox_input_sha256": "5d79acb19a8ef6e7a31d58764adeebdd1095f1ef2931a5558c904b5f349e7e4c",
         "netbox_lock": "ci/netbox-requirements/v4.7.0-py313-linux-x86_64.txt",
-        "netbox_lock_sha256": "f7d7d695af7ca21ed8d0b49492c7974d81321400af4f911aef0a9f11e67a3c28",
+        "netbox_lock_sha256": "b91abbc7fec7e5e310aabacf2ef29c8be8c69b83bc58848d0f4ca5646843999d",
     },
     {
         "netbox": "v4.6.6",
@@ -256,7 +256,7 @@ DJANGO_TESTED_NETBOX_ROWS = (
         ),
         "netbox_input_sha256": "69affed022354777752d55869d8b345a91064f15acc87daeb0defc39232289ca",
         "netbox_lock": "ci/netbox-requirements/v4.6.6-pdm-3408441672bf-py313-linux-x86_64.txt",
-        "netbox_lock_sha256": "f16daf6eda99924b6cb5f7c98da56ae5f89908da99cd4c0a29873ac655e3f2c1",
+        "netbox_lock_sha256": "ab675f3e3852c9541fa30ae48214c49909c11829c1f78adf7c2f8a9195e695af",
     },
     {
         "netbox": "v4.7.0",
@@ -272,7 +272,7 @@ DJANGO_TESTED_NETBOX_ROWS = (
         "netbox_input_sha256": "5d79acb19a8ef6e7a31d58764adeebdd1095f1ef2931a5558c904b5f349e7e4c",
         "netbox_lock": "ci/netbox-requirements/v4.7.0-all-companions-py313-linux-x86_64.txt",
         "netbox_lock_sha256": (
-            "60b6be0f86141361b2ac29e30a47afe54a0923ebb3508dec0a5bd6dcb4dafda9"
+            "58e5f0ea369a063fcfa9812bcd6eb6b718788816bc3afa73ef5f4b6f797572aa"
         ),
         "pdm_ref": "c96b425b69677107635749860e240576e91041ee",
         "ceph_ref": "227f386148219522476423a85156a72ab215ece5",
@@ -293,7 +293,7 @@ DJANGO_TESTED_NETBOX_ROWS = (
         "netbox_input_sha256": "5d79acb19a8ef6e7a31d58764adeebdd1095f1ef2931a5558c904b5f349e7e4c",
         "netbox_lock": "ci/netbox-requirements/v4.7.0-openbao-58677ef-py313-linux-x86_64.txt",
         "netbox_lock_sha256": (
-            "cc71dd48bc0c03765db0270762d32da5843ea217cbf085d540d50e887f3afe05"
+            "f2d626cde7d504dc3227c4cc66c654bc1111650762aa69d7c4a97a1cb7e0f2a4"
         ),
         "openbao_ref": "58677efdd595c34cf0d597ca3efa1951b05ea25e",
         "rpc_ref": "eae471d601423195c28ffa8482422b4c1cb4344d",
@@ -1061,7 +1061,7 @@ def test_django_tests_verify_composed_dependency_artifact_checksums():
             "${{ matrix.netbox_requirements_sha256 }}",
             "${{ matrix.netbox_input_sha256 }}",
             "${{ matrix.netbox_lock_sha256 }}",
-            "431e09b72b9bfcba6e4e3776bd49a8449425dea345677c60ea12e7e839ca8b6a",
+            "a28857a1725faf9d4b5402c5f29e93473dd3c72068527c9fb99346cd44fe5457",
             "aa9230c5315c924653f145d27c2e943b43ec67fc49a12fd773350409b3a3f7e5",
             "496d7924629f7aa98452d302a33ce9b47c1533079f4a4320b92ee8b18133cfce",
             "0962b208da33cfde00ae12c8e8a00c0388fad5b0235bf6ec5b5d74bd874a128c",
