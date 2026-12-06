@@ -1,6 +1,6 @@
 [project]
 name = "netbox-proxbox"
-version = "0.0.33.post7"
+version = "0.0.34rc1"
 description = "Netbox Plugin - Integrate Proxmox and Netbox"
 readme = "README.md"
 authors = [
@@ -8,7 +8,7 @@ authors = [
 ]
 license = "Apache-2.0"
 license-files = ["LICENSE"]
-requires-python = ">=3.12"
+requires-python = ">=3.13"
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Framework :: Django",
@@ -19,7 +19,6 @@ classifiers = [
     "Programming Language :: Python",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3 :: Only",
-    "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
     "Topic :: System :: Systems Administration",
 ]
@@ -107,6 +106,11 @@ test = [
 ]
 e2e = [
     "fastapi[standard]>=0.143.0",
+    # The local telemetry probes import these packages directly. Keep the
+    # supported range explicit rather than inheriting FastAPI's transitive set.
+    "opentelemetry-api>=1.45.2",
+    "opentelemetry-exporter-otlp-proto-http>=1.45.2",
+    "opentelemetry-sdk>=1.45.2",
     "uvicorn>=0.35.0",
 ]
 screenshot = [
@@ -168,7 +172,7 @@ exclude_lines = [
 ]
 
 [tool.ruff]
-target-version = "py312"
+target-version = "py313"
 line-length = 88
 exclude = ["tests/test_api_netbox_integration.py", "tests/test_proxmox_export_view.py", "docs/generate_proxbox_cli_docs.py", "netbox_proxbox/migrations"]
 

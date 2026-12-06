@@ -19,7 +19,7 @@ flowchart TD
     Control[Locked release control verifies\nand publishes exact sealed bytes]
     RCUpload[Upload vX.Y.ZrcN to TestPyPI\nwithout --skip-existing]
     RCValidate[Install rcN from TestPyPI\nrun package checks]
-    RCE2E[E2E Docker\nnetbox-proxbox rcN from TestPyPI\nproxbox-api 0.0.33.post3 from PyPI]
+    RCE2E[E2E Docker\nnetbox-proxbox rcN from TestPyPI\nproxbox-api 0.0.34 from PyPI]
     RCFailed{Any TestPyPI\nvalidation failed?}
     NextRC[Bump to vX.Y.ZrcN+1]
     FinalPrivate[Publish final package to Gitea\nvX.Y.Z]
@@ -210,7 +210,7 @@ sequenceDiagram
   invokes artifact upload; candidate code receives no job, runtime, package,
   mirror, or write credential.
   A disposable target job builds one wheel and one sdist with the runner
-  image's exact Python 3.12.14 and uv 0.12.5 after verifying the baked
+  image's exact Python 3.13.5 and uv 0.12.5 after verifying the baked
   interpreter/tool versions, the policy-pinned `uv.lock` digest, and the
   build-lock checksum manifest for its read-only wheelhouse. The job revalidates
   the exact immutable wheel inventory in-container; the publish lock includes
@@ -237,7 +237,7 @@ sequenceDiagram
   Public no-authority downloads must match the manifest before the durable
   publication ledger advances.
 - GitHub never rebuilds release artifacts. It downloads that exact linked
-  Gitea wheel/sdist, installs both artifact forms on Python 3.12 and 3.13, and
+  Gitea wheel/sdist, installs both artifact forms on Python 3.13, and
   uploads the same bytes to TestPyPI or PyPI.
 - Public release automation stops at repository-linked package verification and
   exact-tag promotion. Deployment authorization, runtime rollout, health
@@ -295,7 +295,7 @@ registry, so its validation step receives `GITEA_PACKAGE_TOKEN` from the same
    request SHA-256. After it succeeds, dispatch the separate irreversible
    `publish.yml` with those same three inputs. For RCs, the control publishes
    the Gitea package and promotes only that exact RC tag to GitHub.
-4. Verify the intended stable `proxbox-api==0.0.33.post3` backend package on PyPI,
+4. Verify the intended stable `proxbox-api==0.0.34` backend package on PyPI,
    its required published image/runtime variants, and the exact qualification
    evidence. Stop if any required backend artifact or gate is unavailable.
 5. Publish and validate `netbox-proxbox` on TestPyPI against that stable PyPI
@@ -334,7 +334,7 @@ the first upload. Otherwise the workflow skips the Twine upload only when the
 remote set matches the fresh manifest exactly. Do not use resume mode to repair
 a changed build; use a new `rcN` or `.postN` version instead.
 
-The release runtime pairing is netbox-proxbox 0.0.33.post3 with proxbox-api 0.0.33.post3. Publish and qualify the backend before publishing the plugin.
+The release runtime pairing is netbox-proxbox 0.0.34 with proxbox-api 0.0.34. Publish and qualify the backend before publishing the plugin.
 
 The `0.0.32` release pairs with proxbox-api `0.0.31`. Publish and qualify
 the backend first, then publish the plugin final. The two projects release

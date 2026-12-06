@@ -1,7 +1,8 @@
 # Model Guide
 
-The current schema tip is migration
-`0110_legacy_field_visibility_and_session_concurrency`. It changes the
+The current schema tip is migration `0111_sdn_fabric_type_openfabric`. It adds
+the `openfabric` choice to `ProxmoxSdnFabric.fabric_type` and changes no column
+or row. It follows `0110_legacy_field_visibility_and_session_concurrency`, which changes the
 visibility of surviving legacy Proxbox custom fields to `if-set` and adds the
 `session_acquire_concurrency` plugin setting. It follows
 `0109_guest_uid_identity`, which follows

@@ -127,21 +127,21 @@ _GITHUB_MATRIX_META_KEYS = frozenset({"include", "exclude"})
 # include using matching-original-combination merge semantics. Eight jobs:
 # five base versions, one PDM override, plus isolated all-companions/openbao.
 _DJANGO_MATRIX_EXPECTED_LOCKS: dict[tuple[str, bool, str], str] = {
-    ("v4.5.8", False, "base"): ("ci/netbox-requirements/v4.5.8-py312-linux-x86_64.txt"),
+    ("v4.5.8", False, "base"): ("ci/netbox-requirements/v4.5.8-py313-linux-x86_64.txt"),
     ("v4.5.10", False, "base"): (
-        "ci/netbox-requirements/v4.5.10-py312-linux-x86_64.txt"
+        "ci/netbox-requirements/v4.5.10-py313-linux-x86_64.txt"
     ),
-    ("v4.6.0", False, "base"): ("ci/netbox-requirements/v4.6.0-py312-linux-x86_64.txt"),
-    ("v4.6.6", False, "base"): ("ci/netbox-requirements/v4.6.6-py312-linux-x86_64.txt"),
-    ("v4.7.0", False, "base"): ("ci/netbox-requirements/v4.7.0-py312-linux-x86_64.txt"),
+    ("v4.6.0", False, "base"): ("ci/netbox-requirements/v4.6.0-py313-linux-x86_64.txt"),
+    ("v4.6.6", False, "base"): ("ci/netbox-requirements/v4.6.6-py313-linux-x86_64.txt"),
+    ("v4.7.0", False, "base"): ("ci/netbox-requirements/v4.7.0-py313-linux-x86_64.txt"),
     ("v4.6.6", True, "base"): (
-        "ci/netbox-requirements/v4.6.6-pdm-3408441672bf-py312-linux-x86_64.txt"
+        "ci/netbox-requirements/v4.6.6-pdm-3408441672bf-py313-linux-x86_64.txt"
     ),
     ("v4.7.0", False, "all-companions"): (
-        "ci/netbox-requirements/v4.7.0-all-companions-py312-linux-x86_64.txt"
+        "ci/netbox-requirements/v4.7.0-all-companions-py313-linux-x86_64.txt"
     ),
     ("v4.7.0", False, "openbao"): (
-        "ci/netbox-requirements/v4.7.0-openbao-58677ef-py312-linux-x86_64.txt"
+        "ci/netbox-requirements/v4.7.0-openbao-58677ef-py313-linux-x86_64.txt"
     ),
 }
 
@@ -788,7 +788,7 @@ def test_github_promotion_publishes_only_the_tagged_source() -> None:
     # across both supported interpreters.
     assert "validate-gitea-artifacts:" in workflow
     assert "kind: [wheel, sdist]" in workflow
-    assert "python-version: ['3.12', '3.13']" in workflow
+    assert "python-version: ['3.13']" in workflow
 
 
 def test_public_publish_workflow_uses_immutable_locked_tooling() -> None:
@@ -1462,6 +1462,70 @@ def test_gitea_quality_job_tells_the_guard_it_runs_in_ci() -> None:
         assert checkout.get("with", {}).get("fetch-depth") == 0, (
             f"{path.name}:{job} checkout must use fetch-depth: 0"
         )
+
+
+def _gitea_ci_source_and_workflow() -> tuple[str, dict[str, object]]:
+    workflow_path = REPO_ROOT / ".gitea" / "workflows" / "ci.yml"
+    source = workflow_path.read_text()
+    return source, yaml.safe_load(source)
+
+
+def test_gitea_ci_pins_uv_bootstrap_artifact() -> None:
+    source, _workflow = _gitea_ci_source_and_workflow()
+
+    assert source.count("Bootstrap pinned uv and CPython 3.13.14") == 3
+    assert source.count("uv/releases/download/0.11.28/") == 3
+    assert (
+        source.count("e490a6464492183c5d4534a5527fb4440f7f2bb2f228162ad7e4afe076dc0224")
+        == 3
+    )
+    assert source.count('= "uv 0.11.28"') == 6
+    assert source.count("--version | cut -d' ' -f1-2") == 6
+
+
+def test_gitea_ci_installs_exact_managed_python_313() -> None:
+    source, _workflow = _gitea_ci_source_and_workflow()
+
+    assert source.count("UV_PYTHON_DOWNLOADS=automatic") == 3
+    assert source.count("python install --no-bin 3.13.14") == 3
+    assert source.count('UV_PYTHON_INSTALL_DIR="${RUNNER_TEMP}/uv-python"') == 3
+    assert source.count('"${UV_PYTHON_INSTALL_DIR}"/*) ;;') == 3
+    assert source.count("assert sys.version_info[:3] == (3, 13, 14)") == 3
+    assert source.count('platform.python_implementation() == "CPython"') == 3
+    assert "uv venv --python 3.12" not in source
+    assert ".local/bin/python3.13" not in source
+
+
+def test_gitea_ci_keeps_host_label_and_forbids_implicit_downloads() -> None:
+    _source, workflow = _gitea_ci_source_and_workflow()
+
+    for job_name in ("quality", "docs-and-package", "unlocked-dependencies"):
+        job = workflow["jobs"][job_name]
+        assert job["runs-on"] == "ci-untrusted-python312"
+        assert job["env"]["UV_PYTHON_DOWNLOADS"] == "never"
+
+
+def test_gitea_ci_runs_the_full_suite_at_highest_resolvable_versions() -> None:
+    _source, workflow = _gitea_ci_source_and_workflow()
+    job = workflow["jobs"]["unlocked-dependencies"]
+    steps = {step["name"]: step for step in job["steps"]}
+
+    assert job["needs"] == "docs-and-package"
+    install = steps["Install highest-resolvable test environment"]["run"]
+    assert "--refresh --resolution highest" in install
+    assert '-e ".[test,e2e,cli]"' in install
+
+    targets = steps["Verify dependency compatibility targets"]["run"]
+    for package, minimum in (
+        ("cryptography", '"51"'),
+        ("fastapi", '"0.165"'),
+        ("opentelemetry-api", '"1.46"'),
+        ("opentelemetry-sdk", '"1.46"'),
+    ):
+        assert f'"{package}": {minimum}' in targets
+
+    suite = steps["Run mocked suite against highest dependencies"]["run"]
+    assert "python -m pytest -p no:django -q -rs tests" in suite
 
 
 def test_iter_branch_added_lines_skips_zero_diff(
@@ -2952,7 +3016,7 @@ def test_django_tests_legacy_include_shape_collapses_companion_cells() -> None:
     assert cell.get("openbao") is True
     # Later matching include wins the lock; all-companions artifact is lost.
     assert cell["netbox_lock"] == (
-        "ci/netbox-requirements/v4.7.0-openbao-58677ef-py312-linux-x86_64.txt"
+        "ci/netbox-requirements/v4.7.0-openbao-58677ef-py313-linux-x86_64.txt"
     )
 
     with pytest.raises(AssertionError):
@@ -2962,23 +3026,23 @@ def test_django_tests_legacy_include_shape_collapses_companion_cells() -> None:
 @pytest.mark.parametrize(
     ("netbox", "pdm", "profile", "lock_suffix"),
     (
-        ("v4.5.8", False, "base", "v4.5.8-py312-linux-x86_64.txt"),
-        ("v4.5.10", False, "base", "v4.5.10-py312-linux-x86_64.txt"),
-        ("v4.6.0", False, "base", "v4.6.0-py312-linux-x86_64.txt"),
-        ("v4.6.6", False, "base", "v4.6.6-py312-linux-x86_64.txt"),
-        ("v4.7.0", False, "base", "v4.7.0-py312-linux-x86_64.txt"),
-        ("v4.6.6", True, "base", "v4.6.6-pdm-3408441672bf-py312-linux-x86_64.txt"),
+        ("v4.5.8", False, "base", "v4.5.8-py313-linux-x86_64.txt"),
+        ("v4.5.10", False, "base", "v4.5.10-py313-linux-x86_64.txt"),
+        ("v4.6.0", False, "base", "v4.6.0-py313-linux-x86_64.txt"),
+        ("v4.6.6", False, "base", "v4.6.6-py313-linux-x86_64.txt"),
+        ("v4.7.0", False, "base", "v4.7.0-py313-linux-x86_64.txt"),
+        ("v4.6.6", True, "base", "v4.6.6-pdm-3408441672bf-py313-linux-x86_64.txt"),
         (
             "v4.7.0",
             False,
             "all-companions",
-            "v4.7.0-all-companions-py312-linux-x86_64.txt",
+            "v4.7.0-all-companions-py313-linux-x86_64.txt",
         ),
         (
             "v4.7.0",
             False,
             "openbao",
-            "v4.7.0-openbao-58677ef-py312-linux-x86_64.txt",
+            "v4.7.0-openbao-58677ef-py313-linux-x86_64.txt",
         ),
     ),
 )

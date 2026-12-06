@@ -142,6 +142,11 @@ error. It makes at most 40 attempts 15 seconds apart by default
 build at once on any other installation error. The helper accepts only an
 exact `name==version` requirement.
 
+The appliance installs proxbox-api `0.0.34` with the backend's declared
+OpenTelemetry dependency range. The isolated backend environment no longer
+uses the temporary OpenTelemetry upper constraints required by the preceding
+backend release.
+
 The release workflow builds the final `linux/amd64` and `linux/arm64` OCI index
 once and initially uploads it by digest without a public tag. It pulls the
 amd64 manifest from that exact index for the installed-version and appliance

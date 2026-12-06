@@ -4,7 +4,7 @@ version = "0.0.15"
 description = "Standalone container scheduler for periodic Proxbox sync (netbox-proxbox issue #372)"
 readme = "README.md"
 license = "Apache-2.0"
-requires-python = ">=3.11"
+requires-python = ">=3.13"
 authors = [
     {name = "Emerson Felipe", email = "emersonfelipe.2003@gmail.com"}
 ]
@@ -38,7 +38,7 @@ branch = true
 source = ["proxbox_scheduler"]
 
 [tool.ruff]
-target-version = "py311"
+target-version = "py313"
 line-length = 88
 
 [tool.ruff.lint]

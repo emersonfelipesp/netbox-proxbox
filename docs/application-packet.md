@@ -27,7 +27,7 @@ and receive an advisory warning; they do not change the GA support promise.
 The reviewed GA source is NetBox `v4.7.0` at commit
 `5f06007e4c9bacc93ce17c1e645fc1143d60df3d`. Each source-matrix cell verifies
 the checked-out commit and NetBox release metadata, checksums that commit's
-upstream requirements, and enforces a reviewed Python 3.12/Linux dependency
+upstream requirements, and enforces a reviewed Python 3.13/Linux dependency
 lock with artifact hashes.
 
 **This statement is scoped to `netbox-proxbox` alone.** The companion plugins
@@ -64,6 +64,6 @@ evidence on disposable data — not a production certification.
 
 ## Maintenance source
 
-The current release source is `0.0.33.post7`.
+The current release source is `0.0.34rc1`.
 The artifact and certification evidence described above remain the preceding
 `0.0.29` baseline; this release identity does not establish new certification.

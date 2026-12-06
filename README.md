@@ -244,6 +244,27 @@ other tenants.
   for troubleshooting. See
   [Recovering / Regenerating Proxbox Data](docs/operations/recovering-proxbox-data.md).
 
+## What's New in v0.0.34
+
+Version `0.0.34` raises the minimum supported Python version to 3.13 and keeps
+the plugin compatible with current dependency releases, including Fernet key
+coercion for current cryptography and the current OpenTelemetry range. The
+plugin now accepts the OpenFabric SDN fabric protocol. Its only migration,
+`0111_sdn_fabric_type_openfabric`, changes migration state without changing the
+database schema.
+
+This release pairs with proxbox-api `0.0.34`. The backend now returns the
+versioned encryption-status attestation required by plugin key rotation,
+synchronizes SDN fabrics including OpenFabric, accepts the subtype values used
+by single-guest backup synchronization, validates replication job types, and
+uses the correct firewall IP set entry path for a CIDR key. Install proxbox-api
+`0.0.34` first, then install netbox-proxbox `0.0.34`, run migrations and
+`collectstatic`, and restart every NetBox application and worker process.
+
+Current source compatibility: netbox-proxbox 0.0.34rc1 requires proxbox-api 0.0.34 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post3 and netbox-sdk 0.0.13.
+
+[Release Notes - v0.0.34](docs/release-notes/version-0.0.34.md).
+
 ## What's New in v0.0.33.post7
 
 This release replaces `0.0.33.post6`, which could not load its URL
@@ -259,7 +280,7 @@ guest IP set entry update uses the correct URL, and the backend logs page
 works through plugin relay views that keep the backend key on the server.
 There is no new database migration and no backend change.
 
-Current source compatibility: netbox-proxbox 0.0.33.post7 requires proxbox-api 0.0.33.post3 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post1 and netbox-sdk 0.0.13. Deploy proxbox-api 0.0.33.post3 before the plugin.
+Release compatibility: netbox-proxbox 0.0.33.post7 requires proxbox-api 0.0.33.post3, with proxmox-sdk 0.0.16.post1 and netbox-sdk 0.0.13. Deploy proxbox-api 0.0.33.post3 before the plugin.
 
 [Release Notes - v0.0.33.post7](docs/release-notes/version-0.0.33.post7.md).
 
@@ -699,6 +720,7 @@ Full notes: [Release Notes — v0.0.18](https://emersonfelipesp.github.io/netbox
 
 | NetBox | netbox-proxbox | proxbox-api | proxbox-api internal netbox-sdk (REST only) | proxmox-sdk |
 |--------|----------------|-------------|------------|-------------|
+| 4.5.8-4.7.0 GA | v0.0.34rc1 | v0.0.34 | v0.0.13 | v0.0.16.post3 |
 | 4.5.8-4.7.0 GA | v0.0.33.post7 | v0.0.33.post3 | v0.0.13 | v0.0.16.post1 |
 | 4.5.8-4.7.0 GA | v0.0.33.post1 | v0.0.33.post1 | v0.0.13 | v0.0.16.post1 |
 | 4.5.8-4.7.0 GA | v0.0.33 | v0.0.33 | v0.0.13 | v0.0.16.post1 |
@@ -819,8 +841,8 @@ source and dependency provenance are verified by the CI matrix.
 - Verified with NetBox v4.5.8 through v4.5.10, v4.6.0 through v4.6.6, and
   exact v4.7.0 commit `5f06007e4c9bacc93ce17c1e645fc1143d60df3d`; the source
   matrix verifies release metadata and installs commit-bound, hash-checked
-  Python 3.12/Linux dependency locks
-- Python 3.12+
+  Python 3.13/Linux dependency locks
+- Python 3.13+
 - Proxmox VE 7.x, 8.x, or 9.x (PVE 9 requires `VM.GuestAgent.Audit` on the API role; see "Troubleshooting" below for the PVE 9 auth checklist)
 - Proxbox API backend as a separately deployed service (see below)
 

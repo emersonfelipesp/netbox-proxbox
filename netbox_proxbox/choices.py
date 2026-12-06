@@ -519,11 +519,13 @@ class SdnFabricTypeChoices(ChoiceSet):
     BGP = "bgp"
     VXLAN = "vxlan"
     OSPF = "ospf"
+    OPENFABRIC = "openfabric"
     CHOICES = [
         (WIREGUARD, _("WireGuard"), "purple"),
         (BGP, _("BGP"), "blue"),
         (VXLAN, _("VXLAN"), "cyan"),
         (OSPF, _("OSPF"), "green"),
+        (OPENFABRIC, _("OpenFabric"), "orange"),
     ]
 
 

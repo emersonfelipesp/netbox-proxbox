@@ -1,11 +1,13 @@
 ---
+# Pinned artifact URLs and exact shell assertions cannot be wrapped safely.
+# yamllint disable rule:line-length
 name: CI
 
 # Authoritative lightweight Gitea pre-merge gate. Pull-request code runs only
 # on the unprivileged Python runner. Real NetBox/PostgreSQL/Redis compatibility
 # remains in GitHub's django-tests matrix because this runner has no services.
 
-on:
+"on":
   push:
     branches: [main, develop]
   pull_request:
@@ -52,7 +54,7 @@ jobs:
       PROXBOX_REVIEW_BASE: ${{ github.event_name == 'push' && github.event.before || '' }}
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
         with:
           persist-credentials: false
           # The public-disclosure guard in tests/test_release_workflows.py
@@ -63,11 +65,54 @@ jobs:
         shell: bash
         run: bash ci/clean-generated-workspace.sh startup
 
+      - name: Bootstrap pinned uv and CPython 3.13.14
+        shell: bash
+        run: |
+          set -euo pipefail
+          RUNNER_TEMP="${RUNNER_TEMP:-$(mktemp -d)}"
+          BOOTSTRAP_ROOT="${RUNNER_TEMP}/uv-bootstrap"
+          UV_PYTHON_INSTALL_DIR="${RUNNER_TEMP}/uv-python"
+          UV_ARCHIVE="${RUNNER_TEMP}/uv-x86_64-unknown-linux-gnu.tar.gz"
+          UV_URL="https://releases.astral.sh/github/uv/releases/download/0.11.28/uv-x86_64-unknown-linux-gnu.tar.gz"
+          UV_SHA256="e490a6464492183c5d4534a5527fb4440f7f2bb2f228162ad7e4afe076dc0224"
+          test "$(uname -m)" = "x86_64"
+          test ! -e "${BOOTSTRAP_ROOT}"
+          mkdir -m 0700 "${BOOTSTRAP_ROOT}"
+          curl --proto '=https' --tlsv1.2 --fail --location \
+            --silent --show-error --max-filesize 104857600 \
+            --output "${UV_ARCHIVE}" "${UV_URL}"
+          printf '%s  %s\n' "${UV_SHA256}" "${UV_ARCHIVE}" \
+            | sha256sum --check --strict
+          tar -xzf "${UV_ARCHIVE}" -C "${BOOTSTRAP_ROOT}" \
+            --no-same-owner --strip-components=1 \
+            uv-x86_64-unknown-linux-gnu/uv
+          chmod 0755 "${BOOTSTRAP_ROOT}/uv"
+          test "$("${BOOTSTRAP_ROOT}/uv" --version | cut -d' ' -f1-2)" = "uv 0.11.28"
+          # --no-bin prevents an untracked python3.13 symlink under the
+          # workspace HOME. Keep the managed interpreter in runner scratch.
+          UV_PYTHON_DOWNLOADS=automatic UV_PYTHON_INSTALL_DIR="${UV_PYTHON_INSTALL_DIR}" \
+            "${BOOTSTRAP_ROOT}/uv" python install --no-bin 3.13.14
+          export UV_PYTHON_INSTALL_DIR
+          PYTHON_BIN="$("${BOOTSTRAP_ROOT}/uv" python find 3.13.14)"
+          case "${PYTHON_BIN}" in
+            "${UV_PYTHON_INSTALL_DIR}"/*) ;;
+            *) echo "Unexpected interpreter location: ${PYTHON_BIN}" >&2; exit 1 ;;
+          esac
+          "${PYTHON_BIN}" - <<'PY'
+          import platform
+          import sys
+
+          assert sys.version_info[:3] == (3, 13, 14)
+          assert platform.python_implementation() == "CPython"
+          PY
+          echo "UV_BIN=${BOOTSTRAP_ROOT}/uv" >> "${GITHUB_ENV}"
+          echo "UV_PYTHON_INSTALL_DIR=${UV_PYTHON_INSTALL_DIR}" >> "${GITHUB_ENV}"
+
       - name: Install locked quality and test environment
         shell: bash
         run: |
           set -euo pipefail
-          command -v uv
+          test "$("${UV_BIN}" --version | cut -d' ' -f1-2)" = "uv 0.11.28"
           # The disclosure guard in tests/test_release_workflows.py keys its
           # fail-closed path on these markers; print them so a run's log shows
           # which ones this runner exports.
@@ -78,10 +123,10 @@ jobs:
           printf 'runner_capacity available_kib=%s required_kib=%s\n' \
             "$available_kib" "$required_kib"
           test "$available_kib" -ge "$required_kib"
-          uv venv --python 3.12 .venv
+          "${UV_BIN}" venv --python 3.13.14 .venv
           # The optional `dev` extra owns lint/type tools. The dependency-group
           # named `dev` owns MkDocs and belongs only in docs-and-package.
-          uv sync --no-dev --extra test --extra dev --extra cli --extra e2e --locked
+          "${UV_BIN}" sync --no-dev --extra test --extra dev --extra cli --extra e2e --locked
 
       - name: Ruff lint and format
         shell: bash
@@ -133,7 +178,7 @@ jobs:
       UV_PYTHON_DOWNLOADS: never
     steps:
       - name: Checkout
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
         with:
           persist-credentials: false
 
@@ -141,19 +186,62 @@ jobs:
         shell: bash
         run: bash ci/clean-generated-workspace.sh startup
 
+      - name: Bootstrap pinned uv and CPython 3.13.14
+        shell: bash
+        run: |
+          set -euo pipefail
+          RUNNER_TEMP="${RUNNER_TEMP:-$(mktemp -d)}"
+          BOOTSTRAP_ROOT="${RUNNER_TEMP}/uv-bootstrap"
+          UV_PYTHON_INSTALL_DIR="${RUNNER_TEMP}/uv-python"
+          UV_ARCHIVE="${RUNNER_TEMP}/uv-x86_64-unknown-linux-gnu.tar.gz"
+          UV_URL="https://releases.astral.sh/github/uv/releases/download/0.11.28/uv-x86_64-unknown-linux-gnu.tar.gz"
+          UV_SHA256="e490a6464492183c5d4534a5527fb4440f7f2bb2f228162ad7e4afe076dc0224"
+          test "$(uname -m)" = "x86_64"
+          test ! -e "${BOOTSTRAP_ROOT}"
+          mkdir -m 0700 "${BOOTSTRAP_ROOT}"
+          curl --proto '=https' --tlsv1.2 --fail --location \
+            --silent --show-error --max-filesize 104857600 \
+            --output "${UV_ARCHIVE}" "${UV_URL}"
+          printf '%s  %s\n' "${UV_SHA256}" "${UV_ARCHIVE}" \
+            | sha256sum --check --strict
+          tar -xzf "${UV_ARCHIVE}" -C "${BOOTSTRAP_ROOT}" \
+            --no-same-owner --strip-components=1 \
+            uv-x86_64-unknown-linux-gnu/uv
+          chmod 0755 "${BOOTSTRAP_ROOT}/uv"
+          test "$("${BOOTSTRAP_ROOT}/uv" --version | cut -d' ' -f1-2)" = "uv 0.11.28"
+          # --no-bin prevents an untracked python3.13 symlink under the
+          # workspace HOME. Keep the managed interpreter in runner scratch.
+          UV_PYTHON_DOWNLOADS=automatic UV_PYTHON_INSTALL_DIR="${UV_PYTHON_INSTALL_DIR}" \
+            "${BOOTSTRAP_ROOT}/uv" python install --no-bin 3.13.14
+          export UV_PYTHON_INSTALL_DIR
+          PYTHON_BIN="$("${BOOTSTRAP_ROOT}/uv" python find 3.13.14)"
+          case "${PYTHON_BIN}" in
+            "${UV_PYTHON_INSTALL_DIR}"/*) ;;
+            *) echo "Unexpected interpreter location: ${PYTHON_BIN}" >&2; exit 1 ;;
+          esac
+          "${PYTHON_BIN}" - <<'PY'
+          import platform
+          import sys
+
+          assert sys.version_info[:3] == (3, 13, 14)
+          assert platform.python_implementation() == "CPython"
+          PY
+          echo "UV_BIN=${BOOTSTRAP_ROOT}/uv" >> "${GITHUB_ENV}"
+          echo "UV_PYTHON_INSTALL_DIR=${UV_PYTHON_INSTALL_DIR}" >> "${GITHUB_ENV}"
+
       - name: Install documentation and packaging environment
         shell: bash
         run: |
           set -euo pipefail
-          command -v uv
+          test "$("${UV_BIN}" --version | cut -d' ' -f1-2)" = "uv 0.11.28"
           required_kib=393216
           available_kib="$(df -Pk . | awk 'NR == 2 {print $4}')"
           [[ "$available_kib" =~ ^[0-9]+$ ]]
           printf 'runner_capacity available_kib=%s required_kib=%s\n' \
             "$available_kib" "$required_kib"
           test "$available_kib" -ge "$required_kib"
-          uv venv --python 3.12 .venv
-          uv sync --group dev --group publish --locked
+          "${UV_BIN}" venv --python 3.13.14 .venv
+          "${UV_BIN}" sync --group dev --group publish --locked
 
       - name: Build strict documentation
         shell: bash
@@ -173,6 +261,122 @@ jobs:
           .venv/bin/twine check dist/*
 
       - name: Clean docs and package environment
+        if: always()
+        shell: bash
+        run: bash ci/clean-generated-workspace.sh cleanup
+
+  unlocked-dependencies:
+    name: Highest-resolvable dependency regressions
+    needs: docs-and-package
+    runs-on: ci-untrusted-python312
+    timeout-minutes: 35
+    env:
+      HOME: ${{ github.workspace }}
+      UV_NO_CACHE: "1"
+      UV_PYTHON_DOWNLOADS: never
+      CI: "true"
+      GITHUB_EVENT_NAME: ${{ github.event_name }}
+      GITHUB_BASE_REF: ${{ github.base_ref }}
+      GITHUB_REF: ${{ github.ref }}
+      PROXBOX_REVIEW_BASE: ${{ github.event_name == 'push' && github.event.before || '' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Reset generated workspace state
+        shell: bash
+        run: bash ci/clean-generated-workspace.sh startup
+
+      - name: Bootstrap pinned uv and CPython 3.13.14
+        shell: bash
+        run: |
+          set -euo pipefail
+          RUNNER_TEMP="${RUNNER_TEMP:-$(mktemp -d)}"
+          BOOTSTRAP_ROOT="${RUNNER_TEMP}/uv-bootstrap"
+          UV_PYTHON_INSTALL_DIR="${RUNNER_TEMP}/uv-python"
+          UV_ARCHIVE="${RUNNER_TEMP}/uv-x86_64-unknown-linux-gnu.tar.gz"
+          UV_URL="https://releases.astral.sh/github/uv/releases/download/0.11.28/uv-x86_64-unknown-linux-gnu.tar.gz"
+          UV_SHA256="e490a6464492183c5d4534a5527fb4440f7f2bb2f228162ad7e4afe076dc0224"
+          test "$(uname -m)" = "x86_64"
+          test ! -e "${BOOTSTRAP_ROOT}"
+          mkdir -m 0700 "${BOOTSTRAP_ROOT}"
+          curl --proto '=https' --tlsv1.2 --fail --location \
+            --silent --show-error --max-filesize 104857600 \
+            --output "${UV_ARCHIVE}" "${UV_URL}"
+          printf '%s  %s\n' "${UV_SHA256}" "${UV_ARCHIVE}" \
+            | sha256sum --check --strict
+          tar -xzf "${UV_ARCHIVE}" -C "${BOOTSTRAP_ROOT}" \
+            --no-same-owner --strip-components=1 \
+            uv-x86_64-unknown-linux-gnu/uv
+          chmod 0755 "${BOOTSTRAP_ROOT}/uv"
+          test "$("${BOOTSTRAP_ROOT}/uv" --version | cut -d' ' -f1-2)" = "uv 0.11.28"
+          # --no-bin prevents an untracked python3.13 symlink under the
+          # workspace HOME. Keep the managed interpreter in runner scratch.
+          UV_PYTHON_DOWNLOADS=automatic UV_PYTHON_INSTALL_DIR="${UV_PYTHON_INSTALL_DIR}" \
+            "${BOOTSTRAP_ROOT}/uv" python install --no-bin 3.13.14
+          export UV_PYTHON_INSTALL_DIR
+          PYTHON_BIN="$("${BOOTSTRAP_ROOT}/uv" python find 3.13.14)"
+          case "${PYTHON_BIN}" in
+            "${UV_PYTHON_INSTALL_DIR}"/*) ;;
+            *) echo "Unexpected interpreter location: ${PYTHON_BIN}" >&2; exit 1 ;;
+          esac
+          "${PYTHON_BIN}" - <<'PY'
+          import platform
+          import sys
+
+          assert sys.version_info[:3] == (3, 13, 14)
+          assert platform.python_implementation() == "CPython"
+          PY
+          echo "UV_BIN=${BOOTSTRAP_ROOT}/uv" >> "${GITHUB_ENV}"
+          echo "UV_PYTHON_INSTALL_DIR=${UV_PYTHON_INSTALL_DIR}" >> "${GITHUB_ENV}"
+
+      - name: Install highest-resolvable test environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$("${UV_BIN}" --version | cut -d' ' -f1-2)" = "uv 0.11.28"
+          required_kib=393216
+          available_kib="$(df -Pk . | awk 'NR == 2 {print $4}')"
+          [[ "$available_kib" =~ ^[0-9]+$ ]]
+          printf 'runner_capacity available_kib=%s required_kib=%s\n' \
+            "$available_kib" "$required_kib"
+          test "$available_kib" -ge "$required_kib"
+          "${UV_BIN}" venv --python 3.13.14 .venv
+          "${UV_BIN}" pip install --python .venv --refresh --resolution highest \
+            -e ".[test,e2e,cli]"
+
+      - name: Verify dependency compatibility targets
+        shell: bash
+        run: |
+          set -euo pipefail
+          .venv/bin/python - <<'PY'
+          from importlib.metadata import version
+
+          from packaging.version import Version
+
+          minimums = {
+              "cryptography": "51",
+              "fastapi": "0.165",
+              "opentelemetry-api": "1.46",
+              "opentelemetry-sdk": "1.46",
+          }
+          for package, minimum in minimums.items():
+              resolved = version(package)
+              print(f"{package}=={resolved}")
+              assert Version(resolved) >= Version(minimum)
+          PY
+
+      - name: Run mocked suite against highest dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --version
+          .venv/bin/python -m pytest -p no:django -q -rs tests
+
+      - name: Clean highest-resolvable environment
         if: always()
         shell: bash
         run: bash ci/clean-generated-workspace.sh cleanup

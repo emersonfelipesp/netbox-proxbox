@@ -10,6 +10,22 @@ ROOT = Path(__file__).resolve().parents[1]
 MODELS = ROOT / "netbox_proxbox" / "models"
 RECOVERY = ROOT / "netbox_proxbox" / "services" / "encryption_recovery.py"
 MIGRATIONS = ROOT / "netbox_proxbox" / "migrations"
+BACKEND_ENCRYPTION_STATUS_FIELDS = frozenset(
+    {
+        "configured",
+        "source",
+        "attestation_version",
+        "active_key_source",
+        "encrypted_credentials_verified",
+    }
+)
+BACKEND_ENCRYPTION_ATTESTATION_FIELDS = frozenset(
+    {
+        "attestation_version",
+        "active_key_source",
+        "encrypted_credentials_verified",
+    }
+)
 
 
 def _migration_containing(operation_fragment: str) -> str:
@@ -56,6 +72,44 @@ def _encrypted_model_fields() -> set[tuple[str, str]]:
                 ):
                     fields.add((class_node.name, target.id))
     return fields
+
+
+def _backend_encryption_attestation_fields() -> set[str]:
+    """Return the literal backend encryption-status fields consumed by rotation."""
+
+    module = ast.parse(RECOVERY.read_text())
+    function = next(
+        node
+        for node in module.body
+        if isinstance(node, ast.FunctionDef)
+        and node.name == "_assert_backends_use_independent_encryption"
+    )
+    return {
+        str(call.args[0].value)
+        for call in ast.walk(function)
+        if isinstance(call, ast.Call)
+        and isinstance(call.func, ast.Attribute)
+        and isinstance(call.func.value, ast.Name)
+        and call.func.value.id == "payload"
+        and call.func.attr == "get"
+        and call.args
+        and isinstance(call.args[0], ast.Constant)
+        and isinstance(call.args[0].value, str)
+    }
+
+
+def test_backend_encryption_status_response_contract_is_fixed() -> None:
+    assert BACKEND_ENCRYPTION_STATUS_FIELDS == {
+        "configured",
+        "source",
+        "attestation_version",
+        "active_key_source",
+        "encrypted_credentials_verified",
+    }
+    assert _backend_encryption_attestation_fields() == (
+        BACKEND_ENCRYPTION_ATTESTATION_FIELDS
+    )
+    assert BACKEND_ENCRYPTION_ATTESTATION_FIELDS < BACKEND_ENCRYPTION_STATUS_FIELDS
 
 
 def _registry_fields() -> tuple[

@@ -50,6 +50,14 @@ def test_image_installs_exact_resolved_releases() -> None:
     assert "PROXBOX_API_PYTHON=3.13" in dockerfile
 
 
+def test_backend_install_uses_the_backend_telemetry_range() -> None:
+    dockerfile = _read("Dockerfile.oci")
+
+    assert "proxbox-api-otel.constraints.txt" not in dockerfile
+    assert "UV_CONSTRAINT=" not in dockerfile
+    assert not (ROOT / "oci" / "proxbox-api-otel.constraints.txt").exists()
+
+
 def test_image_installs_releases_through_the_bounded_retry_helper() -> None:
     dockerfile = _read("Dockerfile.oci")
     helper = "/usr/local/sbin/proxbox-stack-install-exact"
@@ -764,7 +772,7 @@ def test_committed_compatibility_table_pairs_the_current_package_version() -> No
 
     assert resolve_oci_versions.paired_backend_version(
         source_version, ROOT / "COMPATIBILITY.md"
-    ) == Version("0.0.33.post3")
+    ) == Version("0.0.34")
 
 
 def test_deleting_current_pairing_row_is_rejected(

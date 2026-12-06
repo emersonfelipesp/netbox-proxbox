@@ -1,6 +1,11 @@
 # netbox-proxbox Repository Guide
 
-Current source: netbox-proxbox 0.0.33.post7 requires proxbox-api 0.0.33.post3 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), deployed before the plugin. The netbox-sdk dependency remains proxbox-api's REST dependency only and does not provide the semantic MCP bridge.
+The current source requires Python 3.13 or newer for the main distribution and
+every separately packaged component. Use Python 3.13 for development, lock
+generation, CI, and repository-owned runtimes. Keep historical release records
+unchanged.
+
+Current source: netbox-proxbox 0.0.34rc1 requires proxbox-api 0.0.34 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), deployed before the plugin. The netbox-sdk dependency remains proxbox-api's REST dependency only and does not provide the semantic MCP bridge.
 
 > **LLM Agent Safety:** Before any destruction-adjacent operation, read
 > `AGENTS.md` § "LLM Agent Safety Guardrails". Automated agents may inspect and
@@ -100,19 +105,19 @@ depends on the backend network parser.
 ## Supported versions
 
 The certified stable NetBox range is `4.5.8` through `4.7.99` (the whole 4.7 series is admitted by the numeric gate; CI verifies GA `4.7.0`). The current
-plugin version is `0.0.33.post7`.
+plugin version is `0.0.34rc1`.
 
-Current source compatibility: netbox-proxbox 0.0.33.post7 requires proxbox-api 0.0.33.post3 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post1 and netbox-sdk 0.0.13. The netbox-sdk version is proxbox-api's REST dependency only and does not provide the semantic MCP bridge.
+Current source compatibility: netbox-proxbox 0.0.34rc1 requires proxbox-api 0.0.34 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post3 and netbox-sdk 0.0.13. The netbox-sdk version is proxbox-api's REST dependency only and does not provide the semantic MCP bridge.
 
 The documented released runtime pairing for this release line is
-netbox-proxbox 0.0.33.post7 <-> proxbox-api 0.0.33.post3 <-> proxmox-sdk 0.0.16.post1
+netbox-proxbox 0.0.34rc1 <-> proxbox-api 0.0.34 <-> proxmox-sdk 0.0.16.post3
 <-> netbox-sdk 0.0.13. Preserve release-note and compatibility rows as
 historical records unless a release workflow changes them.
 
-Current released runtime requirement: deploy proxbox-api 0.0.33.post3 before netbox-proxbox 0.0.33.post7. The proxmox-sdk and netbox-sdk versions are 0.0.16.post1 and 0.0.13 respectively. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
+Current released runtime requirement: deploy proxbox-api 0.0.34 before netbox-proxbox 0.0.34rc1. The proxmox-sdk and netbox-sdk versions are 0.0.16.post3 and 0.0.13 respectively. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
 
 CI pairing: the E2E Docker, page-coverage, documentation-screenshot, and
-release-validation defaults select proxbox-api `0.0.33.post3`. These are intended
+release-validation defaults select proxbox-api `0.0.34`. These are intended
 source selections, not evidence that the backend package or image is public.
 Verify backend publication and qualification before candidate publication or
 ordinary E2E execution. E2E uses the exact published image by default; source-head
@@ -150,8 +155,9 @@ pins unchanged. See `docs/developer/ci-e2e-workflows.md` for the contract.
   material reads require object-level reveal access and the exact enabled
   assignment. Provider writes and supported assignment cleanup run inside one
   settings-first transaction; raw deletes refuse remaining provider state.
-  Migration `0110_legacy_field_visibility_and_session_concurrency` is the current
-  schema tip. It sets the surviving legacy Proxbox custom fields to `if-set`
+  Migration `0111_sdn_fabric_type_openfabric` is the current schema tip. It adds
+  the `openfabric` choice to the SDN fabric type field and changes no column or
+  row. It follows `0110_legacy_field_visibility_and_session_concurrency`, which sets the surviving legacy Proxbox custom fields to `if-set`
   visibility and adds the `session_acquire_concurrency` plugin setting, which
   proxbox-api reads to bound concurrent Proxmox session opens. It follows
   `0109_guest_uid_identity`, which follows the

@@ -259,33 +259,33 @@ _COMMON_NETBOX_MATRIX_FLOORS = {
     "urllib3": "2.8.0",
 }
 NETBOX_MATRIX_SECURITY_FLOORS = {
-    "v4.5.8-py312-linux-x86_64.in": {
+    "v4.5.8-py313-linux-x86_64.in": {
         "django": "5.2.17",
         **_COMMON_NETBOX_MATRIX_FLOORS,
     },
-    "v4.5.10-py312-linux-x86_64.in": {
+    "v4.5.10-py313-linux-x86_64.in": {
         "django": "5.2.17",
         **_COMMON_NETBOX_MATRIX_FLOORS,
     },
-    "v4.6.0-py312-linux-x86_64.in": {
+    "v4.6.0-py313-linux-x86_64.in": {
         "django": "6.0.8",
         **_COMMON_NETBOX_MATRIX_FLOORS,
     },
-    "v4.6.6-py312-linux-x86_64.in": {
+    "v4.6.6-py313-linux-x86_64.in": {
         "django": "6.0.8",
         **_COMMON_NETBOX_MATRIX_FLOORS,
     },
-    "v4.7.0-beta2-py312-linux-x86_64.in": {
+    "v4.7.0-beta2-py313-linux-x86_64.in": {
         "django": "6.1.1",
         **_COMMON_NETBOX_MATRIX_FLOORS,
     },
-    "v4.7.0-py312-linux-x86_64.in": {
+    "v4.7.0-py313-linux-x86_64.in": {
         "django": "6.1.1",
         **_COMMON_NETBOX_MATRIX_FLOORS,
     },
 }
 NETBOX_MATRIX_AUTH_CHAINS = {
-    "v4.5.8-py312-linux-x86_64.in": {
+    "v4.5.8-py313-linux-x86_64.in": {
         "oauthlib": "4.0.1",
         "pyjwt": "2.15.0",
         "requests": "2.34.2",
@@ -293,7 +293,7 @@ NETBOX_MATRIX_AUTH_CHAINS = {
         "social-auth-core": "6.2.0",
         "urllib3": "2.8.0",
     },
-    "v4.5.10-py312-linux-x86_64.in": {
+    "v4.5.10-py313-linux-x86_64.in": {
         "oauthlib": "4.0.1",
         "pyjwt": "2.15.0",
         "requests": "2.34.2",
@@ -301,7 +301,7 @@ NETBOX_MATRIX_AUTH_CHAINS = {
         "social-auth-core": "6.2.0",
         "urllib3": "2.8.0",
     },
-    "v4.6.0-py312-linux-x86_64.in": {
+    "v4.6.0-py313-linux-x86_64.in": {
         "oauthlib": "4.0.1",
         "pyjwt": "2.15.0",
         "requests": "2.34.2",
@@ -309,7 +309,7 @@ NETBOX_MATRIX_AUTH_CHAINS = {
         "social-auth-core": "6.2.0",
         "urllib3": "2.8.0",
     },
-    "v4.6.6-py312-linux-x86_64.in": {
+    "v4.6.6-py313-linux-x86_64.in": {
         "oauthlib": "4.0.1",
         "pyjwt": "2.15.0",
         "requests": "2.34.2",
@@ -317,7 +317,7 @@ NETBOX_MATRIX_AUTH_CHAINS = {
         "social-auth-core": "6.2.0",
         "urllib3": "2.8.0",
     },
-    "v4.7.0-beta2-py312-linux-x86_64.in": {
+    "v4.7.0-beta2-py313-linux-x86_64.in": {
         "oauthlib": "4.0.1",
         "pyjwt": "2.15.0",
         "requests": "2.34.2",
@@ -325,7 +325,7 @@ NETBOX_MATRIX_AUTH_CHAINS = {
         "social-auth-core": "6.2.0",
         "urllib3": "2.8.0",
     },
-    "v4.7.0-py312-linux-x86_64.in": {
+    "v4.7.0-py313-linux-x86_64.in": {
         "oauthlib": "4.0.1",
         "pyjwt": "2.15.0",
         "requests": "2.34.2",
@@ -426,15 +426,15 @@ NETBOX_MATRIX_SECURITY_ADVISORIES = {
 # all: a lock that silently drops a package it still installs would otherwise
 # pass. Transcribed from the published advisories through 2026-10-21.
 _ALL_MATRIX_LOCKS = (
-    "v4.5.8-py312-linux-x86_64.txt",
-    "v4.5.10-py312-linux-x86_64.txt",
-    "v4.6.0-py312-linux-x86_64.txt",
-    "v4.6.6-py312-linux-x86_64.txt",
-    "v4.6.6-pdm-3408441672bf-py312-linux-x86_64.txt",
-    "v4.7.0-beta2-py312-linux-x86_64.txt",
-    "v4.7.0-py312-linux-x86_64.txt",
-    "v4.7.0-all-companions-py312-linux-x86_64.txt",
-    "v4.7.0-openbao-58677ef-py312-linux-x86_64.txt",
+    "v4.5.8-py313-linux-x86_64.txt",
+    "v4.5.10-py313-linux-x86_64.txt",
+    "v4.6.0-py313-linux-x86_64.txt",
+    "v4.6.6-py313-linux-x86_64.txt",
+    "v4.6.6-pdm-3408441672bf-py313-linux-x86_64.txt",
+    "v4.7.0-beta2-py313-linux-x86_64.txt",
+    "v4.7.0-py313-linux-x86_64.txt",
+    "v4.7.0-all-companions-py313-linux-x86_64.txt",
+    "v4.7.0-openbao-58677ef-py313-linux-x86_64.txt",
 )
 UV_LOCK = "uv.lock"
 TRANSITIVE_LOCK_FLOORS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] = {
@@ -448,8 +448,8 @@ TRANSITIVE_LOCK_FLOORS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] 
         "3.14.4",
         SECURITY_FLOORS["aiohttp"].advisories,
         (
-            "v4.6.6-pdm-3408441672bf-py312-linux-x86_64.txt",
-            "v4.7.0-all-companions-py312-linux-x86_64.txt",
+            "v4.6.6-pdm-3408441672bf-py313-linux-x86_64.txt",
+            "v4.7.0-all-companions-py313-linux-x86_64.txt",
             UV_LOCK,
         ),
     ),
@@ -470,9 +470,9 @@ TRANSITIVE_LOCK_FLOORS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] 
         "84.1.0",
         ("GHSA-xmj3-9gf7-h52w",),  # namespace_packages.txt path escape
         (
-            "v4.6.6-pdm-3408441672bf-py312-linux-x86_64.txt",
-            "v4.7.0-all-companions-py312-linux-x86_64.txt",
-            "v4.7.0-openbao-58677ef-py312-linux-x86_64.txt",
+            "v4.6.6-pdm-3408441672bf-py313-linux-x86_64.txt",
+            "v4.7.0-all-companions-py313-linux-x86_64.txt",
+            "v4.7.0-openbao-58677ef-py313-linux-x86_64.txt",
             UV_LOCK,
         ),
     ),
@@ -498,8 +498,8 @@ TRANSITIVE_LOCK_FLOORS: dict[str, tuple[str, tuple[str, ...], tuple[str, ...]]] 
         "6.9.1",
         ("GHSA-54p9-h82j-f925",),  # items-view union/subtraction reference leak
         (
-            "v4.6.6-pdm-3408441672bf-py312-linux-x86_64.txt",
-            "v4.7.0-all-companions-py312-linux-x86_64.txt",
+            "v4.6.6-pdm-3408441672bf-py313-linux-x86_64.txt",
+            "v4.7.0-all-companions-py313-linux-x86_64.txt",
             UV_LOCK,
         ),
     ),
@@ -1124,9 +1124,9 @@ def test_netbox_matrix_inputs_and_locks_enforce_security_floors(
 # the base input it extends, or a coherent-looking regeneration could
 # reintroduce a vulnerable dependency that only the companion cell installs.
 NETBOX_COMPANION_LOCKS = {
-    "v4.6.6-pdm-3408441672bf-py312-linux-x86_64.txt": "v4.6.6-py312-linux-x86_64.in",
-    "v4.7.0-all-companions-py312-linux-x86_64.txt": "v4.7.0-py312-linux-x86_64.in",
-    "v4.7.0-openbao-58677ef-py312-linux-x86_64.txt": "v4.7.0-py312-linux-x86_64.in",
+    "v4.6.6-pdm-3408441672bf-py313-linux-x86_64.txt": "v4.6.6-py313-linux-x86_64.in",
+    "v4.7.0-all-companions-py313-linux-x86_64.txt": "v4.7.0-py313-linux-x86_64.in",
+    "v4.7.0-openbao-58677ef-py313-linux-x86_64.txt": "v4.7.0-py313-linux-x86_64.in",
 }
 
 
@@ -1188,8 +1188,8 @@ def test_netbox_companion_lock_downgrade_is_rejected(
 @pytest.mark.parametrize(
     ("filename", "vulnerable"),
     [
-        ("v4.5.8-py312-linux-x86_64.in", "6.0.7"),
-        ("v4.6.6-py312-linux-x86_64.in", "6.1.0"),
+        ("v4.5.8-py313-linux-x86_64.in", "6.0.7"),
+        ("v4.6.6-py313-linux-x86_64.in", "6.1.0"),
     ],
 )
 def test_netbox_matrix_lock_off_series_django_is_rejected(
@@ -1231,7 +1231,7 @@ def test_netbox_matrix_input_provenance_bypasses_are_rejected(
     message: str,
 ) -> None:
     """Prove that stale locks, inactive markers, and direct URLs fail closed."""
-    input_path = NETBOX_REQUIREMENTS_DIR / "v4.5.10-py312-linux-x86_64.in"
+    input_path = NETBOX_REQUIREMENTS_DIR / "v4.5.10-py313-linux-x86_64.in"
     input_specs = _matrix_input_specs(input_path)
     mutated_specs = [replacement if spec == original else spec for spec in input_specs]
     lock_versions = _matrix_lock_versions(input_path.with_suffix(".txt"))
@@ -1245,7 +1245,7 @@ def test_netbox_matrix_lock_provenance_bypasses_are_rejected(
     tmp_path: Path, mutation: str
 ) -> None:
     """Reject non-index artifacts and unreviewed indexes in generated locks."""
-    source = NETBOX_REQUIREMENTS_DIR / "v4.5.10-py312-linux-x86_64.txt"
+    source = NETBOX_REQUIREMENTS_DIR / "v4.5.10-py313-linux-x86_64.txt"
     lock_text = source.read_text(encoding="utf-8")
     if mutation == "direct-url":
         lock_text = lock_text.replace(

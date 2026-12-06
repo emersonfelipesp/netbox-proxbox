@@ -78,7 +78,7 @@ def test_migration_graph_has_exactly_one_leaf() -> None:
         "This normally means two branches added a migration against the same "
         "parent. Renumber the later one and depend it on the earlier."
     )
-    assert leaves == ["0110_legacy_field_visibility_and_session_concurrency"]
+    assert leaves == ["0111_sdn_fabric_type_openfabric"]
 
 
 def test_release_migration_replaces_development_lineage() -> None:

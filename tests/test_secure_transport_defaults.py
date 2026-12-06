@@ -172,3 +172,16 @@ def test_key_aliases_match_on_decoded_key_material(encryption) -> None:
     assert encryption.keys_match("A" * 43 + "=", "A" * 42 + "B=")
     assert encryption.keys_match(canonical, standard_alphabet)
     assert not encryption.keys_match(canonical, "A" * 43 + "=")
+
+
+def test_legacy_standard_alphabet_key_preserves_ciphertext(encryption) -> None:
+    """Legacy key spelling must interoperate without rewriting stored values."""
+    material = b"\xfb" * 32
+    canonical = base64.urlsafe_b64encode(material).decode("ascii")
+    standard_alphabet = base64.b64encode(material).decode("ascii")
+
+    existing_ciphertext = encryption.encrypt("existing", key=canonical)
+    assert encryption.decrypt(existing_ciphertext, key=standard_alphabet) == "existing"
+
+    new_ciphertext = encryption.encrypt("new", key=standard_alphabet)
+    assert encryption.decrypt(new_ciphertext, key=canonical) == "new"

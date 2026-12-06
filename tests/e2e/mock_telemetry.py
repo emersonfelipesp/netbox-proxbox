@@ -6,7 +6,6 @@ from weakref import WeakSet
 
 from fastapi.telemetry import TelemetryConfig
 from opentelemetry import _logs, trace
-from opentelemetry._logs._internal import ProxyLoggerProvider
 from opentelemetry.context import Context
 from opentelemetry.sdk._logs import (
     LoggerProvider,
@@ -14,6 +13,11 @@ from opentelemetry.sdk._logs import (
     ReadWriteLogRecord,
 )
 from opentelemetry.sdk.trace import Span, SpanProcessor, TracerProvider
+
+try:
+    from opentelemetry.logs._internal import ProxyLoggerProvider
+except ModuleNotFoundError:
+    from opentelemetry._logs._internal import ProxyLoggerProvider
 
 _log_providers: WeakSet[LoggerProvider] = WeakSet()
 _trace_providers: WeakSet[TracerProvider] = WeakSet()
@@ -36,7 +40,7 @@ class ExceptionPrivacyProcessor(LogRecordProcessor):
                 attributes.pop("exception.stacktrace", None)
                 log_record.log_record.attributes = attributes
 
-    def shutdown(self) -> None:
+    def shutdown(self, timeout_millis: int = 30000) -> None:  # noqa: ARG002
         """No resources are owned by this processor."""
 
     def force_flush(self, timeout_millis: int = 30000) -> bool:  # noqa: ARG002

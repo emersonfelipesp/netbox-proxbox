@@ -4,10 +4,10 @@ The Django compatibility matrix checks out immutable NetBox commits and then
 installs the matching lock in this directory. Each `.in` file starts from the
 `requirements.txt` in the commit named by its matrix row and applies the
 minimum reviewed security overrides needed for that supported lane. The
-row `.txt` file is a Python 3.12/Linux x86_64 resolution with artifact hashes.
-Every row also resolves `netbox-proxbox-test-py312.in`, which mirrors the
+row `.txt` file is a Python 3.13/Linux x86_64 resolution with artifact hashes.
+Every row also resolves `netbox-proxbox-test-py313.in`, which mirrors the
 plugin runtime and test metadata. The PDM row additionally resolves the pinned
-companion metadata in `netbox-pdm-3408441672bf-py312.in` and uses its distinct
+companion metadata in `netbox-pdm-3408441672bf-py313.in` and uses its distinct
 composed lock.
 
 The workflow independently verifies the checked-out commit, release metadata,
@@ -22,10 +22,10 @@ provenance without keeping known-vulnerable versions in an installable
 requirements manifest.
 
 The NetBox 4.7 OpenBao assignment cell additionally resolves
-`netbox-openbao-58677ef-py312.in`, checks out the exact netbox-openbao and
+`netbox-openbao-58677ef-py313.in`, checks out the exact netbox-openbao and
 netbox-rpc commits named there, verifies both source identities and pyproject
 digests, and installs them with `--no-deps`. Its distinct lock is
-`v4.7.0-openbao-58677ef-py312-linux-x86_64.txt`.
+`v4.7.0-openbao-58677ef-py313-linux-x86_64.txt`.
 
 The security-floor regression test currently enforces these minimum versions
 in every affected matrix input and lock:
@@ -77,7 +77,7 @@ vulnerable 5.x line, so these are reviewed matrix overrides.
 Regression tests require every direct `.in` declaration—not only the packages
 with a published security floor—to exist in the adjacent lock and accept its
 stable exact version. Direct URLs and environment markers are forbidden in
-these fixed Python 3.12/Linux x86_64 inputs so every declaration is resolved
+these fixed Python 3.13/Linux x86_64 inputs so every declaration is resolved
 through the reviewed first-index policy and applies to the tested lane. Every
 non-comment top-level install line in each generated `.txt` lock must be an
 exact `name==version` index pin. Direct URLs, VCS or local-path installs, and
@@ -91,19 +91,19 @@ raised. Start by copying the matching upstream `requirements.txt` into the
 version:
 
 ```shell
-uv pip compile ci/netbox-requirements/<tag>-py312-linux-x86_64.in \
-  ci/netbox-requirements/netbox-proxbox-test-py312.in \
+uv pip compile ci/netbox-requirements/<tag>-py313-linux-x86_64.in \
+  ci/netbox-requirements/netbox-proxbox-test-py313.in \
   --generate-hashes \
-  --python-version 3.12.13 \
+  --python-version 3.13.14 \
   --python-platform x86_64-unknown-linux-gnu \
   --default-index https://pypi.org/simple \
   --index-strategy first-index \
-  --output-file ci/netbox-requirements/<tag>-py312-linux-x86_64.txt
+  --output-file ci/netbox-requirements/<tag>-py313-linux-x86_64.txt
 ```
 
 For the PDM row, add
-`ci/netbox-requirements/netbox-pdm-3408441672bf-py312.in` and write the
-distinct `v4.6.6-pdm-3408441672bf-py312-linux-x86_64.txt` output. Runtime,
+`ci/netbox-requirements/netbox-pdm-3408441672bf-py313.in` and write the
+distinct `v4.6.6-pdm-3408441672bf-py313-linux-x86_64.txt` output. Runtime,
 test, and build-system requirements belong in the reviewed inputs. When project
 or companion metadata changes, update its reviewed input and checksum before
 regenerating; never let the editable install perform a second, unhashed

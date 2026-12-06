@@ -49,8 +49,9 @@ class DecryptionFailed(EncryptionError):
 def _coerce_fernet_key(raw: str) -> bytes:
     """Return a 44-byte url-safe base64 Fernet key derived from ``raw``.
 
-    Accepts the already-canonical Fernet key form (44 url-safe base64 chars)
-    or a 32-byte raw secret that we url-safe base64 encode ourselves.
+    Accepts the canonical Fernet key form, historical standard-base64 aliases,
+    or a 32-byte raw secret. Encoded keys are normalized to the url-safe form
+    before they reach cryptography, without changing their decoded key material.
     """
     if not raw:
         raise EncryptionKeyMissing(
@@ -58,16 +59,18 @@ def _coerce_fernet_key(raw: str) -> bytes:
             "encrypt or decrypt credentials."
         )
     encoded = raw.strip().encode("utf-8")
+    if len(encoded) == 32:
+        return base64.urlsafe_b64encode(encoded)
     try:
-        Fernet(encoded)
+        decoded = base64.b64decode(encoded, altchars=b"-_", validate=True)
     except (ValueError, TypeError, binascii.Error):
-        if len(encoded) == 32:
-            return base64.urlsafe_b64encode(encoded)
+        decoded = b""
+    if len(decoded) != 32:
         raise EncryptionKeyInvalid(
             "ProxboxPluginSettings.encryption_key is not a valid Fernet key "
             "(must be a 32-byte secret or a 44-byte url-safe base64 string)."
         ) from None
-    return encoded
+    return base64.urlsafe_b64encode(decoded)
 
 
 NON_CANONICAL_KEY_MESSAGE = (

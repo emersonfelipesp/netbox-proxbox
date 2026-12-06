@@ -61,11 +61,11 @@ def test_quality_and_docs_install_only_their_locked_dependency_scope() -> None:
     )
 
     assert (
-        "uv sync --no-dev --extra test --extra dev --extra cli --extra e2e --locked"
+        '"${UV_BIN}" sync --no-dev --extra test --extra dev --extra cli --extra e2e --locked'
         in quality_install
     )
     assert "--group dev" not in quality_install
-    assert "uv sync --group dev --group publish --locked" in docs_install
+    assert '"${UV_BIN}" sync --group dev --group publish --locked' in docs_install
     assert "uv pip install" not in docs_install
     assert ".venv/bin/python -m build --no-isolation" in package_build
     boundary_scan = package_build.index("scripts/check_public_boundary.py")

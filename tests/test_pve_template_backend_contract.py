@@ -1,4 +1,4 @@
-"""Fixed plugin contract for proxbox-api 0.0.33.post3 template builds."""
+"""Fixed plugin contract for proxbox-api 0.0.34 template builds."""
 
 from __future__ import annotations
 

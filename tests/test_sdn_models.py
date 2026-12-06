@@ -186,6 +186,41 @@ def test_sdn_fabric_type_choices_defined():
     assert "ospf" in content.lower()
 
 
+def test_sdn_fabric_type_choices_match_the_latest_migration():
+    """The choice set, the migration, and the Proxmox fabric protocols agree."""
+    import ast
+
+    expected = ["wireguard", "bgp", "vxlan", "ospf", "openfabric"]
+
+    choices_tree = ast.parse(_read("netbox_proxbox/choices.py"))
+    choice_class = next(
+        node
+        for node in choices_tree.body
+        if isinstance(node, ast.ClassDef) and node.name == "SdnFabricTypeChoices"
+    )
+    constants = {
+        target.id: node.value.value
+        for node in choice_class.body
+        if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant)
+        for target in node.targets
+        if isinstance(target, ast.Name) and target.id != "key"
+    }
+    assert list(constants.values()) == expected
+
+    migration_tree = ast.parse(
+        _read("netbox_proxbox/migrations/0111_sdn_fabric_type_openfabric.py")
+    )
+    migration_choices = [
+        element.elts[0].value
+        for node in ast.walk(migration_tree)
+        if isinstance(node, ast.keyword) and node.arg == "choices"
+        for element in node.value.elts
+    ]
+    assert migration_choices == expected
+    # Proxmox VE fabric protocols; both must be accepted.
+    assert {"openfabric", "ospf"} <= set(expected)
+
+
 # ---------------------------------------------------------------------------
 # Navigation
 # ---------------------------------------------------------------------------

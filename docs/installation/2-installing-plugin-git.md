@@ -39,7 +39,7 @@ PLUGINS = ["netbox_proxbox"]
   the backward-compatible **stable** tier, including official v4.7.0 GA.
   Silence it with `PLUGINS_CONFIG = {"netbox_proxbox": {"silence_netbox_compatibility_warning": True}}` — NetBox does not read `SILENCED_SYSTEM_CHECKS` from `configuration.py`.
 - Proxbox uses NetBox's JobRunner queue APIs and runs on the default RQ queue (`RQ_QUEUE_DEFAULT`).
-- The project requires Python `>=3.12`.
+- The project requires Python `>=3.13`.
 - `pip install -e` is useful while the repository is moving faster than packaged releases.
 
 ## Next Step

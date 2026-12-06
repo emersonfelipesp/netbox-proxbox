@@ -5,7 +5,7 @@ This checklist tracks readiness for the NetBox Plugin Certification Program.
 | Requirement | Evidence |
 | --- | --- |
 | Open source license | Apache-2.0 in `LICENSE` and `pyproject.toml` |
-| Package metadata | PyPI project `netbox-proxbox`, project URLs, classifiers, Python `>=3.12` |
+| Package metadata | PyPI project `netbox-proxbox`, project URLs, classifiers, Python `>=3.13` |
 | NetBox compatibility | Plugin config supports backward-compatible `4.5.8` through `4.7.99`, including official `v4.7.0` GA |
 | Dependency policy | `proxbox-api` is deployed separately; the plugin communicates with it over REST, SSE, and WebSocket |
 | CI | GitHub Actions run lint, typecheck, compile, pytest, E2E Docker, page coverage, screenshots, docs, and release validation |
@@ -25,11 +25,11 @@ This checklist tracks readiness for the NetBox Plugin Certification Program.
   `proxmox-sdk 0.0.15`, and `netbox-sdk 0.0.13`.
 - Verified stable NetBox targets: `v4.5.8`, `v4.5.9`, `v4.5.10`, `v4.6.0`, `v4.6.1`, `v4.6.2`, `v4.6.3`, `v4.6.4`, `v4.6.5`, and `v4.6.6`
 - Verified GA target: `v4.7.0` at `5f06007e4c9bacc93ce17c1e645fc1143d60df3d`
-- Source evidence: checkout commit plus release metadata verification, upstream requirements checksums, and reviewed Python 3.12/Linux artifact-hash locks
+- Source evidence: checkout commit plus release metadata verification, upstream requirements checksums, and reviewed Python 3.13/Linux artifact-hash locks
 - Family tracking issue: <https://github.com/emersonfelipesp/netbox-proxbox/issues/499>
 
 ## Maintenance source
 
-The current release source is `0.0.33.post7`.
+The current release source is `0.0.34rc1`.
 The artifact and certification evidence described above remain the preceding
 `0.0.29` baseline; this release identity does not establish new certification.

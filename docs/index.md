@@ -23,6 +23,7 @@ NetBox warns, omits the plugin, and continues startup.
 
 | NetBox   | netbox-proxbox | proxbox-api | proxbox-api internal netbox-sdk (REST only) | proxmox-sdk    |
 |----------|----------------|-------------|----------------|----------------|
+| 4.5.8-4.7.0 GA | v0.0.34rc1 | v0.0.34 | v0.0.13 | v0.0.16.post3 |
 | 4.5.8-4.7.0 GA | v0.0.33.post7 | v0.0.33.post3 | v0.0.13 | v0.0.16.post2 |
 | 4.5.8-4.7.0 GA | v0.0.33.post1 | v0.0.33.post1 | v0.0.13 | v0.0.16.post1 |
 | 4.5.8-4.7.0 GA | v0.0.33 | v0.0.33 | v0.0.13 | v0.0.16.post1 |
@@ -79,7 +80,7 @@ and WebSocket.
 The current repository code declares support for:
 
 - NetBox `4.5.8` through `4.7.99`, including official `v4.7.0` GA
-- Plugin version `0.0.33.post7` in source
+- Plugin version `0.0.34rc1` in source
 
 That support comes directly from the plugin config in this repository:
 
@@ -90,7 +91,7 @@ This compatibility line is validated against NetBox `v4.5.8` through `v4.5.10`
 and `v4.6.0` through `v4.6.6` in the stable tier, plus official `v4.7.0` GA at
 exact commit `5f06007e4c9bacc93ce17c1e645fc1143d60df3d`.
 The source matrix verifies each checkout's commit and release metadata before
-installing its checksum-bound, artifact-hashed Python 3.12/Linux dependency
+installing its checksum-bound, artifact-hashed Python 3.13/Linux dependency
 lock.
 It includes per-endpoint API-only vs API+SSH access
 methods, tenant-scoped endpoint allowlists, bulk endpoint enablement, PDM
@@ -103,15 +104,15 @@ proxbox-api relays short-lived, origin-bound, one-use QEMU noVNC/terminal and
 LXC terminal sessions. The path does not navigate to or depend on another management UI. See
 [Standalone Browser Console](features/browser-console.md).
 
-Current source compatibility: netbox-proxbox 0.0.33.post7 requires proxbox-api 0.0.33.post3 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post1 and netbox-sdk 0.0.13. The netbox-sdk version is proxbox-api's REST dependency only and does not provide the semantic MCP bridge.
+Current source compatibility: netbox-proxbox 0.0.34rc1 requires proxbox-api 0.0.34 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post3 and netbox-sdk 0.0.13. The netbox-sdk version is proxbox-api's REST dependency only and does not provide the semantic MCP bridge.
 
-Current released runtime pairing: netbox-proxbox 0.0.33.post7 <-> proxbox-api 0.0.33.post3 <-> proxmox-sdk 0.0.16.post1 <-> netbox-sdk 0.0.13. Deploy proxbox-api 0.0.33.post3 before netbox-proxbox 0.0.33.post7. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
+Current released runtime pairing: netbox-proxbox 0.0.34rc1 <-> proxbox-api 0.0.34 <-> proxmox-sdk 0.0.16.post3 <-> netbox-sdk 0.0.13. Deploy proxbox-api 0.0.34 before netbox-proxbox 0.0.34rc1. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
 
 The `0.0.27rc4` release adds actionable VM console identity diagnostics and a permission-gated full synchronization repair action while retaining NetBox-native VM filtering, Proxmox metrics, the soft-deleted VM purge surface, and the official NetBox 4.7.0 GA compatibility contract. The historical rows remain documented below.
 
 ## Important Packaging Note
 
-Install proxbox-api `0.0.33.post3` first, then install netbox-proxbox `0.0.33.post7`
+Install proxbox-api `0.0.34` first, then install netbox-proxbox `0.0.34rc1`
 through the release-validation channel. The latest releases of the two projects
 are released as a pair.
 
@@ -194,4 +195,4 @@ Proxbox currently focuses on synchronization and discovery. The plugin does not 
 
 [![Star History Chart](https://api.star-history.com/svg?repos=emersonfelipesp/netbox-proxbox&type=Timeline)](https://star-history.com/#emersonfelipesp/netbox-proxbox&Timeline)
 
-The released runtime pairing is netbox-proxbox 0.0.33.post7 with proxbox-api 0.0.33.post3. Deploy and qualify the backend before the plugin.
+The released runtime pairing is netbox-proxbox 0.0.34rc1 with proxbox-api 0.0.34. Deploy and qualify the backend before the plugin.
