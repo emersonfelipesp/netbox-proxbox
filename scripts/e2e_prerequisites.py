@@ -263,6 +263,11 @@ def image_requests(plan: dict) -> dict[str, str]:
     return images
 
 
+# The plugin artifact is admitted for the minimum Python version that the
+# package supports. It must equal the lower bound of `requires-python`.
+PLUGIN_MINIMUM_PYTHON = "3.13"
+
+
 def admit_plugins(sources: list[str], plugin_version: str) -> tuple[dict, dict]:
     """Admit only the plugin installation paths selected by this event."""
     versions, specs = {}, {}
@@ -271,7 +276,9 @@ def admit_plugins(sources: list[str], plugin_version: str) -> tuple[dict, dict]:
             continue
         index = "testpypi" if source == "testpypi" else "pypi"
         requested = "" if source == "container" else plugin_version
-        admitted = admit_package("netbox-proxbox", requested, index, "3.12")
+        admitted = admit_package(
+            "netbox-proxbox", requested, index, PLUGIN_MINIMUM_PYTHON
+        )
         versions[source], specs[source] = admitted["version"], admitted["spec"]
     return versions, specs
 

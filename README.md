@@ -261,7 +261,7 @@ uses the correct firewall IP set entry path for a CIDR key. Install proxbox-api
 `0.0.34` first, then install netbox-proxbox `0.0.34`, run migrations and
 `collectstatic`, and restart every NetBox application and worker process.
 
-Current source compatibility: netbox-proxbox 0.0.34rc1 requires proxbox-api 0.0.34 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post3 and netbox-sdk 0.0.13.
+Current source compatibility: netbox-proxbox 0.0.34rc2 requires proxbox-api 0.0.34 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post3 and netbox-sdk 0.0.13.
 
 [Release Notes - v0.0.34](docs/release-notes/version-0.0.34.md).
 
@@ -720,7 +720,7 @@ Full notes: [Release Notes — v0.0.18](https://emersonfelipesp.github.io/netbox
 
 | NetBox | netbox-proxbox | proxbox-api | proxbox-api internal netbox-sdk (REST only) | proxmox-sdk |
 |--------|----------------|-------------|------------|-------------|
-| 4.5.8-4.7.0 GA | v0.0.34rc1 | v0.0.34 | v0.0.13 | v0.0.16.post3 |
+| 4.5.8-4.7.0 GA | v0.0.34rc2 | v0.0.34 | v0.0.13 | v0.0.16.post3 |
 | 4.5.8-4.7.0 GA | v0.0.33.post7 | v0.0.33.post3 | v0.0.13 | v0.0.16.post1 |
 | 4.5.8-4.7.0 GA | v0.0.33.post1 | v0.0.33.post1 | v0.0.13 | v0.0.16.post1 |
 | 4.5.8-4.7.0 GA | v0.0.33 | v0.0.33 | v0.0.13 | v0.0.16.post1 |

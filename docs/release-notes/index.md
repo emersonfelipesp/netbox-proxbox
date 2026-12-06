@@ -4,7 +4,7 @@ This section tracks the release line represented by this repository and keeps ol
 
 ## Current Release Line
 
-The plugin source in this repository is currently `0.0.34rc1`. The sibling plugins (`netbox-pbs`,
+The plugin source in this repository is currently `0.0.34rc2`. The sibling plugins (`netbox-pbs`,
 `netbox-ceph`, and `netbox-pdm`) live in standalone repositories under
 [@emersonfelipesp](https://github.com/emersonfelipesp) and declare
 `netbox-proxbox>=0.0.25.post2,<0.1.0` as an install-time dependency.
@@ -114,7 +114,7 @@ part of the same plugin family.
 
 | Version | Summary |
 |---------|---------|
-| `0.0.34rc1` | Requires Python 3.13, supports current cryptography and OpenTelemetry releases, accepts OpenFabric SDN fabrics through state-only migration `0111`, and pairs with proxbox-api `0.0.34`. See [Version 0.0.34](version-0.0.34.md). |
+| `0.0.34rc2` | Requires Python 3.13, supports current cryptography and OpenTelemetry releases, accepts OpenFabric SDN fabrics through state-only migration `0111`, and pairs with proxbox-api `0.0.34`. See [Version 0.0.34](version-0.0.34.md). |
 | `0.0.33.post7` | Replaces the withdrawn `0.0.33.post6`: exports the two backend log relay views so that NetBox can import the plugin URL configuration, and adds a static test for that. Carries every change of `0.0.33.post6`. No migration; backend pairing unchanged. |
 | `0.0.33.post6` | **Withdrawn; install `0.0.33.post7`.** Scopes the remaining Proxbox surfaces to related objects (Set Proxmox intent button, branch intent card, cluster Delete Selected action), omits every row without a value on cards and tabs, makes the firewall synchronization read the keys that proxbox-api `0.0.33.post3` returns, corrects the guest IP set entry URL, serves the backend logs page through plugin relay views, and accepts the backup subtype values of the single-VM backup sync. No migration; backend pairing unchanged. |
 | `0.0.33.post5` | Completes the alignment with the proxbox-api `0.0.33.post3` contract: the template build request and response mirror the backend models, firewall options previews and node option writes use the backend field set, the OpenBao SSH fallback requires a recorded host fingerprint, and an unused request header is removed. Declares the database default of the `session_acquire_concurrency` setting on the model, so Django reports no pending model change. No new migration and no backend change. |
@@ -204,6 +204,6 @@ part of the same plugin family.
 - Older pages are intentionally brief because the repository does not preserve fuller release-note prose for those versions.
 
 
-> **Current source:** netbox-proxbox `0.0.34rc1` supports NetBox `4.5.8`-`4.7.99`, including official v4.7.0 GA and later 4.7 patch releases. It requires proxbox-api 0.0.34 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post3 and netbox-sdk 0.0.13. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
+> **Current source:** netbox-proxbox `0.0.34rc2` supports NetBox `4.5.8`-`4.7.99`, including official v4.7.0 GA and later 4.7 patch releases. It requires proxbox-api 0.0.34 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post3 and netbox-sdk 0.0.13. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
 
-Current released runtime requirement: deploy proxbox-api 0.0.34 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired) before netbox-proxbox 0.0.34rc1. The proxmox-sdk and netbox-sdk versions are 0.0.16.post3 and 0.0.13 respectively. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
+Current released runtime requirement: deploy proxbox-api 0.0.34 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired) before netbox-proxbox 0.0.34rc2. The proxmox-sdk and netbox-sdk versions are 0.0.16.post3 and 0.0.13 respectively. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.

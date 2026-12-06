@@ -140,7 +140,7 @@ def test_package_admission_uses_only_the_selected_index(
     monkeypatch.setattr(gate, "admit_package", admit)
     monkeypatch.setattr(gate, "resolve_image", lambda ref: f"{ref}@{DIGEST}")
     result = gate.admit_plan(plan("pull_request", install_source=source), "0.0.31")
-    assert calls == [(("netbox-proxbox", requested, index, "3.12"), {})]
+    assert calls == [(("netbox-proxbox", requested, index, "3.13"), {})]
     assert result["plugin_versions"] == {source: "0.0.31"}
     assert result["plugin_specs"][source].startswith("https://test-files.")
 
@@ -627,3 +627,26 @@ def test_latest_selection_and_bounded_transport_reason_are_diagnostic_only(
     assert len(str(result.value)) < 400
     assert "\n" not in str(result.value)
     assert capsys.readouterr().out == ""
+
+
+def test_plugin_admission_python_matches_the_package_python_floor():
+    """The admission Python must be the lower bound that the package declares."""
+    pyproject = (gate.Path(__file__).resolve().parents[1] / "pyproject.toml").read_text(
+        encoding="utf-8"
+    )
+    assert f'requires-python = ">={gate.PLUGIN_MINIMUM_PYTHON}"' in pyproject
+
+
+def test_plugin_artifact_with_the_current_python_floor_is_admitted(monkeypatch):
+    """A wheel that requires the package floor is usable for plugin admission."""
+    monkeypatch.setattr(
+        gate,
+        "fetch_package_metadata",
+        lambda *args: metadata(requires_python=">=3.13"),
+    )
+    admitted = gate.admit_package(
+        "netbox-proxbox", "0.0.31", "pypi", gate.PLUGIN_MINIMUM_PYTHON
+    )
+    assert admitted["version"] == "0.0.31"
+    with pytest.raises(ValueError):
+        gate.admit_package("netbox-proxbox", "0.0.31", "pypi", "3.12")
