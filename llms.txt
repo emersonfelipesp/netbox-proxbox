@@ -206,10 +206,10 @@ topology.
 
 ### Version
 
-- Plugin version: `0.0.34rc3`
+- Plugin version: `0.0.34`
 - NetBox compatibility: `4.5.8` through `4.7.99`
-- Current source compatibility: `netbox-proxbox 0.0.34rc3` requires proxbox-api 0.0.34 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with `proxmox-sdk 0.0.16.post3` and `netbox-sdk 0.0.13`.
-- Documented released runtime pairing: `netbox-proxbox 0.0.34rc3`,
+- Current source compatibility: `netbox-proxbox 0.0.34` requires proxbox-api 0.0.34 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with `proxmox-sdk 0.0.16.post3` and `netbox-sdk 0.0.13`.
+- Documented released runtime pairing: `netbox-proxbox 0.0.34`,
   `proxbox-api 0.0.34`, `proxmox-sdk 0.0.16.post3`, and `netbox-sdk 0.0.13`
 
 ---
@@ -1789,7 +1789,7 @@ and use reviewed explicit recovery rather than rewriting applied history.
 
 ## Released backend pairing
 
-The released runtime pairing is netbox-proxbox 0.0.34rc3 with proxbox-api 0.0.34, proxmox-sdk 0.0.16.post3, and netbox-sdk 0.0.13. Deploy and qualify the backend before the plugin.
+The released runtime pairing is netbox-proxbox 0.0.34 with proxbox-api 0.0.34, proxmox-sdk 0.0.16.post3, and netbox-sdk 0.0.13. Deploy and qualify the backend before the plugin.
 
 ## Version 0.0.34 Python 3.13 and paired backend corrections
 

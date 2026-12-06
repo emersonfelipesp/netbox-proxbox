@@ -110,7 +110,7 @@ replacement hidden key or delete the accepted remote key as a rollback tactic.
 
 - Proxbox `0.0.29` source supports NetBox `4.5.8` through `4.7.99`, including official v4.7.0 GA and later 4.7 patch releases such as v4.7.2. It is validated against `v4.5.8` through `v4.5.10`, `v4.6.0` through `v4.6.6`, and exact v4.7.0 source commit `5f06007e4c9bacc93ce17c1e645fc1143d60df3d`. The current sibling source and released runtime stack is `proxbox-api 0.0.27.post4`, `proxmox-sdk 0.0.15`, and `netbox-sdk 0.0.13`.
 
-Current released runtime requirement: netbox-proxbox 0.0.34rc3 requires proxbox-api 0.0.34. Deploy that backend before upgrading the plugin. The proxmox-sdk and netbox-sdk versions are 0.0.16.post3 and 0.0.13 respectively. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
+Current released runtime requirement: netbox-proxbox 0.0.34 requires proxbox-api 0.0.34. Deploy that backend before upgrading the plugin. The proxmox-sdk and netbox-sdk versions are 0.0.16.post3 and 0.0.13 respectively. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
 
 - Upgrading from `0.0.33.post7` to `0.0.34` adds the state-only migration `0111_sdn_fabric_type_openfabric`. Deploy proxbox-api `0.0.34` first, install the plugin, run `manage.py migrate` and the normal `collectstatic` step, and restart every deployment-owned NetBox application and worker process. The migration changes no database schema.
 - Upgrading from `0.0.33.post5` to `0.0.33.post7` adds no migration and keeps the proxbox-api `0.0.33.post3` pairing. Run the normal `collectstatic` step, because the backend logs page script changed, and restart NetBox. Access to the backend logs page now requires the permission to change the Proxbox plugin settings. Do not install `0.0.33.post6`; it is withdrawn because NetBox cannot import its URL configuration.
@@ -158,7 +158,7 @@ install a backend build containing that fix, or the next fixed backend release,
 before re-testing VM IP sync.
 
 
-> **Current source:** netbox-proxbox `0.0.34rc3` supports NetBox `4.5.8`-`4.7.99` stable, including v4.7.0 GA and later 4.7 patch releases. It requires proxbox-api 0.0.34 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), deployed before the plugin, with proxmox-sdk 0.0.16.post3 and netbox-sdk 0.0.13. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
+> **Current source:** netbox-proxbox `0.0.34` supports NetBox `4.5.8`-`4.7.99` stable, including v4.7.0 GA and later 4.7 patch releases. It requires proxbox-api 0.0.34 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), deployed before the plugin, with proxmox-sdk 0.0.16.post3 and netbox-sdk 0.0.13. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
 
 
 ## Post-candidate validation boundary
@@ -178,4 +178,4 @@ rewrite deployed history, or silently repair an unexpected schema. Reverse of
 and data evidence for explicit reviewed recovery. The original 0107 reverse
 controls remain historical and do not prove that 0108 removes those objects.
 
-The released runtime pairing is netbox-proxbox 0.0.34rc3 with proxbox-api 0.0.34, proxmox-sdk 0.0.16.post3, and netbox-sdk 0.0.13. Deploy and qualify the backend before the plugin.
+The released runtime pairing is netbox-proxbox 0.0.34 with proxbox-api 0.0.34, proxmox-sdk 0.0.16.post3, and netbox-sdk 0.0.13. Deploy and qualify the backend before the plugin.

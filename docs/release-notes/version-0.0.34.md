@@ -46,6 +46,13 @@ The plugin's backend route, filter, request, response, and firewall field
 contracts were compared with the published proxbox-api `0.0.34` source. No
 functional plugin change was required for those contracts.
 
+## Release candidates
+
+The release candidates were `0.0.34rc1`, `0.0.34rc2`, and `0.0.34rc3`; none
+changed runtime behavior. `rc2` made the end-to-end prerequisite admission
+select the plugin artifact for the Python 3.13 floor. `rc3` limited the
+container end-to-end matrix to NetBox images that run Python 3.13 or later.
+
 ## Upgrade
 
 Install proxbox-api `0.0.34` first, then install netbox-proxbox `0.0.34`. Run

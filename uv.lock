@@ -1634,7 +1634,7 @@ wheels = [
 
 [[package]]
 name = "netbox-proxbox"
-version = "0.0.34rc3"
+version = "0.0.34"
 source = { editable = "." }
 dependencies = [
     { name = "cryptography" },
