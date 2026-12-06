@@ -23,12 +23,12 @@ do not abort the others.
 | Axis | Default values | Purpose |
 |---|---|---|
 | `install_source` | `local`, `pypi`, `container` | How `netbox-proxbox` is installed inside NetBox. |
-| `netbox_image` | `v4.5.8`-`v4.5.10`, `v4.6.0`-`v4.6.6`, `v4.7.0` | The NetBox releases exercised by the compatibility matrix. |
+| `netbox_image` | `v4.6.0`-`v4.6.6`, `v4.7.0` | The official NetBox container images exercised by the compatibility matrix. |
 | `network_stack` | `ipv4` | Reserved for future dual-stack runs. |
 | `proxbox_api_runtime` | `python`, `pyo3-rust` | Runs each cell against the default Python backend and the experimental PyO3/Rust reconciliation backend. |
 | `proxmox_service` | `pve`, `pbs`, `pdm` | Selects which `proxmox-sdk` mock service image is used as the Proxmox side. |
 
-The default cross-product is **3 × 11 × 1 × 2 × 3 = 198 cells**. Manual
+The default cross-product is **3 × 8 × 1 × 2 × 3 = 144 cells**. Manual
 dispatch (`workflow_dispatch`) and reusable callers can pin any axis to a
 single value (for example `proxmox_service: pve`) to run a narrower slice.
 

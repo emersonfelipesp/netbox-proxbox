@@ -69,8 +69,8 @@ writer controls and their separate publication authorization remain unchanged.
 ## E2E prerequisite admission and readiness
 
 The Docker E2E workflow admits shared inputs before it expands the matrix.
-The full schedule retains 198 rows: 3 installation sources, 11 NetBox images,
-2 backend runtimes, and 3 Proxmox services. Pull requests retain 33 rows with
+The full schedule retains 144 rows: 3 installation sources, 8 NetBox images,
+2 backend runtimes, and 3 Proxmox services. Pull requests retain 24 rows with
 the Python backend and PVE mock. Explicit supported input selections retain
 their selected axes; invalid selections fail instead of selecting another mode.
 

@@ -107,9 +107,9 @@ CERTIFICATION_PATH = REPO_ROOT / "CERTIFICATION.md"
 DOCS_CERTIFICATION_PATH = REPO_ROOT / "docs" / "certification.md"
 APPLICATION_PACKET_PATH = REPO_ROOT / "docs" / "application-packet.md"
 
-CURRENT_PLUGIN_VERSION = "0.0.34rc2"
-CURRENT_RELEASE_VERSION = "0.0.34rc2"
-CURRENT_PACKAGE_VERSION = "0.0.34rc2"
+CURRENT_PLUGIN_VERSION = "0.0.34rc3"
+CURRENT_RELEASE_VERSION = "0.0.34rc3"
+CURRENT_PACKAGE_VERSION = "0.0.34rc3"
 CURRENT_BACKEND_REQUIREMENT = "proxbox-api 0.0.34 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired)"
 PROXBOX_API_WORKFLOW_DEFAULT_VERSION = "0.0.34"
 CURRENT_NETBOX_MIN_VERSION = "4.5.8"
@@ -152,9 +152,6 @@ LATEST_CERTIFIED_NETBOX_IMAGE = (
 LATEST_CANDIDATE_NETBOX_VERSION = "4.7.0"
 LATEST_CANDIDATE_NETBOX_IMAGE = LATEST_CERTIFIED_NETBOX_IMAGE
 SUPPORTED_NETBOX_IMAGE_TAGS = (
-    "netboxcommunity/netbox:v4.5.8",
-    "netboxcommunity/netbox:v4.5.9",
-    "netboxcommunity/netbox:v4.5.10",
     "netboxcommunity/netbox:v4.6.0",
     "netboxcommunity/netbox:v4.6.1",
     "netboxcommunity/netbox:v4.6.2",

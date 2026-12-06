@@ -60,3 +60,11 @@ is state-only and changes no database schema.
 | 4.5.8-4.7.0 GA | v0.0.34 | v0.0.34 | v0.0.13 | v0.0.16.post3 |
 
 The supported NetBox range remains `4.5.8` through `4.7.99`.
+
+### NetBox 4.5 container runtime
+
+The official NetBox 4.5.x container images run Python 3.12 and therefore cannot
+install this release, which requires Python 3.13 or later. NetBox 4.5.8 through
+4.5.10 remain supported when installed with Python 3.13 or later. The container
+end-to-end suite covers the official NetBox 4.6 and 4.7 images, while the
+real-NetBox Django matrix continues to cover NetBox 4.5 on Python 3.13.

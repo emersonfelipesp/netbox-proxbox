@@ -18,7 +18,6 @@ from packaging.specifiers import SpecifierSet
 from scripts.e2e_backend_selection import resolve_dependency_mode, validate_version
 
 NETBOX_IMAGES = (
-    *(f"netboxcommunity/netbox:v4.5.{patch}" for patch in range(8, 11)),
     *(f"netboxcommunity/netbox:v4.6.{patch}" for patch in range(7)),
     "netboxcommunity/netbox:v4.7.0-5.1.0@sha256:73a54ff279461170032b59a57a1930929965e3ba15c195af59f4b5f6d39a84a9",
 )
@@ -41,6 +40,19 @@ def validate_image(reference: str) -> str:
     if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9._/:@-]{0,254}", reference):
         raise ValueError(f"Invalid image reference: {reference!r}")
     return reference
+
+
+def validate_netbox_image(reference: str) -> str:
+    """Refuse official NetBox 4.5 images whose runtime is below the package floor."""
+    validated = validate_image(reference)
+    if re.fullmatch(
+        r"netboxcommunity/netbox:v4\.5\.\d+(?:@sha256:[a-f0-9]{64})?", validated
+    ):
+        raise ValueError(
+            f"Unsupported E2E NetBox image {validated!r}: official NetBox 4.5.x "
+            "images run Python 3.12, but netbox-proxbox requires Python >=3.13"
+        )
+    return validated
 
 
 def select_runtimes(value: str, dependency_mode: str) -> list[str]:
@@ -76,7 +88,7 @@ def build_plan(event: str, inputs: dict[str, str], defaults: dict[str, str]) -> 
     if event == "pull_request":
         runtimes, services = ["python"], ["pve"]
     images = (
-        [validate_image(inputs["netbox_image"])]
+        [validate_netbox_image(inputs["netbox_image"])]
         if inputs.get("netbox_image")
         else list(NETBOX_IMAGES)
     )

@@ -44,10 +44,10 @@ def metadata(name="netbox-proxbox", version="0.0.31", **artifact):
 @pytest.mark.parametrize(
     "event,count,runtimes,services",
     [
-        ("schedule", 198, ["python", "pyo3-rust"], ["pve", "pbs", "pdm"]),
-        ("workflow_dispatch", 198, ["python", "pyo3-rust"], ["pve", "pbs", "pdm"]),
-        ("workflow_call", 198, ["python", "pyo3-rust"], ["pve", "pbs", "pdm"]),
-        ("pull_request", 33, ["python"], ["pve"]),
+        ("schedule", 144, ["python", "pyo3-rust"], ["pve", "pbs", "pdm"]),
+        ("workflow_dispatch", 144, ["python", "pyo3-rust"], ["pve", "pbs", "pdm"]),
+        ("workflow_call", 144, ["python", "pyo3-rust"], ["pve", "pbs", "pdm"]),
+        ("pull_request", 24, ["python"], ["pve"]),
     ],
 )
 def test_all_supported_default_matrix_rows_remain(event, count, runtimes, services):
@@ -99,6 +99,18 @@ def test_invalid_selection_never_becomes_a_different_matrix(field, value):
         plan(**{field: value})
 
 
+@pytest.mark.parametrize(
+    "image",
+    [
+        "netboxcommunity/netbox:v4.5.8",
+        "netboxcommunity/netbox:v4.5.10@sha256:" + "a" * 64,
+    ],
+)
+def test_official_netbox_45_image_is_refused_for_python_312(image):
+    with pytest.raises(ValueError, match=r"NetBox 4\.5\.x images run Python 3\.12"):
+        plan(netbox_image=image)
+
+
 def test_local_only_admission_does_not_require_unselected_packages(monkeypatch):
     monkeypatch.setattr(
         gate,
@@ -114,7 +126,7 @@ def test_local_only_admission_does_not_require_unselected_packages(monkeypatch):
     assert result["backend_specs"] == {}
     assert "emersonfelipesp/proxmox-sdk:latest-nginx" in calls
     assert not any("latest-pbs" in ref or "pyo3-rust" in ref for ref in calls)
-    assert len(calls) == 15
+    assert len(calls) == 12
 
 
 @pytest.mark.parametrize(
@@ -480,7 +492,7 @@ def test_success_publishes_all_admitted_inputs_atomically(monkeypatch, tmp_path)
         for line in output.read_text().splitlines()
     }
     assert captured == admitted
-    assert len(seen[0][0]["matrix"]["netbox_image"]) == 11
+    assert len(seen[0][0]["matrix"]["netbox_image"]) == 8
 
 
 def test_prerequisite_commands_are_bounded_and_report_registry_diagnostics(monkeypatch):
