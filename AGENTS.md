@@ -177,6 +177,15 @@ A Gitea-only `0.0.27.post1` and a private `0.0.28rc1` forced the public line to
 jump from 0.0.27 to 0.0.29. See
 [`docs/developer/release-publishing.md`](docs/developer/release-publishing.md#channel-sync-rule).
 
+## Promotion branch model
+
+Pull requests into `main` must come from the same repository's `develop`
+branch, unless `develop` and `main` already point to the same commit. A missing
+`develop` branch is accepted because promotion recreates it from `main`. These
+are the only accepted states because a side-branch squash merge while
+`develop` is ahead would make branch alignment require history rewriting. A
+forced branch update is never a release step.
+
 ## LLM Agent Safety Guardrails
 
 Automated agents must follow `AGENTS.md` § LLM Agent Safety Guardrails before any

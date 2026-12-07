@@ -1,5 +1,12 @@
 # Release Publishing
 
+Pull requests into `main` must come from the same repository's `develop`
+branch, unless `develop` and `main` already point to the same commit. A missing
+`develop` branch is accepted because the promotion process recreates it from
+`main`. These are the only accepted states: merging another branch while
+`develop` contains commits absent from `main` would make the two branches
+diverge after the squash merge. A forced branch update is never a release step.
+
 This page documents the staged package-release workflow for `netbox-proxbox` and
 its companion `proxbox-api` backend. The workflow deliberately separates package
 index validation from final publication so failed published artifacts are never

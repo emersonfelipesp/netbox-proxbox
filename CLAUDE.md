@@ -104,6 +104,12 @@ depends on the backend network parser.
 
 ## Supported versions
 
+Pull requests into `main` must come from the same repository's `develop`
+branch, unless `develop` and `main` already point to the same commit. A missing
+`develop` branch is also accepted because promotion recreates it from `main`.
+This rule keeps `main` reachable from `develop` after squash merges. A forced
+branch update is never a release step.
+
 The certified stable NetBox range is `4.5.8` through `4.7.99` (the whole 4.7 series is admitted by the numeric gate; CI verifies GA `4.7.0`). The current
 plugin version is `0.0.34`.
 
