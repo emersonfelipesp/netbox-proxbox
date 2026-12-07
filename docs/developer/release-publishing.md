@@ -1,11 +1,12 @@
 # Release Publishing
 
-Pull requests into `main` must come from the same repository's `develop`
-branch, unless `develop` and `main` already point to the same commit. A missing
-`develop` branch is accepted because the promotion process recreates it from
-`main`. These are the only accepted states: merging another branch while
-`develop` contains commits absent from `main` would make the two branches
-diverge after the squash merge. A forced branch update is never a release step.
+Feature, fix, release-preparation, and CI changes use squash pull requests into
+`develop`. Pull requests into `main` are not accepted. Promotion requires green
+CI on the exact `develop` commit and a successful
+`python3 scripts/check_promotion_source.py verify-fast-forward <main-sha> <develop-sha>`
+check. Push that exact commit to `main` without force; `main` and `develop` are
+then identical. Create release tags on that commit. Final tag promotion still
+requires `develop == main`, and a forced branch update is never a release step.
 
 This page documents the staged package-release workflow for `netbox-proxbox` and
 its companion `proxbox-api` backend. The workflow deliberately separates package
@@ -291,34 +292,41 @@ registry, so its validation step receives `GITEA_PACKAGE_TOKEN` from the same
 
 ## Operator Checklist
 
-1. Before merging the target cutover, require the private control repository's
+1. Land every feature, fix, release-preparation, and CI change through a squash
+   pull request into `develop`. Verify all required CI is green on the exact
+   `develop` commit. Fetch both branches, run
+   `python3 scripts/check_promotion_source.py verify-fast-forward <main-sha> <develop-sha>`,
+   and push that exact commit to `main` without force. Verify that `main` and
+   `develop` are identical before creating the release tag on that commit.
+2. Before merging the target cutover, require the private control repository's
    positive policy-pinned ID plus ready protected workflows, host boundaries,
    sockets, and repository-scoped runners. If readiness is incomplete, leave
    the existing publisher active and stop.
-2. Push the reviewed tag and wait for `publish-gitea.yml` to produce the
+3. Push the reviewed tag and wait for `publish-gitea.yml` to produce the
    `release-control-request` artifact. Record its run ID and the SHA-256 of its
    canonical `release-request.json`.
-3. Dispatch `validate.yml` with exactly the repository name, target run ID, and
+4. Dispatch `validate.yml` with exactly the repository name, target run ID, and
    request SHA-256. After it succeeds, dispatch the separate irreversible
    `publish.yml` with those same three inputs. For RCs, the control publishes
    the Gitea package and promotes only that exact RC tag to GitHub.
-4. Verify the intended stable `proxbox-api==0.0.34` backend package on PyPI,
+5. Verify the intended stable `proxbox-api==0.0.34` backend package on PyPI,
    its required published image/runtime variants, and the exact qualification
    evidence. Stop if any required backend artifact or gate is unavailable.
-5. Publish and validate `netbox-proxbox` on TestPyPI against that stable PyPI
+6. Publish and validate `netbox-proxbox` on TestPyPI against that stable PyPI
    backend. This is PyPI backend evidence, not TestPyPI backend evidence.
-6. Publish each final package in Gitea and verify its repository link, source
+7. Publish each final package in Gitea and verify its repository link, source
    commit, manifest, filenames, sizes, and hashes. Versions published before the
    manifest producer landed have no manifest; do not back-fill provenance for an
    already-consumed version.
-7. After the separately administered deployment and health gates pass, dispatch each
+8. After the separately administered deployment and health gates pass, confirm
+   again that `develop == main`, then dispatch each
    repository's `promote-final-tag.yml` from canonical Gitea `main`. The
    workflow checks out the immutable dispatch SHA, requires it to remain current
    canonical `main`, and verifies the exact repository-linked package before
    pushing only that tag to the authorized GitHub repository. Then create the
    proxbox-api and netbox-proxbox GitHub Releases with `--verify-tag`; those
    verified final tags authorize PyPI/Docker Hub publication.
-8. If any published validation fails, bump to the next `.postN` or `rcN`; never
+9. If any published validation fails, bump to the next `.postN` or `rcN`; never
    retry the same artifact version.
 
 ### Recovering an interrupted Gitea publish

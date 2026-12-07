@@ -1,12 +1,10 @@
 name: Mirror the release branch to GitHub
 
-# Only `main` is mirrored. `develop` is the Gitea-only integration branch: after
-# every squash promotion it is recreated from the new `main` tip, which is a
-# non-fast-forward rewrite. GitHub `develop` is protected (no force push, no
-# deletion, administrators enforced), so a fast-forward-only mirror of a
-# recreated branch always fails with "GitHub develop has diverged". GitHub
-# `develop` is therefore not authoritative and is not part of the release path;
-# the promotion workflow tags and releases from `main` only.
+# Only `main` is mirrored. `develop` is the Gitea-only integration branch.
+# Reviewed changes are squash-merged into `develop`, and promotion fast-forwards
+# `main` to the exact green `develop` commit without force. GitHub `develop` is
+# not authoritative and is not part of the release path; release tags are
+# created on the identical `main` and `develop` commit.
 on:
   push:
     branches:

@@ -104,11 +104,14 @@ depends on the backend network parser.
 
 ## Supported versions
 
-Pull requests into `main` must come from the same repository's `develop`
-branch, unless `develop` and `main` already point to the same commit. A missing
-`develop` branch is also accepted because promotion recreates it from `main`.
-This rule keeps `main` reachable from `develop` after squash merges. A forced
-branch update is never a release step.
+Feature, fix, release-preparation, and CI changes use squash pull requests into
+`develop`. Pull requests into `main` are not accepted. To promote, verify that
+CI is green on the exact `develop` commit, run
+`python3 scripts/check_promotion_source.py verify-fast-forward <main-sha> <develop-sha>`,
+and push that exact commit to `main` without force. `main` and `develop` must
+then be identical. Create release tags on that commit; final tag promotion
+still requires `develop == main`. A forced branch update is never a release
+step.
 
 The certified stable NetBox range is `4.5.8` through `4.7.99` (the whole 4.7 series is admitted by the numeric gate; CI verifies GA `4.7.0`). The current
 plugin version is `0.0.34`.
@@ -718,4 +721,4 @@ E2E selection complete is emitted for every pull request. A checked Git diff app
 
 These summaries must receive genuine exact-candidate results before public merge enforcement is installed. Source changes alone do not prove hosted runtime success, authorize publication or replace canonical native checks.
 
-Public source promotion uses reviewed pull requests with the original strict documentation build and every required quality check. Once strict public checks are installed, the legacy direct-main mirror workflow registration must remain disabled; its retained source is historical and does not authorize a direct push. A CI-only promotion must not publish Pages, packages, release assets or container images. Preserve all other writer controls and require separately authorized publication workflows for those actions.
+Public source changes use reviewed squash pull requests into `develop` with the original strict documentation build and every required quality check. Promotion fast-forwards `main` to the exact green `develop` commit after the repository fast-forward check; it never uses a pull request or force. Once strict public checks are installed, the legacy direct-main mirror workflow registration must remain disabled. A CI-only promotion must not publish Pages, packages, release assets or container images. Preserve all other writer controls and require separately authorized publication workflows for those actions.

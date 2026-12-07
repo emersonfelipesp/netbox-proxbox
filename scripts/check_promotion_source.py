@@ -1,6 +1,7 @@
-"""Refuse pull requests that would make promotion require a forced update."""
+"""Refuse pull requests into main and verify fast-forward promotions."""
 
 from __future__ import annotations
+
 import os
 import re
 import subprocess
@@ -10,6 +11,11 @@ from typing import Sequence
 
 BRANCH_PATTERN = re.compile(r"[A-Za-z0-9](?:[A-Za-z0-9._/-]{0,253}[A-Za-z0-9])?")
 SHA_PATTERN = re.compile(r"[0-9a-f]{40}")
+MAIN_REFUSAL = (
+    "Land the change on develop with a squash pull request, then promote by a "
+    "fast-forward push of the exact develop commit to main; pull requests into "
+    "main are not accepted."
+)
 
 
 @dataclass(frozen=True)
@@ -25,84 +31,84 @@ def _valid_branch(value: str) -> bool:
     return bool(BRANCH_PATTERN.fullmatch(value)) and ".." not in value
 
 
-def _valid_sha(value: str | None) -> bool:
+def _valid_sha(value: str) -> bool:
     """Return whether a value is a full lowercase commit id."""
-    return value is not None and SHA_PATTERN.fullmatch(value) is not None
+    return SHA_PATTERN.fullmatch(value) is not None
 
 
-def evaluate(
-    base_ref: str, head_ref: str, main_sha: str | None, develop_sha: str | None
-) -> PromotionDecision:
-    """Evaluate whether a pull request preserves fast-forward promotion."""
+def evaluate(base_ref: str, head_ref: str) -> PromotionDecision:
+    """Evaluate whether a pull request targets an accepted branch."""
     if not all(_valid_branch(ref) for ref in (base_ref, head_ref)):
         return PromotionDecision(False, "Invalid pull request branch name.")
-    if base_ref != "main":
-        return PromotionDecision(True, "The pull request does not target main.")
-    if not _valid_sha(main_sha):
-        return PromotionDecision(False, "The main commit id is missing or invalid.")
-    if develop_sha is not None and not _valid_sha(develop_sha):
-        return PromotionDecision(False, "The develop commit id is invalid.")
-    if head_ref == "develop":
-        return PromotionDecision(True, "The pull request promotes develop to main.")
-    if develop_sha is None:
-        return PromotionDecision(True, "The develop branch does not exist.")
-    if develop_sha == main_sha:
-        return PromotionDecision(True, "The develop and main branches are aligned.")
-    return PromotionDecision(
-        False,
-        "The change must land on develop first and be promoted with a develop -> main pull request. "
-        f"main={main_sha} develop={develop_sha}",
-    )
+    if base_ref == "main":
+        return PromotionDecision(False, MAIN_REFUSAL)
+    return PromotionDecision(True, "The pull request does not target main.")
 
 
-def _remote_sha(branch: str, *, required: bool) -> str | None:
-    """Resolve one branch from origin without invoking a shell."""
+def _commit_exists(commit_id: str) -> bool:
+    """Return whether a commit exists in the local repository."""
     result = subprocess.run(
-        ["git", "ls-remote", "--heads", "origin", f"refs/heads/{branch}"],
+        ["git", "cat-file", "-e", f"{commit_id}^{{commit}}"],
         check=False,
         capture_output=True,
         text=True,
     )
-    if result.returncode != 0:
-        raise RuntimeError(
-            f"git ls-remote failed for {branch}: {result.stderr.strip()}"
+    return result.returncode == 0
+
+
+def verify_fast_forward(main_sha: str, develop_sha: str) -> PromotionDecision:
+    """Verify that main can move to the exact develop commit by fast-forward."""
+    if not _valid_sha(main_sha) or not _valid_sha(develop_sha):
+        return PromotionDecision(
+            False, "Both commit ids must be full lowercase SHA-1 values."
         )
-    if not result.stdout.strip():
-        if required:
-            raise RuntimeError(f"origin/{branch} does not exist")
-        return None
-    fields = result.stdout.split()
-    if len(fields) != 2 or SHA_PATTERN.fullmatch(fields[0]) is None:
-        raise RuntimeError(f"origin/{branch} returned an invalid commit id")
-    return fields[0]
+    if not _commit_exists(main_sha):
+        return PromotionDecision(
+            False, f"The main commit does not exist locally: {main_sha}"
+        )
+    if not _commit_exists(develop_sha):
+        return PromotionDecision(
+            False, f"The develop commit does not exist locally: {develop_sha}"
+        )
+    result = subprocess.run(
+        ["git", "merge-base", "--is-ancestor", main_sha, develop_sha],
+        check=False,
+        capture_output=True,
+        text=True,
+    )
+    if result.returncode == 0:
+        return PromotionDecision(
+            True,
+            f"Fast-forward verified: main {main_sha} may move to develop {develop_sha}.",
+        )
+    if result.returncode == 1:
+        return PromotionDecision(
+            False,
+            f"Fast-forward refused: main {main_sha} is not an ancestor of develop {develop_sha}.",
+        )
+    detail = result.stderr.strip() or "git merge-base failed"
+    return PromotionDecision(
+        False, f"Unable to verify the commit relationship: {detail}"
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Run the promotion-source check from an Actions pull request event."""
-    args = sys.argv[1:] if argv is None else argv
+    """Run the pull request refusal or fast-forward verification mode."""
+    args = list(sys.argv[1:] if argv is None else argv)
     if args:
-        print("This command accepts no arguments.", file=sys.stderr)
-        return 2
-    base_ref = os.environ.get("GITHUB_BASE_REF", "")
-    head_ref = os.environ.get("GITHUB_HEAD_REF", "")
-    if not _valid_branch(base_ref) or not _valid_branch(head_ref):
-        print("Invalid pull request branch name.", file=sys.stderr)
-        return 2
-    repository = os.environ.get("GITHUB_REPOSITORY", "")
-    head_repository = os.environ.get("GITHUB_HEAD_REPOSITORY", repository)
-    if head_ref == "develop" and head_repository != repository:
-        print(
-            "The develop promotion must come from the same repository.", file=sys.stderr
+        if len(args) != 3 or args[0] != "verify-fast-forward":
+            print(
+                "Usage: check_promotion_source.py [verify-fast-forward <main-sha> <develop-sha>]",
+                file=sys.stderr,
+            )
+            return 2
+        decision = verify_fast_forward(args[1], args[2])
+    else:
+        decision = evaluate(
+            os.environ.get("GITHUB_BASE_REF", ""),
+            os.environ.get("GITHUB_HEAD_REF", ""),
         )
-        return 1
-    try:
-        main_sha = _remote_sha("main", required=True)
-        develop_sha = _remote_sha("develop", required=False)
-    except RuntimeError as error:
-        print(error, file=sys.stderr)
-        return 2
-    decision = evaluate(base_ref, head_ref, main_sha, develop_sha)
-    print(decision.reason, file=sys.stderr if not decision.allowed else sys.stdout)
+    print(decision.reason, file=sys.stdout if decision.allowed else sys.stderr)
     return 0 if decision.allowed else 1
 
 

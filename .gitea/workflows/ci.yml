@@ -36,21 +36,19 @@ permissions:
 
 jobs:
   promotion-source:
-    name: Validate main promotion source
+    name: Refuse pull requests into main
     if: ${{ github.event_name == 'pull_request' && github.base_ref == 'main' }}
     runs-on: ci-untrusted-python312
     timeout-minutes: 5
     env:
       GITHUB_BASE_REF: ${{ github.base_ref }}
       GITHUB_HEAD_REF: ${{ github.head_ref }}
-      GITHUB_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
-      GITHUB_REPOSITORY: ${{ github.repository }}
     steps:
       - name: Checkout
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd  # v6.0.2
         with:
           persist-credentials: false
-      - name: Validate main promotion source
+      - name: Refuse pull requests into main
         run: python3 scripts/check_promotion_source.py
 
   quality:

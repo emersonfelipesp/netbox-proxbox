@@ -50,16 +50,21 @@ original selected graph. Page Coverage now also validates open main pull
 requests; its reusable and merged-PR events remain unchanged, and only
 superseded live pull-request work cancels.
 
-Public source promotion uses reviewed pull requests. Strict public protection
-must use genuine exact-candidate results for Core CI complete, Django matrix
+Feature, fix, release-preparation, and CI changes use reviewed squash pull
+requests into `develop`. Strict public protection must use genuine exact-candidate results for Core CI complete, Django matrix
 complete, E2E selection complete, Page Coverage and the original strict docs
 build, with their actual emitted check identities bound to GitHub Actions.
 Local summaries alone cannot authorize integration or replace canonical native
 checks. These public results remain non-security evidence.
 
-Once strict public checks are installed, the legacy direct-main mirror workflow
-registration must remain disabled. Its retained source is historical and does
-not authorize a direct push. A CI-only integration must not publish Pages,
+After CI is green on the exact `develop` commit, run
+`python3 scripts/check_promotion_source.py verify-fast-forward <main-sha> <develop-sha>`
+and push that exact commit to `main` without force. Pull requests into `main`
+are not accepted, and the branches are identical after promotion. Release tags
+are created on that commit, and final tag promotion still requires
+`develop == main`. A forced branch update is never a release step. Once strict
+public checks are installed, the legacy direct-main mirror workflow registration
+must remain disabled. A CI-only integration must not publish Pages,
 packages, release assets or container images. Temporarily pause only the
 original docs writer around its main event, then restore its original state
 after complete quality outcomes and proof that the event is processed with no
