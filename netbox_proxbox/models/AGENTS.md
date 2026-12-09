@@ -226,7 +226,8 @@ explicitly legacy endpoint while preserving assignments for other owners.
   preserving a newer concurrent receipt. Empty receipts preserve external bindings.
   Form validation skips inventory when the submitted state closes a gate, allowing
   revocation while preserving stale draft values. The binding fields participate in sensitive connection
-  approval, and migration `0108` keeps database defaults for reversal-safe inserts.
+  approval. The consolidated release migration provides database defaults on
+  forward application and removes these fields on reverse.
   proxbox-api alone validates the normalized path against `PROXBOX_SSH_KEY_DIR`.
 - `EndpointBase.enabled` is operational: `False` means inventory-only. Service, startup, OpenAPI, and sync code must return before any backend or remote-service connection attempt for disabled endpoint-like rows. The one signal exception is a normal disabled `ProxmoxEndpoint.save()`: after commit it may authenticate to proxbox-api solely to revoke `enabled` and `allow_packer_template_builds` on an already existing backend row; it must not contact Proxmox, create a backend row, or send endpoint credentials. `ProxmoxEndpoint.packer_template_builds_backend_authorized` records the last successfully confirmed effective narrow grant. Deletion and local-only bulk toggles stay blocked while either it or the desired narrow flag is true. Bulk enable/disable uses `queryset.update()` and remains local-only.
 - `FastAPIEndpoint.websocket_url` is distinct from the backend HTTP URL and is used by `websocket_client.py`.
