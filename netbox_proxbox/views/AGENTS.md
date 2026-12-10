@@ -13,7 +13,8 @@
 This directory implements the plugin's NetBox UI behavior, including dashboard pages, endpoint CRUD views, sync actions, job integration, and status utilities.
 
 Backend Proxmox registration resolves secrets through
-`integrations.openbao.resolve_endpoint_api_credentials`. It does not request an
+`credential_storage.resolve_endpoint_api_credentials`. The neutral resolver
+selects the effective storage backend before any OpenBao import. It does not request an
 absent password for a token-only endpoint or an absent token for password-only
 authentication. Selected authentication and existing references must resolve;
 OpenBao errors never trigger a fallback to another authentication method/store.

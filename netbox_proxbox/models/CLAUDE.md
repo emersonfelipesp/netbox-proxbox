@@ -241,6 +241,10 @@ explicitly legacy endpoint while preserving assignments for other owners.
 ## Notes
 
 - `CommonProperties` and `EndpointBase` centralize endpoint URL semantics.
+- `ProxmoxEndpoint.clean()` validates SSH completeness only when
+  `ssh_access_enabled` (`access_methods == api_ssh`). An API-only endpoint may
+  hold partial or stale SSH fields without blocking a save; every SSH consumer
+  must keep gating on `ssh_access_enabled`.
 - `ProxmoxEndpoint.cloud_image_ssh_target_node` and
   `cloud_image_ssh_identity_file` are plain Cloud Image bake binding fields.
   Backend synchronization sends all six proxbox-api SSH binding values only
@@ -312,7 +316,7 @@ explicitly legacy endpoint while preserving assignments for other owners.
   backend; the backend reads them through `proxbox_api.runtime_settings.get_*` which
   resolves env > plugin settings > default. See
   [top-level `CLAUDE.md` → Plugin settings and configuration](../../CLAUDE.md) and
-  migration [`0037_pluginsettings_runtime_tunables.py`](../migrations/0037_pluginsettings_runtime_tunables.py)
+  migration [`0037_v0_0_15_release.py`](../migrations/0037_v0_0_15_release.py)
   for the migration shape (`SeparateDatabaseAndState` + `IF NOT EXISTS`).
 - Proxmox connection defaults are `proxmox_timeout=5`,
   `proxmox_max_retries=0`, and `proxmox_retry_backoff=0.50`. Keep operator docs,
@@ -381,10 +385,11 @@ Do not rewrite released schema history. Add migrations for field renames,
 constraints, indexes, and retirement. Migration tests must cover upgrades as
 well as fresh database construction.
 
-The endpoint's read-only `netbox_cluster` one-to-one relation is authoritative.
-Tracking saves enforce that relation under endpoint/native-cluster row locks;
-existing tracking identities cannot move endpoints or change a committed core
-link without explicit cleanup of obsolete tracking evidence. Native deletion
-uses SET_NULL; endpoint deletion preserves the native cluster.
-New claims are protected-action-only. Sidecar ownership is server-owned, with
-native-parent serialization for metadata writes and repeated-link compatibility.
+`ProxmoxEndpoint.netbox_cluster` is the authoritative nullable one-to-one native
+cluster mapping. `ProxmoxCluster.save()` locks the endpoint and native cluster,
+validates existing claims, and cannot populate endpoint authority through ordinary
+CRUD. New claims require the protected action's exact in-process pair permit.
+Sidecar metadata saves lock the native parent, preserve current ownership on
+stale full saves, and refuse explicit ownership reassignment. Ordinary endpoint
+saves preserve their authoritative relation under the existing endpoint lock.
+Native cluster deletion uses `SET_NULL`; endpoint deletion preserves the native cluster.

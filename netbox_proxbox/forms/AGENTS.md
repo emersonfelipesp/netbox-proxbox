@@ -20,6 +20,12 @@ not. Preserve `request_user` through the shared SSH form initializer so OpenBao
 reads and writes retain the initiating actor. Expected storage failures become
 field errors or false readiness, never uncaught form-validation exceptions.
 
+API-only main-form edits explicitly reject selected service-secret clears before
+save. Ordinary API-only edits preserve that owner. Dedicated clears and full SSH
+credential flows retain their existing authorization and transaction boundaries.
+Cloud Image node validation uses the submitted source's actual model SSH host;
+service credentials use the endpoint IP even with a configured domain.
+
 ## Files And Ownership
 
 - [`data_protection.py`](./data_protection.py): combined calendar filters for
@@ -134,7 +140,7 @@ Each endpoint type has an `ImportForm` (e.g. `ProxmoxEndpointImportForm`, `NetBo
   is `api`, `ProxmoxEndpointForm.clean()` skips SSH validation and drops every SSH
   field and SSH field error from `cleaned_data`/`_errors` as its last step, so SSH values can
   neither block saving nor be copied onto the instance. `ProxmoxEndpoint.clean()`
-  applies the same rule through `ssh_access_enabled`. The explicit "clear stored SSH password/private key" requests are operator intent, not SSH configuration, so they survive the discard and the script keeps their section visible while checked. Full SSH validation runs
+  applies the same rule through `ssh_access_enabled`. The explicit "clear stored SSH password/private key" requests are operator intent, not SSH configuration, so they survive the discard and the script keeps their section visible while checked. An API-only main-form clear is rejected when the stored source is a service credential; use its dedicated SSH credential settings. Full SSH validation runs
   again for `api_ssh`. `ProxmoxEndpointSSHSettingsForm` (the dedicated SSH tab)
   is unchanged and always validates.
 - Endpoint-level browser-terminal SSH fields are shared between

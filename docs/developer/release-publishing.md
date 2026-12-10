@@ -271,20 +271,23 @@ sequenceDiagram
 
 ## Channel sync rule
 
-The Gitea Package Registry is the production artifact of record, but it must
-never go ahead of PyPI or Docker Hub.
+The Gitea Package Registry is the production artifact of record. Publication
+follows the package-first release sequence:
 
-- A final or `.postN` version is published to the Gitea registry only in the
-  same release run that promotes its tag with `promote-final-tag.yml` and
-  publishes it to PyPI (and Docker Hub, when applicable) through the GitHub
-  Release. If any of those steps is blocked, stop before the Gitea final.
-- Every release candidate is published to the Gitea registry and TestPyPI
-  together. Private, Gitea-only candidates are not allowed: a version number
-  consumed only on Gitea forces the public line to skip it.
-- The next version follows the latest PyPI final. Do not start a release while
-  the latest Gitea final differs from the latest PyPI final; reconcile first.
-- A release is complete only when the Gitea registry, the GitHub tag and
-  Release, PyPI, and Docker Hub (when applicable) show the same final version.
+1. Validate the release candidate and its paired backend artifacts.
+2. Publish and verify the final or `.postN` package in the Gitea registry.
+3. Deploy that exact package through the authorized production workflow.
+4. Validate production before promoting the final tag and creating the GitHub
+   Release that publishes to PyPI and Docker Hub, when applicable.
+5. Verify that the Gitea registry, GitHub tag and Release, PyPI, and Docker Hub
+   show the same final version before declaring the release complete.
+
+Temporary channel differences are expected during this sequence. Record each
+stage and reconcile an interrupted release before starting another release.
+Choose a new version from all existing registry versions and tags; never reuse
+an immutable version consumed by any channel. Release candidates must complete
+both Gitea and TestPyPI validation before final publication. A source-only
+promotion does not require a new package release or a production deployment.
 
 `promote-final-tag.yml` verifies package provenance against the private
 registry, so its validation step receives `GITEA_PACKAGE_TOKEN` from the same

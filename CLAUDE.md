@@ -12,14 +12,13 @@ Current source: netbox-proxbox 0.0.34 requires proxbox-api 0.0.34 (the latest ba
 > explain protected workflows, but they may not supply human confirmation or
 > approval on an operator's behalf.
 
-> **Release channels:** the Gitea Package Registry must never go ahead of PyPI
-> or Docker Hub. Publish a final or `.postN` to Gitea only in the same run that
-> publishes it to PyPI; never consume a version number only on Gitea; choose
-> the next version from the latest PyPI final. See `AGENTS.md` § "Release
-> Channel Sync Guardrail".
+> **Release channels:** follow the package-first release sequence in
+> `AGENTS.md` § "Release Channel Sync Guardrail". Verify the canonical package
+> and production deployment before final public publication. Reconcile channel
+> versions before completing a release.
 
 This repository contains the public `netbox_proxbox` NetBox plugin and its
-standalone `proxbox` command-line client. Keep the project independently
+standalone `pxb` command-line client. Keep the project independently
 installable and usable with NetBox, Proxmox VE, and the public `proxbox-api`
 interfaces documented in this repository.
 

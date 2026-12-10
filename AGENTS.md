@@ -160,21 +160,18 @@ The latest netbox-proxbox release is always paired with the latest proxbox-api
 release. A release of either project updates the pairing defaults, tests, and
 documentation in the same change.
 
-The Gitea Package Registry must never go ahead of PyPI or Docker Hub. Agents
-and operators must:
+Publish and verify the canonical package before production deployment. Complete
+production validation before final public tag promotion and publication. This
+package-first sequence can temporarily place the canonical registry ahead of
+public channels during an active release. Record that state and reconcile the
+registry, public package indexes, tags, releases, and container images before
+completing the release.
 
-- publish a final or `.postN` version to the Gitea registry only in the same
-  run that also publishes it to PyPI and, when applicable, Docker Hub. If the
-  final-tag promotion, the GitHub Release, or any public publish step is
-  blocked, stop before the Gitea final;
-- never consume a version number only on Gitea: every release candidate goes
-  to the Gitea registry and TestPyPI together, and private Gitea-only
-  candidates are not allowed;
-- choose the next version from the latest PyPI final, and refuse to start a
-  release while the latest Gitea final differs from the latest PyPI final.
-
-A Gitea-only `0.0.27.post1` and a private `0.0.28rc1` forced the public line to
-jump from 0.0.27 to 0.0.29. See
+Select a new version only after inspecting all release channels. Never overwrite
+a published version or relabel an existing artifact. Use the current release
+workflow for candidate publication, package provenance, deployment authorization,
+and public publication gates. Source-only promotion does not require a package
+release or production deployment. See
 [`docs/developer/release-publishing.md`](docs/developer/release-publishing.md#channel-sync-rule).
 
 ## Promotion branch model
@@ -228,8 +225,10 @@ Current released runtime requirement: deploy proxbox-api 0.0.34 before netbox-pr
 
 ## Current implementation surfaces
 
-The current schema tip is migration
-`0110_legacy_field_visibility_and_session_concurrency`. It sets the surviving
+The current schema tip is migration `0111_sdn_fabric_type_openfabric`. It adds
+the `openfabric` choice to `ProxmoxSdnFabric.fabric_type` without changing a
+database column or stored row. It follows
+`0110_legacy_field_visibility_and_session_concurrency`, which sets the surviving
 legacy Proxbox custom fields to `if-set` visibility and adds the
 `session_acquire_concurrency` plugin setting. It follows
 `0109_guest_uid_identity`, which adds

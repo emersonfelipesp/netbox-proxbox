@@ -60,6 +60,17 @@ proves that its reader fails closed and that staged requests always forward a
 literal `"true"` or `"false"` value.
 
 
+`test_background_tasks.py` executes strict boolean configuration validation and
+the real startup launcher across server, worker, and management-command roles.
+The background-task cases in `test_jobs.py` execute conditional registration and
+the actual monitor handle override, proving that disabled stock schedules drain
+without polling while enabled and user-owned jobs retain core handling. These
+mocked tests do not replace real NetBox/PostgreSQL/RQ runtime acceptance.
+Failure injection after the durable suppression write covers start and terminate
+failures followed by retry, preserving unrelated metadata and refusing malformed
+markers before core polling or recurrence. An orphan object type is not an
+unscoped automatic timer.
+
 `test_openbao_credential_integration.py` pins conditional automatic storage,
 explicit-choice precedence, required-secret failure and material validation, and
 API authentication selection. `test_openbao_optionality_django.py` exercises real
@@ -94,6 +105,19 @@ every required field and turns a storage-switch refusal into a field error;
 endpoint deletion, including queryset deletion, works without the companion and
 refuses remaining references; and narrow endpoint forms report storage errors as
 non-field errors.
+
+`test_openbao_optional_import_guard.py` (mocked suite) and
+`test_openbao_optional_import_guard_django.py` (real-Django matrix) keep
+OpenBao optional forever. The static guard parses every model module and rejects
+an `integrations.openbao*` or `netbox_openbao` import that is not reached only
+after an OpenBao storage decision; it is mutation-tested against the pre-fix
+`FastAPIEndpoint.token` shape and pins the neutral owner and reference-field
+lists against the provider specs. The runtime guard purges and blocks every
+OpenBao module, then round-trips each secret owner and builds the sync backend
+auth headers under explicit and Automatic Legacy selection. ORM `save()` and
+`delete()` run outside the blocker: they pass through the OpenBao reference and
+downgrade guards that `ready()` installs at startup, which must stay
+unconditional and fail loudly at startup if their module is missing.
 
 `test_openbao_node_assignments_django.py` is the real-provider complement for
 node SSH material. It covers selected password/key-pair create and rotation,
@@ -232,6 +256,16 @@ endpoints without requiring an OpenBao deployment for tenant behavior.
   once, advances only Proxbox to its own floor, emits `post_migrate` with that
   class-floor state, applies the same boundary cleanup, and uses the resulting
   dedicated database as a PostgreSQL template.
+  Each `_migrate_to()` transition creates a fresh executor and consumes the
+  historical registry from its returned `ProjectState`. Call its supported
+  `clear_delayed_apps_cache()` before resolving `.apps`: migration operations
+  can leave a partially rendered registry whose related model classes differ
+  from the registry's own lookups. A plain state clone retains that cache.
+  Do not reconstruct the same target state through the loader afterward.
+  Preserve all non-plugin dependency leaves,
+  target ordering, same-target registry reuse, and cached-target advancement
+  only after the migration and registry resolution succeed. This does not cache
+  executors, skip migrations, or change any database ownership or isolation rule.
   Each test then clones the class template with
   `CREATE DATABASE ... TEMPLATE ...`, uses the
   clone, and drops it afterward. The helper temporarily rebinds Django's
@@ -701,6 +735,17 @@ rather than real NetBox. Two failure modes are easy to hit and hard to read:
 ## Links
 
 - Parent: [`../CLAUDE.md`](../CLAUDE.md)
+
+## Local mock telemetry
+
+The public E2E Proxmox mock uses FastAPI[standard]>=0.143.0 native telemetry,
+with no collector or service defaults. Set `FASTAPI_OTEL_AUTO_CONFIGURE=true` to enable automatic setup; standard
+OpenTelemetry environment variables select exporters or disable signals. Preserve the script/module
+entry points, route operation identities and shared VM state. Selected SDK
+providers retain ownership; scoped privacy must precede caller exporters.
+See `../docs/developer/proxmox-mock-local.md` and `e2e/CLAUDE.md` for controls
+and the actual loopback/domain regression commands. These mock checks do not
+replace the existing real-NetBox and companion-plugin compatibility gates.
 
 `test_release_0107_schema_validation.py` tests the private release catalog and
 ordered deferred-DDL boundary without a database. The real PostgreSQL

@@ -1,4 +1,17 @@
 # Model Guide
+
+The current schema tip is migration `0111_sdn_fabric_type_openfabric`. It adds
+the `openfabric` choice to `ProxmoxSdnFabric.fabric_type` and changes no column
+or row. It follows `0110_legacy_field_visibility_and_session_concurrency`, which changes the
+visibility of surviving legacy Proxbox custom fields to `if-set` and adds the
+`session_acquire_concurrency` plugin setting. It follows
+`0109_guest_uid_identity`, which follows
+`0108_v0_0_31_schema_validation` and adds Proxmox VE 9.3 guest and cluster UID
+identity. Migration `0107_v0_0_30_release` consolidates the three unpublished
+development migrations for native cluster binding,
+endpoint-owned SSH services, and Cloud Image SSH binding. A staging installation
+that applied the former development `0107_endpoint_native_cluster_binding` keeps
+that ignored orphan recorder row while the release migration adopts its schema.
 SSH secret APIs require the same fresh sensitive-data grant in addition to
 API-token authentication, HTTPS, object visibility, and provider permissions.
 New ObjectChange snapshots redact settings keys, credential material,
@@ -23,6 +36,13 @@ mark encrypted fields before writes, and preserve recovery-state behavior.
 References to records outside this plugin must be opaque identifiers unless the
 target is a declared public dependency with a stable Django model contract.
 
+Secret accessors decide storage through `netbox_proxbox.credential_storage`
+before any OpenBao import, and import `integrations.openbao*` only inside the
+OpenBao branch (an `if <uses_openbao_storage>:` body or after an
+`if not <uses_openbao_storage>: return/raise` exit). Legacy Fernet must work
+with every OpenBao module absent; `tests/test_openbao_optional_import_guard.py`
+rejects any other shape.
+
 Required OpenBao secret resolvers remain fail-loud. SSH reuse readiness catches
 expected `ValidationError` and `EncryptionError` and reports false; model clean
 attaches storage failures to the credential-source field. Endpoint list
@@ -34,6 +54,11 @@ because a referenced secret is unavailable.
 - [`__init__.py`](./__init__.py): re-exports all plugin model classes and shared model helpers.
 - [`base.py`](./base.py): shared endpoint base classes and common validators/properties.
 - [`proxmox_endpoint.py`](./proxmox_endpoint.py): Proxmox endpoint model.
+- [`proxmox_endpoint_service.py`](./proxmox_endpoint_service.py): endpoint-owned
+  application services, including protocol, ports, and bound IP addresses.
+- [`service_ssh_credential.py`](./service_ssh_credential.py): one-to-one SSH
+  credential metadata and selected-backend material references for an endpoint
+  application service.
 - [`netbox_endpoint.py`](./netbox_endpoint.py): remote NetBox endpoint model.
 - [`fastapi_endpoint.py`](./fastapi_endpoint.py): ProxBox backend endpoint model.
 - [`proxmox_cluster.py`](./proxmox_cluster.py): discovered Proxmox cluster model linked to endpoint and NetBox cluster data.
@@ -60,6 +85,16 @@ because a referenced secret is unavailable.
   changes, or infrastructure operations. Disclosure policy reads grants afresh.
 - `EndpointBase`: shared endpoint identity and URL-building fields.
 - `ProxmoxEndpoint`: stores Proxmox API connection settings, credentials, mode, and version metadata. Its `open_console_proxmoxendpoint` custom permission is the endpoint-object authorization boundary for the standalone browser console; it does not imply any write capability. Its default-off `allow_packer_template_builds` field is a narrow capability subordinate to endpoint `enabled` and `allow_writes`; it authorizes only netbox-packer Cloud-Init template-image creation, and only the effective three-gate result is propagated to proxbox-api for an independent final-boundary check. `effective_connection_tuning()` owns the nullable endpoint timeout/retry/back-off contract: endpoint values win when not `None` (including zero retries/back-off), otherwise the matching `ProxboxPluginSettings` value is returned, and all three outputs are concrete typed values. The model also carries `pushed_credential_fingerprint` (migration 0074) — the Proxmox twin of the `NetBoxEndpoint` field below, under a distinct HMAC salt so the two namespaces can never compare equal. It lets the preflight's soft push budget detect a secret rotated *in place* (invisible on the wire: `ProxmoxEndpointPublic` withholds `password`/`token_name`/`token_value`) and re-push instead of skipping. Unlike the NetBox twin it fails **toward pushing**: an empty or stale fingerprint costs one extra push, never a blocked run. Written by the push itself with `queryset.update()`, never `save()`, because the model's `post_save` handler re-pushes to the backend. `iana_timezone` is read-only discovered state populated best-effort through proxbox-api's generated node-time route; its writer also uses `queryset.update()` so refresh cannot re-enter that signal.
+- `ProxmoxEndpointService`: stores a layer-four application service whose parent
+  is a `ProxmoxEndpoint`. Its SSH use binds the endpoint IP and TCP port without
+  relying on core `ipam.Service`, whose supported parents do not include a
+  Proxmox endpoint or cluster.
+- `ServiceSSHCredential`: stores one SSH username/auth selection per endpoint
+  application service. Fernet ciphertext and OpenBao UUID references are
+  mutually exclusive, and accessors resolve only the selected backend. OpenBao
+  reads require reveal scope plus the exact enabled `console` assignment;
+  supported deletion removes authorized assignments but preserves shared
+  credentials, while raw cascades refuse remaining provider state.
 - `NetBoxEndpoint`: stores the remote NetBox API target and either v1 token or v2 key/secret credentials. Also carries `pushed_credential_fingerprint` (migration 0073) — a keyed HMAC-SHA256 digest of the credentials the last **successful** push handed proxbox-api. It is **not** a credential and must never be treated as one: `salted_hmac` keys the digest off NetBox's `SECRET_KEY`, so it is non-reversible and meaningless outside this install. It exists because `NetBoxEndpointResponse` withholds `token`/`token_key`, leaving an in-place token rotation invisible to any comparison against what the backend returns; the sync-job preflight reads it through `views/backend_sync.py::netbox_push_credentials_unchanged()`. Written by the push itself with `queryset.update()`, never `save()`, because the model's `post_save` handler re-pushes to the backend. An **empty** value means "credentials changed" (fail-closed), so nothing should back-fill it.
 - `FastAPIEndpoint`: stores the ProxBox backend HTTP/WebSocket target and its
   selected-backend token plus the credential-free
@@ -226,7 +261,8 @@ explicitly legacy endpoint while preserving assignments for other owners.
   preserving a newer concurrent receipt. Empty receipts preserve external bindings.
   Form validation skips inventory when the submitted state closes a gate, allowing
   revocation while preserving stale draft values. The binding fields participate in sensitive connection
-  approval, and migration `0108` keeps database defaults for reversal-safe inserts.
+  approval. The consolidated release migration provides database defaults on
+  forward application and removes these fields on reverse.
   proxbox-api alone validates the normalized path against `PROXBOX_SSH_KEY_DIR`.
 - `EndpointBase.enabled` is operational: `False` means inventory-only. Service, startup, OpenAPI, and sync code must return before any backend or remote-service connection attempt for disabled endpoint-like rows. The one signal exception is a normal disabled `ProxmoxEndpoint.save()`: after commit it may authenticate to proxbox-api solely to revoke `enabled` and `allow_packer_template_builds` on an already existing backend row; it must not contact Proxmox, create a backend row, or send endpoint credentials. `ProxmoxEndpoint.packer_template_builds_backend_authorized` records the last successfully confirmed effective narrow grant. Deletion and local-only bulk toggles stay blocked while either it or the desired narrow flag is true. Bulk enable/disable uses `queryset.update()` and remains local-only.
 - `FastAPIEndpoint.websocket_url` is distinct from the backend HTTP URL and is used by `websocket_client.py`.
@@ -280,7 +316,7 @@ explicitly legacy endpoint while preserving assignments for other owners.
   backend; the backend reads them through `proxbox_api.runtime_settings.get_*` which
   resolves env > plugin settings > default. See
   [top-level `CLAUDE.md` → Plugin settings and configuration](../../CLAUDE.md) and
-  migration [`0037_pluginsettings_runtime_tunables.py`](../migrations/0037_pluginsettings_runtime_tunables.py)
+  migration [`0037_v0_0_15_release.py`](../migrations/0037_v0_0_15_release.py)
   for the migration shape (`SeparateDatabaseAndState` + `IF NOT EXISTS`).
 - Proxmox connection defaults are `proxmox_timeout=5`,
   `proxmox_max_retries=0`, and `proxmox_retry_backoff=0.50`. Keep operator docs,
@@ -356,3 +392,4 @@ CRUD. New claims require the protected action's exact in-process pair permit.
 Sidecar metadata saves lock the native parent, preserve current ownership on
 stale full saves, and refuse explicit ownership reassignment. Ordinary endpoint
 saves preserve their authoritative relation under the existing endpoint lock.
+Native cluster deletion uses `SET_NULL`; endpoint deletion preserves the native cluster.
