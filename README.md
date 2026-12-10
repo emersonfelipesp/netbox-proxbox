@@ -244,6 +244,21 @@ other tenants.
   for troubleshooting. See
   [Recovering / Regenerating Proxbox Data](docs/operations/recovering-proxbox-data.md).
 
+## What's New in v0.0.34.post1
+
+The Proxmox endpoint **SSH** tab and the endpoint add and edit form now show
+only the SSH credential fields that apply to the selected credential source,
+storage, and authentication method. For example, the password field appears
+only for password authentication and the private-key field only for key
+authentication. A field with a validation error and a value the server acts on
+always stay visible, and a typed secret is emptied when its field is hidden.
+Server-side validation is unchanged. There is no new database migration and no
+backend change; run `collectstatic` after the upgrade.
+
+Current source compatibility: netbox-proxbox 0.0.34.post1 requires proxbox-api 0.0.34 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post3 and netbox-sdk 0.0.13.
+
+[Release Notes - v0.0.34.post1](docs/release-notes/version-0.0.34.post1.md).
+
 ## What's New in v0.0.34
 
 Version `0.0.34` raises the minimum supported Python version to 3.13 and keeps
@@ -261,7 +276,6 @@ uses the correct firewall IP set entry path for a CIDR key. Install proxbox-api
 `0.0.34` first, then install netbox-proxbox `0.0.34`, run migrations and
 `collectstatic`, and restart every NetBox application and worker process.
 
-Current source compatibility: netbox-proxbox 0.0.34 requires proxbox-api 0.0.34 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post3 and netbox-sdk 0.0.13.
 
 The official NetBox 4.5.x container images use Python 3.12 and cannot install
 the current release. NetBox 4.5.8 through 4.5.10 remain supported on Python
@@ -725,7 +739,7 @@ Full notes: [Release Notes — v0.0.18](https://emersonfelipesp.github.io/netbox
 
 | NetBox | netbox-proxbox | proxbox-api | proxbox-api internal netbox-sdk (REST only) | proxmox-sdk |
 |--------|----------------|-------------|------------|-------------|
-| 4.5.8-4.7.0 GA | v0.0.34 | v0.0.34 | v0.0.13 | v0.0.16.post3 |
+| 4.5.8-4.7.0 GA | v0.0.34.post1 | v0.0.34 | v0.0.13 | v0.0.16.post3 |
 | 4.5.8-4.7.0 GA | v0.0.33.post7 | v0.0.33.post3 | v0.0.13 | v0.0.16.post1 |
 | 4.5.8-4.7.0 GA | v0.0.33.post1 | v0.0.33.post1 | v0.0.13 | v0.0.16.post1 |
 | 4.5.8-4.7.0 GA | v0.0.33 | v0.0.33 | v0.0.13 | v0.0.16.post1 |
