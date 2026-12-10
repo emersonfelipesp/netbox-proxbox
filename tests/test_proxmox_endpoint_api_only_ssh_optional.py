@@ -256,6 +256,7 @@ class EndpointEditPageDisclosureTest(TestCase):
             "Write access (opt-in)",
             "SSH credential access (API + SSH only)",
             "netbox_proxbox/js/proxmox-endpoint-form.js",
+            "netbox_proxbox/js/ssh-credential-fields.js",
             'id="id_access_methods"',
             'id="id_allow_writes"',
             'id="id_ssh_credential_source"',

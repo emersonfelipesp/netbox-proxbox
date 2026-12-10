@@ -16,6 +16,30 @@ already checked is never hidden, so you can always see and clear it. Hidden
 fields are still submitted unchanged, and the browser's own field checks are switched off while a section is hidden so a hidden field can never block saving. If JavaScript is unavailable, every
 section is shown.
 
+## SSH credential fields follow the selected source
+
+Inside the SSH credential controls, on both this form and the endpoint **SSH**
+tab, only the fields that apply to the current selection are shown.
+
+| Field | Shown when |
+|---|---|
+| SSH credential source, SSH port, pinned host-key fingerprint | Always |
+| Application service, SSH credential storage | Source is **SSH credential on an application service** |
+| Existing OpenBao credential | That source, with storage **OpenBao — select existing credential** |
+| SSH username, SSH authentication method | Source is not **Reuse endpoint username/password** |
+| SSH password | Authentication method is **Password**, unless an existing OpenBao credential supplies the secret |
+| SSH private key | Authentication method is **SSH private key**, unless an existing OpenBao credential supplies the secret |
+| Clear stored SSH password / private key | Source is not **Reuse endpoint username/password** |
+
+The same safety rules apply as for sections: a field with a validation error
+stays visible, and so does a value the server acts on (a checked clear option,
+a selected application service, or a selected OpenBao credential). Hidden
+fields are still submitted unchanged, with one exception: a password or private
+key that you typed is emptied when its field is hidden, so a secret you can no
+longer see is never saved. An empty secret field keeps the stored value.
+Server-side validation is unchanged, and every field is shown when JavaScript
+is unavailable.
+
 When reuse mode and service monitoring are enabled together, a password entered
 on the same create or edit submission satisfies validation without being copied
 onto the model as a validation side effect. Runtime readiness still becomes true

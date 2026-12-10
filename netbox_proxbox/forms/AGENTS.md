@@ -136,6 +136,13 @@ Each endpoint type has an `ImportForm` (e.g. `ProxmoxEndpointImportForm`, `NetBo
   dependent sections until they apply (CSS class only, never `disabled`, so a
   hidden field still posts; a section with an error or a checked option stays
   visible; no script means everything is visible; browser constraint validation is off while a section is hidden so a hidden required field cannot block submission).
+  Inside the SSH controls, `static/.../ssh-credential-fields.js` (loaded by the
+  edit form and by the SSH settings tab) shows only the fields that apply to the
+  selected source, storage, and authentication method. It follows the same
+  rules and additionally empties a typed password or private key when its field
+  is hidden. Server validation in `ProxmoxEndpointSSHCredentialFormMixin` is
+  unchanged and stays authoritative; a new SSH field needs a decision in that
+  script and in `tests/test_ssh_credential_fields_js.py`.
 - **API-only endpoints ignore SSH input.** When the submitted `access_methods`
   is `api`, `ProxmoxEndpointForm.clean()` skips SSH validation and drops every SSH
   field and SSH field error from `cleaned_data`/`_errors` as its last step, so SSH values can

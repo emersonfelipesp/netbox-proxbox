@@ -933,7 +933,7 @@ def run_sync_stream(
 | `netbox_endpoint_ids` | Comma-separated NetBoxEndpoint IDs |
 | `delete_nonexistent_backup` | Delete backup records not found in Proxmox |
 
-The Proxmox endpoint form shows read-only API settings first and reveals write-only and SSH settings only when they apply; API-only endpoints ignore SSH input entirely, see [Proxmox endpoint form](./docs/configuration/proxmox-endpoint-form.md).
+The Proxmox endpoint form shows read-only API settings first and reveals write-only and SSH settings only when they apply; API-only endpoints ignore SSH input entirely. Inside the SSH controls, on that form and on the endpoint SSH tab, only the fields that apply to the selected credential source, storage, and authentication method are shown, see [Proxmox endpoint form](./docs/configuration/proxmox-endpoint-form.md).
 
 For estates with many Proxmox clusters, see [Large multi-cluster deployments](./docs/configuration/large-multi-cluster-deployments.md): most sync stages call proxbox-api one endpoint at a time while backup-routine, replication, firewall, and datacenter operations can fan out across every endpoint in scope, raise `PROXBOX_RATE_LIMIT` on proxbox-api for large estates, keep a single active FastAPI backend API key, and treat `custom_fields_request_delay` as compatibility-only (no runtime effect).
 

@@ -4,11 +4,14 @@
 {% comment %}
 Add/edit form for Proxmox endpoints. The standard NetBox form body is kept so
 custom fields, ownership, and the changelog message still render. The script
-hides write-only and SSH-only sections until they apply; without scripting every
-section stays visible.
+hides write-only and SSH-only sections until they apply, and a second script
+shows only the SSH credential fields that apply to the selected source and
+authentication method; without scripting every section and field stays visible.
 {% endcomment %}
 
 {% block content %}
   {{ block.super }}
   <script src="{% static 'netbox_proxbox/js/proxmox-endpoint-form.js' %}"></script>
+  {# Loaded second: it only ever switches browser validation off, after the section script decides. #}
+  <script src="{% static 'netbox_proxbox/js/ssh-credential-fields.js' %}"></script>
 {% endblock content %}

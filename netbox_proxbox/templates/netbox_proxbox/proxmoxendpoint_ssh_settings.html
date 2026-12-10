@@ -5,6 +5,7 @@
 {% load helpers %}
 {% load perms %}
 {% load plugins %}
+{% load static %}
 {% load tabs %}
 {% load i18n %}
 
@@ -198,6 +199,8 @@
 
 {% block javascript %}
   {{ block.super }}
+  {# Shows only the fields that apply to the selected source, storage, and authentication method. #}
+  <script src="{% static 'netbox_proxbox/js/ssh-credential-fields.js' %}"></script>
   <script>
     (function () {
       const btn = document.getElementById('proxbox-fetch-host-key');

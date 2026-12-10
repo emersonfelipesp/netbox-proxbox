@@ -13,6 +13,17 @@ part of the same plugin family.
 
 ## Unreleased Maintenance Fixes
 
+- Proxmox endpoint SSH credential fields now follow the selection. On the
+  endpoint **SSH** tab and in the add and edit form, only the fields that apply
+  to the selected credential source, storage, and authentication method are
+  shown: for example, the password field appears only for password
+  authentication and the private-key field only for key authentication. A field
+  with a validation error, a checked clear option, and a selected application
+  service or OpenBao credential always stay visible. A password or private key
+  typed into a field that is then hidden is emptied instead of being saved.
+  Server-side validation is unchanged. See
+  [Proxmox endpoint form](../configuration/proxmox-endpoint-form.md).
+
 - Dependency security floors: the NetBox compatibility matrix now pins
   djangorestframework 3.18.2, oauthlib 4.0.1, and social-auth-core 6.2.0 (with
   social-auth-app-django 7.1.0, the adapter that accepts the patched core). The
