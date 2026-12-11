@@ -830,6 +830,16 @@ class ProxboxPluginSettings(NetBoxModel):
             "When disabled, sync never changes the dns_name field on existing IP addresses; dns_name is still populated when an IP is created."
         ),
     )
+    overwrite_vlan = models.BooleanField(
+        default=False,
+        verbose_name=_("Overwrite VLAN"),
+        help_text=_(
+            "When enabled, sync renames an existing NetBox VLAN to `VLAN <vid>`, "
+            "sets its status to active, and replaces its tags. When disabled "
+            "(the default), sync only links an existing VLAN, and still creates "
+            "a VLAN when none exists."
+        ),
+    )
     enable_tenant_name_regex = models.BooleanField(
         default=False,
         verbose_name=_("Enable tenant assignment by VM-name regex"),

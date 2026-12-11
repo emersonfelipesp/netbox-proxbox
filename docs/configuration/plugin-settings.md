@@ -200,7 +200,10 @@ template changes, and preserves operator-assigned Device names.
 
 ## Sync Overwrite Flags
 
-The Plugin Settings object also stores **global defaults** for every `overwrite_*` flag (device fields, VM fields, tags, primary IP, status, and custom fields). Per-endpoint overrides live on the **Settings** tab of each `ProxmoxEndpoint`.
+The Plugin Settings object also stores **global defaults** for every
+`overwrite_*` flag. These flags cover devices, virtual machines, interfaces,
+IP addresses, storage, clusters, and VLANs. Per-endpoint overrides live on the
+**Settings** tab of each `ProxmoxEndpoint`.
 
 Tri-state semantics on the per-endpoint tab:
 
@@ -211,6 +214,11 @@ Tri-state semantics on the per-endpoint tab:
 | **Never overwrite** (False) | The sync preserves the existing NetBox value and only writes when the field is empty. |
 
 The `overwrite_vm_tags` toggle controls **merge vs replace** semantics: when enabled, Proxbox-managed tags replace the existing tag set; when disabled, Proxbox tags are merged with whatever tags are already present on the NetBox VM.
+
+`overwrite_vlan` defaults to `False`. When disabled, sync links an existing
+VLAN by VID without changing its name, status, or tags. When enabled, sync
+renames it to `VLAN <vid>`, sets its status to active, and replaces its tags.
+Sync creates a missing VLAN in either mode.
 
 See [Sync Overwrite Flags](./sync-overwrite-flags.md) for the full flag matrix.
 

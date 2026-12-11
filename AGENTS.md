@@ -225,7 +225,9 @@ Current released runtime requirement: deploy proxbox-api 0.0.34 before netbox-pr
 
 ## Current implementation surfaces
 
-The current schema tip is migration `0111_sdn_fabric_type_openfabric`. It adds
+The current schema tip is migration `0112_overwrite_vlan`. It adds the
+default-off global VLAN overwrite gate and nullable per-endpoint override. It
+follows migration `0111_sdn_fabric_type_openfabric`, which adds
 the `openfabric` choice to `ProxmoxSdnFabric.fabric_type` without changing a
 database column or stored row. It follows
 `0110_legacy_field_visibility_and_session_concurrency`, which sets the surviving

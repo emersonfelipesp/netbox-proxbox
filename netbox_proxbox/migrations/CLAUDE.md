@@ -406,6 +406,9 @@ fake historical models for both generations.
   platform overwrite gate and nullable per-endpoint override. It uses the
   idempotent additive-field helper so partial legacy schemas converge safely;
   `None` on an endpoint continues to mean inherit the global setting.
+- Migration `0112_overwrite_vlan` adds the default-off global VLAN overwrite
+  gate and nullable per-endpoint override. It depends on the current `0111`
+  leaf and uses the idempotent additive-field helper without a data migration.
 - Migration `0101_single_secret_owner_openbao_references` adds nullable UUID
   references for the FastAPI, PBS, and PDM API tokens and the Firecracker agent
   token. Each operation uses `add_field_idempotent`, so a partially converged

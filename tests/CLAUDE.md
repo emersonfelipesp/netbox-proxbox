@@ -506,7 +506,11 @@ endpoints without requiring an OpenBao deployment for tenant behavior.
   default-off model field, idempotent migration, form/API wiring, and paired
   endpoint capability documentation.
 - `test_endpoint_create_instance.py`: AST/source + local-stub behavior contracts for the Templates-tab **Create new instance** wizard. Covers the registered `create-instance` view, POST-only permission gate, `allow_writes` early exit, direct proxbox-api QEMU/LXC payload builders, cloud-init validation, VMID collision retry, actor/idempotency headers, verbatim backend 403 surfacing, template Actions columns, disabled-button tooltip, wizard steps, CSRF/fetch contract, and unsafe-JS exclusions. No real provisioning is performed.
-- `test_overwrite_flags_contract.py`, `test_overwrite_vm_type_contract.py`, `test_sync_params_flag_flattening.py`: contract coverage for the overwrite flag field set, VM type overwrite behavior, and sync query parameter flattening.
+- `test_overwrite_flags_contract.py`, `test_overwrite_vm_type_contract.py`,
+  `test_overwrite_vlan_contract.py`, and
+  `test_sync_params_flag_flattening.py`: contract coverage for the overwrite
+  flag field set, VM type and VLAN overwrite behavior, and sync query parameter
+  flattening.
 - `test_vm_sync_device_flag_enforcement.py`: pins PR #342. Asserts the six `overwrite_device_*` fields are in `OVERWRITE_FIELDS` and that `_build_base_query_params` serializes per-endpoint device-flag values into the SSE query string.
 - `test_settings_view_encryption.py`: tests Settings view encryption-key handling and sensitive-field behavior.
 - `test_encryption_key_recovery.py`: fast AST/source/security contracts proving

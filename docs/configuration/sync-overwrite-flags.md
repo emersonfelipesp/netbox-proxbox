@@ -2,7 +2,7 @@
 
 Proxbox decides whether each NetBox object's existing field values are
 overwritten on every sync, or preserved once they exist. This is controlled by
-26 boolean **overwrite** flags grouped by resource. They live in two places:
+27 boolean **overwrite** flags grouped by resource. They live in two places:
 
 - The **plugin singleton** (`ProxboxPluginSettings`) — the global default for
   every endpoint that does not override the flag.
@@ -11,12 +11,12 @@ overwritten on every sync, or preserved once they exist. This is controlled by
   value with `True` / `False`.
 
 When the plugin sends a sync request to the FastAPI backend, it flattens the
-*resolved* 26 flags into the query string. The backend (`SyncOverwriteFlags`
+*resolved* 27 flags into the query string. The backend (`SyncOverwriteFlags`
 in `proxbox-api`) reads those raw query parameters authoritatively and
 translates each `False` into a corresponding key being dropped from the
 `patchable_fields` allowlist used by `rest_reconcile_async`.
 
-## The 26 flags
+## The 27 flags
 
 | Group | Flags |
 |-------|-------|
@@ -27,6 +27,7 @@ translates each `False` into a corresponding key being dropped from the
 | **Storage** | `overwrite_storage_tags` |
 | **VM Interface** | `overwrite_vm_interface_tags`, `overwrite_vm_interface_custom_fields` |
 | **IP Address** | `overwrite_ip_status`, `overwrite_ip_tags`, `overwrite_ip_custom_fields`, `overwrite_ip_address_dns_name` |
+| **VLAN** | `overwrite_vlan` |
 
 The canonical list of names lives in `netbox_proxbox/constants.py::OVERWRITE_FIELDS`
 and a copy is committed in `contracts/overwrite_flags.json`. The same list is
@@ -47,11 +48,18 @@ caller-side `effective_overwrites_for_endpoint(proxmox_endpoint_id)` helper in
 `sync_params.py`.
 
 All overwrite flags default to `True` except `overwrite_vm_platform`, which
-defaults to `False`. Proxbox historically did not own platform on existing VMs,
-so upgrades preserve operator-managed NetBox platform assignments. An endpoint
-whose `overwrite_vm_platform` value is `NULL` inherits that global `False` until
-an operator explicitly enables the global setting or selects **Yes** for that
+defaults to `False`. `overwrite_vlan` also defaults to `False`. Proxbox
+historically did not own platform on existing VMs, so upgrades preserve
+operator-managed NetBox platform assignments. An endpoint whose
+`overwrite_vm_platform` value is `NULL` inherits that global `False` until an
+operator explicitly enables the global setting or selects **Yes** for that
 endpoint. Platform is still populated when a VM is first created.
+
+VLAN synchronization is also create-only by default. When `overwrite_vlan` is
+disabled, sync links an existing VLAN that has the same VID without changing
+its name, status, or tags. Sync still creates the VLAN when it is missing.
+When `overwrite_vlan` is enabled, sync renames an existing VLAN to
+`VLAN <vid>`, sets its status to active, and replaces its tags.
 
 ## Where to set them
 
@@ -134,6 +142,7 @@ The flag set has grown across releases:
 | `0038_v0_0_16_release` | `0.0.16` | `overwrite_vm_proxmox_tags`. |
 | `0039_pluginsettings_overwrite_ip_address_dns_name` | `0.0.15` | `overwrite_ip_address_dns_name`. |
 | `0096_overwrite_vm_platform` | Next release | Default-off global `overwrite_vm_platform` plus nullable per-endpoint override. |
+| `0112_overwrite_vlan` | Next release | Default-off global `overwrite_vlan` plus nullable per-endpoint override. |
 
 When upgrading from `0.0.12` or earlier, run:
 
@@ -142,12 +151,12 @@ python manage.py migrate netbox_proxbox
 ```
 
 Existing endpoint rows are preserved; new endpoint columns default to `NULL`
-(inherit). The new global platform flag defaults to `False`, preserving the
-historical create-only behavior unless an operator opts into platform updates.
+(inherit). The global platform and VLAN flags default to `False`. Existing
+VLANs remain create-only unless an operator opts into VLAN updates.
 
 ## See also
 
 - `proxbox-api` documentation: *Synchronization → Overwrite Flags* describes
   the backend schema and `patchable_fields` propagation.
 - `netbox_proxbox/CLAUDE.md` *(internal)* — pre-commit checklist and source
-  contracts that lock the 26 flags into REST serializers, forms, and tests.
+  contracts that lock the 27 flags into REST serializers, forms, and tests.

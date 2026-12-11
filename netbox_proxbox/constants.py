@@ -111,6 +111,10 @@ OVERWRITE_FIELD_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "overwrite_ip_address_dns_name",
         ),
     ),
+    (
+        "VLAN",
+        ("overwrite_vlan",),
+    ),
 )
 
 OVERWRITE_FIELDS: tuple[str, ...] = tuple(
@@ -118,7 +122,8 @@ OVERWRITE_FIELDS: tuple[str, ...] = tuple(
 )
 
 OVERWRITE_DEFAULTS: dict[str, bool] = {
-    field: field != "overwrite_vm_platform" for field in OVERWRITE_FIELDS
+    field: field not in {"overwrite_vm_platform", "overwrite_vlan"}
+    for field in OVERWRITE_FIELDS
 }
 
 # Per-endpoint netbox-rpc override fields, grouped for the Settings-tab UI.

@@ -163,7 +163,9 @@ pins unchanged. See `docs/developer/ci-e2e-workflows.md` for the contract.
   material reads require object-level reveal access and the exact enabled
   assignment. Provider writes and supported assignment cleanup run inside one
   settings-first transaction; raw deletes refuse remaining provider state.
-  Migration `0111_sdn_fabric_type_openfabric` is the current schema tip. It adds
+  Migration `0112_overwrite_vlan` is the current schema tip. It adds the
+  default-off global VLAN overwrite gate and nullable per-endpoint override. It
+  follows migration `0111_sdn_fabric_type_openfabric`, which adds
   the `openfabric` choice to the SDN fabric type field and changes no column or
   row. It follows `0110_legacy_field_visibility_and_session_concurrency`, which sets the surviving legacy Proxbox custom fields to `if-set`
   visibility and adds the `session_acquire_concurrency` plugin setting, which

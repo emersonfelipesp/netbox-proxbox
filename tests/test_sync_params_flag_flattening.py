@@ -50,7 +50,7 @@ def sync_stages_module(monkeypatch):
     constants_mod = types.ModuleType("netbox_proxbox.constants")
     constants_mod.OVERWRITE_FIELDS = fields
     constants_mod.OVERWRITE_DEFAULTS = {
-        name: name != "overwrite_vm_platform" for name in fields
+        name: name not in {"overwrite_vm_platform", "overwrite_vlan"} for name in fields
     }
     monkeypatch.setitem(sys.modules, "netbox_proxbox.constants", constants_mod)
 
@@ -152,7 +152,7 @@ def sync_stages_module(monkeypatch):
     return module
 
 
-def test_build_base_query_params_includes_all_26_overwrite_keys(sync_stages_module):
+def test_build_base_query_params_includes_all_27_overwrite_keys(sync_stages_module):
     fields = _load_overwrite_fields()
 
     base_query = sync_stages_module._build_base_query_params(
@@ -163,7 +163,18 @@ def test_build_base_query_params_includes_all_26_overwrite_keys(sync_stages_modu
     for name in fields:
         assert name in base_query, f"missing flag {name} in flattened query"
     overwrite_keys = [k for k in base_query if k.startswith("overwrite_")]
-    assert len(overwrite_keys) == 26
+    assert len(overwrite_keys) == 27
+
+
+def test_build_base_query_params_forwards_resolved_vlan_flag(sync_stages_module):
+    sync_stages_module._stubs["global"]["overwrite_vlan"] = False
+
+    base_query = sync_stages_module._build_base_query_params(
+        proxmox_endpoint_ids=None,
+        netbox_endpoint_ids=None,
+    )
+
+    assert base_query["overwrite_vlan"] == "false"
 
 
 def test_build_base_query_params_serializes_true_false_strings(sync_stages_module):

@@ -118,6 +118,27 @@ def test_vm_platform_overwrite_inherits_and_allows_endpoint_override(overwrite_f
     )
 
 
+def test_vlan_overwrite_inherits_and_allows_endpoint_override(overwrite_fields):
+    settings = SimpleNamespace(**{name: False for name in overwrite_fields})
+    inherited = SimpleNamespace(**{name: None for name in overwrite_fields})
+    overrides = {name: None for name in overwrite_fields}
+    overrides["overwrite_vlan"] = True
+    opted_in = SimpleNamespace(**overrides)
+
+    assert (
+        _resolve_overwrites_like_model(inherited, settings, overwrite_fields)[
+            "overwrite_vlan"
+        ]
+        is False
+    )
+    assert (
+        _resolve_overwrites_like_model(opted_in, settings, overwrite_fields)[
+            "overwrite_vlan"
+        ]
+        is True
+    )
+
+
 def test_effective_sync_mode_uses_disabled_default_for_sdn_family():
     source = (
         REPO_ROOT / "netbox_proxbox" / "models" / "proxmox_endpoint.py"
@@ -292,7 +313,8 @@ def test_effective_overwrites_falls_back_to_safe_defaults_when_settings_fail(
     result = sync_params_module.effective_overwrites_for_endpoint(None)
 
     assert result == {
-        name: name != "overwrite_vm_platform" for name in overwrite_fields
+        name: name not in {"overwrite_vm_platform", "overwrite_vlan"}
+        for name in overwrite_fields
     }
 
 
@@ -301,4 +323,4 @@ def test_effective_overwrites_keys_match_canonical_field_set(
 ):
     result = sync_params_module.effective_overwrites_for_endpoint(None)
     assert tuple(result.keys()) == tuple(overwrite_fields)
-    assert len(result) == 26
+    assert len(result) == 27

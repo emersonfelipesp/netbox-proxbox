@@ -1,6 +1,8 @@
 # Model Guide
 
-The current schema tip is migration `0111_sdn_fabric_type_openfabric`. It adds
+The current schema tip is migration `0112_overwrite_vlan`. It adds the
+default-off global `overwrite_vlan` setting and the nullable per-endpoint
+override. It follows migration `0111_sdn_fabric_type_openfabric`, which adds
 the `openfabric` choice to `ProxmoxSdnFabric.fabric_type` and changes no column
 or row. It follows `0110_legacy_field_visibility_and_session_concurrency`, which changes the
 visibility of surviving legacy Proxbox custom fields to `if-set` and adds the
@@ -326,6 +328,11 @@ explicitly legacy endpoint while preserving assignments for other owners.
   field in the same canonical position in `OVERWRITE_FIELDS`, both contract
   manifests, proxbox-api's `SyncOverwriteFlags`, and the Settings UI; enabling
   it opts the sync into reconciling platform on existing VMs.
+- `overwrite_vlan` is default-off on `ProxboxPluginSettings` and nullable on
+  `ProxmoxEndpoint`. Endpoint `None` inherits the global value. Keep this field
+  last in `OVERWRITE_FIELDS`, both contract manifests, proxbox-api's
+  `SyncOverwriteFlags`, and the Settings UI because the order is a
+  cross-repository contract.
 - Ceph control-plane defaults are `ceph_task_timeout=300.00`,
   `ceph_task_poll_interval=1.00`, and `ceph_run_lease_seconds=360.00`.
   All three are bounded DecimalFields exposed to proxbox-api through the

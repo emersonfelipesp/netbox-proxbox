@@ -763,6 +763,14 @@ class ProxmoxEndpoint(EndpointBase):
             "Per-endpoint override for the global Proxbox setting. Leave blank to inherit."
         ),
     )
+    overwrite_vlan = models.BooleanField(
+        null=True,
+        blank=True,
+        verbose_name=_("Overwrite VLAN"),
+        help_text=_(
+            "Per-endpoint override for the global Proxbox setting. Leave blank to inherit."
+        ),
+    )
     rpc_enabled = models.BooleanField(
         null=True,
         blank=True,

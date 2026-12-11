@@ -55,6 +55,8 @@ service credentials use the endpoint IP even with a configured domain.
   The constant-driven overwrite fields include the default-off
   `overwrite_vm_platform` opt-in; per-endpoint forms render the same field as a
   nullable boolean so blank continues to mean inherit.
+  The default-off `overwrite_vlan` flag uses the same global checkbox and
+  per-endpoint nullable override in a separate VLAN group.
 - [`storage.py`](./storage.py): create/edit and filter forms for `ProxmoxStorage`.
 - [`vm_backup.py`](./vm_backup.py): create/edit and filter forms for `VMBackup`.
 - [`vm_snapshot.py`](./vm_snapshot.py): create/edit and filter forms for `VMSnapshot`.
