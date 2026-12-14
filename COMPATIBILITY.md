@@ -30,6 +30,37 @@ version gate. The pre-release advisory is silenceable through the
 `silence_netbox_compatibility_warning` key in this plugin's `PLUGINS_CONFIG`
 entry.
 
+On a NetBox pre-release, the advisory looks like this:
+
+```
+WARNINGS:
+?: (netbox_proxbox.W001) Proxbox is running on NetBox 4.7.0-beta2, which is
+   supported on an experimental basis only. Certified support covers NetBox
+   4.5.8 through 4.7.99. NetBox 4.7.0-beta2 is also an upstream pre-release:
+   upstream does not support pre-releases in production and does not guarantee
+   an upgrade path from a pre-release to the final release. Use it for
+   evaluation on disposable data only.
+   HINT: The plugin itself is operational on this release; this is a maturity
+   notice, not a plugin fault. Do not treat it as clearance to run a NetBox
+   pre-release in production — that restriction is upstream's, and silencing
+   this notice does not lift it. On an evaluation install you can quiet it with
+   PLUGINS_CONFIG['netbox_proxbox']['silence_netbox_compatibility_warning'] = True.
+```
+
+It is a warning, never an error, so it cannot block NetBox from starting.
+Silence it only on evaluation installs: quieting it does not change the fact
+that the release is unsupported upstream and has no guaranteed upgrade path to
+GA. Set the key in this plugin's `PLUGINS_CONFIG` entry:
+
+```python
+PLUGINS_CONFIG = {
+    "netbox_proxbox": {"silence_netbox_compatibility_warning": True},
+}
+```
+
+Django's own `SILENCED_SYSTEM_CHECKS` is not read from `configuration.py`
+(NetBox imports an explicit list of settings), so use the `PLUGINS_CONFIG` key.
+
 > **The current source contract applies to the next published package.** Older
 > artifacts retain their historical ceiling; install the GA-capable package
 > before upgrading a production NetBox instance.

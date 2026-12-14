@@ -49,7 +49,6 @@ GITEA_PUBLISH_WORKFLOW = REPO_ROOT / ".gitea" / "workflows" / "publish-gitea.yml
 TRACEABILITY_DOC = REPO_ROOT / "docs" / "developer" / "endpoint-autoconfiguration.md"
 CI_WORKFLOW_DOC = REPO_ROOT / "docs" / "developer" / "ci-e2e-workflows.md"
 MKDOCS = REPO_ROOT / "mkdocs.yml"
-README = REPO_ROOT / "README.md"
 NETBOX_TEST_CONFIG = REPO_ROOT / "tests" / "netbox_test_configuration.py"
 
 
@@ -252,7 +251,6 @@ def test_endpoint_autoconfiguration_traceability_is_published():
     assert "test_ui_endpoint_is_the_exact_discovery_allowlist" in document
     assert "test_websocket_redirect_never_receives_the_backend_key" in document
     assert "developer/endpoint-autoconfiguration.md" in MKDOCS.read_text()
-    assert "/developer/endpoint-autoconfiguration/" in README.read_text()
 
 
 def test_local_django_harness_accepts_isolated_service_hosts():

@@ -42,9 +42,8 @@ def test_pyproject_does_not_hard_depend_on_netbox_rpc() -> None:
 
 
 def test_readme_lists_netbox_rpc_optional_plugin() -> None:
-    readme = _read("README.md")
-    assert "netbox-rpc" in readme
-    assert "`netbox_rpc`" in readme
+    assert "netbox-rpc" in _read("README.md")
+    assert "`netbox_rpc`" in _read("docs/companion-plugins/netbox-rpc.md")
 
 
 def _load_rpc_module():

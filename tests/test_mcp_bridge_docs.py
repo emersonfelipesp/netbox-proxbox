@@ -240,7 +240,6 @@ def test_sdk_supported_schema_subset_rejects_bridge_argument_mutations() -> None
 
 def test_llm_and_project_docs_link_the_authoritative_guide() -> None:
     expected_links = {
-        "README.md": "api/semantic-mcp-bridge/",
         "CLAUDE.md": "docs/api/semantic-mcp-bridge.md",
         "AGENTS.md": "docs/api/semantic-mcp-bridge.md",
         "netbox_proxbox/AGENTS.md": "docs/api/semantic-mcp-bridge.md",

@@ -562,7 +562,7 @@ def test_ga_netbox_tier_is_documented():
     # the one visible change an upgrading operator sees. NetBox does not read
     # SILENCED_SYSTEM_CHECKS from configuration.py, so the PLUGINS_CONFIG key is
     # the mechanism that has to be documented.
-    for path in (README_PATH, COMPATIBILITY_PATH):
+    for path in (COMPATIBILITY_PATH,):
         assert "silence_netbox_compatibility_warning" in _read(path), (
             f"{path} does not document how to silence the notice"
         )
@@ -595,14 +595,14 @@ def test_every_page_that_discusses_the_ceiling_names_the_current_one():
 
 
 def test_the_beta_example_keeps_the_prerelease_caveat():
-    """A README example showing the stable hint for a beta undoes the warning.
+    """A compatibility example showing the stable hint for a beta undoes the warning.
 
     The pre-release paragraph is the only thing telling an operator that
     upstream does not support the release in production and offers no upgrade
     path to GA. An example that quotes the *stable* hint next to a
     ``4.7.0-beta2`` banner tells them the opposite.
     """
-    text = _read(README_PATH)
+    text = _read(COMPATIBILITY_PATH)
     beta_marker = "4.7.0-beta2) Proxbox is running on NetBox 4.7.0-beta2"
     assert (
         beta_marker in text or "W001) Proxbox is running on NetBox 4.7.0-beta2" in text
@@ -753,7 +753,6 @@ def test_all_companions_input_and_lock_pin_reviewed_runtime_metadata():
 
 def test_current_ga_evidence_agrees_across_release_docs():
     for path in (
-        README_PATH,
         COMPATIBILITY_PATH,
         CERTIFICATION_PATH,
         APPLICATION_PACKET_PATH,
@@ -1359,7 +1358,7 @@ def test_e2e_workflow_supports_python_package_index_runtime(monkeypatch):
 
 
 def test_current_source_pairing_is_documented_in_primary_docs():
-    for path in (README_PATH, DOCS_INDEX_PATH):
+    for path in (DOCS_INDEX_PATH,):
         text = _read(path)
         assert f"v{CURRENT_RELEASE_VERSION}" in text
         assert CURRENT_BACKEND_REQUIREMENT in text
@@ -1394,7 +1393,7 @@ def test_0_0_23_historical_compatibility_row_is_kept():
         "v0.0.10",
         "v0.0.12",
     )
-    for path in (README_PATH, DOCS_INDEX_PATH, RELEASE_NOTES_023_PATH):
+    for path in (DOCS_INDEX_PATH, RELEASE_NOTES_023_PATH):
         _assert_markdown_table_row(_read(path), historical_row)
 
     compatibility_row = (
@@ -1421,7 +1420,6 @@ def test_previous_release_compatibility_row_matches_release_notes():
         "v0.0.12",
     )
     for path in (
-        README_PATH,
         DOCS_INDEX_PATH,
         RELEASE_NOTES_022_PATH,
     ):

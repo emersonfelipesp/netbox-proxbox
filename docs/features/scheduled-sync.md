@@ -200,6 +200,33 @@ the backend happened to try first.
     URL, TLS settings, and firewall rules between NetBox and proxbox-api rather
     than raising timeouts.
 
+### Job Timeout
+
+Proxbox sync jobs default to a **7200-second (2-hour) RQ wall-clock limit**.
+NetBox's default `RQ_DEFAULT_TIMEOUT` is only 300 seconds, which would stop long
+syncs. If valid synchronization runs take longer than two hours, open
+**Proxbox > Settings** and increase **Synchronization job timeout (seconds)**.
+The setting accepts 3600–604800 seconds and applies only to jobs enqueued after
+it is saved; already-running jobs keep their original RQ timeout.
+
+### Common Problems
+
+| Symptom | Likely cause | Fix |
+|---------|-------------|-----|
+| Job stays **`pending`** | No RQ worker is running, or the worker does not listen to the `default` queue | Start or restart `manage.py rqworker` (see [Prerequisites](#prerequisites)). |
+| Job stays **`running`** for a long time | proxbox-api is still syncing or the stream is slow | Check the job **Log** tab; wait or inspect the backend. |
+| Job **`errored: JobTimeoutException`** | RQ wall-clock limit exceeded | Increase **Synchronization job timeout (seconds)** under **Proxbox > Settings**, then enqueue a new job. |
+| Disabled endpoint still appears in `/api/plugins/proxbox/endpoints/proxmox/` | Expected: disabled rows remain inventory records | Leave it disabled to prevent all connection attempts. Re-enable it only when the endpoint should take part in cards, checks, and sync jobs again. |
+| VM IP addresses stay empty after an upgrade | The separate proxbox-api backend is too old, existing VMs still lack `proxmox_vm_id`, or the Proxmox role lacks guest-agent privileges | Check the FastAPI card warning on the Proxbox home page and upgrade proxbox-api if needed. Run **Full Update** so existing VMs get `proxmox_vm_id` before the IP-address stage runs. On Proxmox VE 9, confirm the role grants `VM.GuestAgent.Audit`. |
+| **HTTP 401 Authentication failed!** against Proxmox VE 9.x | A stale stored token is overriding fresh password credentials, or the role is missing PVE 9 permissions | On the Proxmox endpoint edit page, tick **Clear stored API token on save** (and/or **Clear stored password on save**) to wipe the unused secret. Confirm the role grants `Datastore.Audit`, `Sys.Audit`, `VM.Audit`, and on PVE 9 also `VM.GuestAgent.Audit`. |
+
+The Proxmox endpoint edit form keeps the stored password and token value when
+you submit blank masked fields, which allows partial edits. To **switch**
+authentication modes (password to token or the reverse) or rotate a leaked
+secret, tick the matching **Clear stored …** checkbox so the unused credential
+is wiped on save. Clearing the token always clears both the token name and the
+token value.
+
 ## How Recurring Jobs Work
 
 When a job has an `interval` set, NetBox's job system automatically re-schedules the next execution after each run:
