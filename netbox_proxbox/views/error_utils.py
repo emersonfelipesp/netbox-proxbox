@@ -8,6 +8,7 @@ import re
 
 import requests
 
+from netbox_proxbox.backend_errors import cluster_permission_error
 from netbox_proxbox.redaction import (
     SCHEME_PATTERN,
     is_sensitive_key,
@@ -299,6 +300,8 @@ def extract_backend_error_detail(
         payload = redact_sensitive(response.json())
         if isinstance(payload, dict):
             payload_detail = payload.get("detail")
+            if diagnosis := cluster_permission_error(payload_detail):
+                return diagnosis, status_code
             payload_message = payload.get("message")
             generic_detail = {
                 "internal server error",

@@ -14,6 +14,10 @@ from utilities.permissions import get_permission_for_model
 from utilities.views import get_viewname
 from virtualization.models import VirtualMachine
 
+from netbox_proxbox.backend_errors import (
+    CLUSTER_PERMISSION_DENIED,
+    job_cluster_permission_denied,
+)
 from netbox_proxbox.branch_intent_template import branch_intent_template_extensions
 from netbox_proxbox.bug_report import build_bug_report_context, is_reportable_status
 from netbox_proxbox.intent.firewall_common import resolve_firewall_endpoint
@@ -608,6 +612,13 @@ class ProxboxJobTemplateExtension(PluginTemplateExtension):
         if not is_proxbox_sync_job(obj):
             return ""
         parts = [self.render("netbox_proxbox/inc/job_log_assets.html")]
+        if job_cluster_permission_denied(getattr(obj, "error", None)):
+            parts.append(
+                self.render(
+                    "netbox_proxbox/inc/job_permission_alert.html",
+                    {"diagnosis": CLUSTER_PERMISSION_DENIED},
+                )
+            )
         if obj.status in JobStatusChoices.ENQUEUED_STATE_CHOICES:
             parts.append(
                 self.render(

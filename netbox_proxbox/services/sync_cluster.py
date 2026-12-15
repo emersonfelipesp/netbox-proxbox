@@ -22,6 +22,7 @@ except ImportError:  # pragma: no cover - compatibility for focused import stubs
         DISABLED = "disabled"
 
 
+from netbox_proxbox.backend_errors import cluster_permission_error
 from netbox_proxbox.models import ProxmoxCluster, ProxmoxEndpoint, ProxmoxNode
 from netbox_proxbox.schemas import (
     ClusterSyncResult,
@@ -46,6 +47,21 @@ from netbox_proxbox.services.sync_deadline import remaining_timeout
 logger = logging.getLogger(__name__)
 
 _CLUSTER_UID_PATTERN = re.compile(r"^[^\s\x00-\x1f\x7f]{1,64}$")
+
+
+def _cluster_read_failure(exc: requests.RequestException) -> str:
+    """Avoid exposing request URLs or server response text in the job log."""
+    response = getattr(exc, "response", None)
+    if response is None:
+        return f"HTTP error syncing cluster/nodes: {type(exc).__name__}"
+    try:
+        payload = response.json()
+    except ValueError:
+        payload = None
+    if isinstance(payload, dict):
+        if diagnosis := cluster_permission_error(payload.get("detail")):
+            return diagnosis
+    return f"HTTP error syncing cluster/nodes: HTTP {response.status_code}"
 
 
 def _record_cluster_uid(record: object | None) -> str | None:
@@ -549,7 +565,7 @@ def sync_cluster_and_nodes(
             return result
 
     except requests.RequestException as exc:
-        error_msg = f"HTTP error syncing cluster/nodes: {exc}"
+        error_msg = _cluster_read_failure(exc)
         logger.error(error_msg)
         result.error = error_msg
         return result

@@ -13,7 +13,10 @@ from typing import Literal
 import requests
 from pydantic import ValidationError
 
-from netbox_proxbox.backend_errors import combine_backend_message_and_detail
+from netbox_proxbox.backend_errors import (
+    backend_detail_or_message,
+    combine_backend_message_and_detail,
+)
 from netbox_proxbox.schemas.backend_proxy import (
     BackendRequestContext,
     SseCompletePayload,
@@ -349,7 +352,7 @@ def request_backend_resource(
                     response, log_label=f"sync:{path}"
                 )
                 if not json_err and isinstance(payload, dict):
-                    d = payload.get("detail") or payload.get("message")
+                    d = backend_detail_or_message(payload)
                     if d:
                         last_detail = redact_backend_detail(d)
                     if (
@@ -552,7 +555,7 @@ def request_backend_json(
                 if json_err:
                     last_detail = json_err
                 elif isinstance(payload, dict):
-                    detail = payload.get("detail") or payload.get("message")
+                    detail = backend_detail_or_message(payload)
                     if detail:
                         last_detail = redact_backend_detail(detail)
                     if (

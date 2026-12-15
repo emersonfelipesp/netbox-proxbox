@@ -289,3 +289,65 @@ def test_stage_failure_message_names_both_message_and_cause(sync_stages_module):
     assert message.startswith("Stage 'devices' failed (HTTP 504): ")
     assert TAG_MESSAGE in message
     assert "ServerTimeoutError" in message
+
+
+CLUSTER_DENIED = {"endpoint": "cluster/status", "method": "GET", "status_code": 403}
+
+
+def test_forbidden_cluster_status_reaches_job_log(
+    backend_proxy_module,  # noqa: F811
+    sync_stages_module,
+):
+    detail, status = _http_error_detail(
+        backend_proxy_module,
+        502,
+        {
+            "message": "untrusted",
+            "detail": {**CLUSTER_DENIED, "input": "private"},
+            "python_exception": "sensitive",
+        },
+    )
+    assert status == 502
+    assert "Proxmox permission denied (HTTP 403 Forbidden)" in detail
+    assert "GET cluster/status" in detail
+    assert "API token" in detail
+    assert not any(word in detail for word in ("untrusted", "private", "sensitive"))
+    types = sys.modules["netbox_proxbox.sync_types"]
+    assert (
+        types._format_stage_sync_error(
+            sync_type="devices", status=status, payload={"detail": detail}
+        )
+        == f"Stage 'devices' failed (HTTP 502): {detail}"
+    )
+
+
+@pytest.mark.parametrize(
+    "change", [{"status_code": 401}, {"method": "POST"}, {"endpoint": "nodes"}]
+)
+def test_unrelated_errors_preserve_existing_message(change):
+    payload = {"detail": {**CLUSTER_DENIED, **change}, "message": "Other failure"}
+    assert combine_backend_message_and_detail(payload) == "Other failure"
+
+
+def test_stored_permission_diagnosis_is_specific():
+    helper = _load_backend_errors()
+    old_error = """RuntimeError('Stage failed (HTTP 502): {"endpoint": "cluster/status", "method": "GET", "status_code": 403}')"""
+    assert helper.job_cluster_permission_denied(old_error)
+    assert helper.job_cluster_permission_denied(helper.CLUSTER_PERMISSION_DENIED)
+    assert not helper.job_cluster_permission_denied(old_error.replace("403", "401"))
+    assert not helper.job_cluster_permission_denied("NetBox HTTP 403 Forbidden")
+    assert not helper.job_cluster_permission_denied(None)
+
+
+def test_non_streaming_cluster_denial_and_safe_fallback():
+    helper = _load_backend_errors()
+    assert (
+        helper.backend_detail_or_message({"detail": CLUSTER_DENIED})
+        == helper.CLUSTER_PERMISSION_DENIED
+    )
+    other = {"input": "private"}
+    assert helper.backend_detail_or_message({"detail": other}) is other
+    assert (
+        helper.backend_detail_or_message({"message": "Other failure"})
+        == "Other failure"
+    )

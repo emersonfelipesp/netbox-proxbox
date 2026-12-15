@@ -420,3 +420,23 @@ class ReleasePlanTest(TestCase):
         # Duplicate links to the kept cluster stay for operator review.
         dup = TrackingLink(4, "a-old", 10)
         self.assertEqual(plan_foreign_link_release([a, dup, b], "a", None), [b])
+
+
+def test_cluster_denial_message_for_first_local_phase():
+    import requests
+
+    response = requests.Response()
+    response.status_code = 502
+    response._content = (
+        b'{"detail":{"endpoint":"cluster/status","method":"GET","status_code":403}}'
+    )
+    exc = requests.HTTPError("sensitive upstream text", response=response)
+    message = sync_cluster._cluster_read_failure(exc)
+    assert "Proxmox permission denied (HTTP 403 Forbidden)" in message
+    assert "sensitive" not in message
+    response._content = b"bad gateway"
+    assert (
+        sync_cluster._cluster_read_failure(exc)
+        == "HTTP error syncing cluster/nodes: HTTP 502"
+    )
+    assert "Timeout" in sync_cluster._cluster_read_failure(requests.Timeout())

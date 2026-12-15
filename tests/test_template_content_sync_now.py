@@ -1043,3 +1043,20 @@ def test_application_service_with_no_ports_has_no_protocol_prefix(
     assert template_content_module.module._application_service_rows([service]) == [
         {"service": service, "endpoint": "endpoint", "ports": None}
     ]
+
+
+def test_job_permission_alert_for_historical_sync(template_content_module, monkeypatch):
+    module = template_content_module.module
+    job = module.Job()
+    job.status = "errored"
+    job.error = 'Stage failed (HTTP 502): {"endpoint": "cluster/status", "method": "GET", "status_code": 403}'
+    extension = module.ProxboxJobTemplateExtension({"object": job})
+    monkeypatch.setattr(module, "is_proxbox_sync_job", lambda obj: True)
+    extension.alerts()
+    template, context = extension.render_calls[-1]
+    assert template.endswith("job_permission_alert.html")
+    assert "403 Forbidden" in context["diagnosis"]
+    job.error = "HTTP 502"
+    extension.render_calls.clear()
+    extension.alerts()
+    assert len(extension.render_calls) == 1

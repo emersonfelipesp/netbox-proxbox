@@ -30,6 +30,18 @@ do on the NetBox page. Bulk delete is deliberately omitted: its confirmation
 flow returns to the unfiltered core list. Delete a job from its detail page, or
 from **Operations > Background Jobs**, when you need to.
 
+### Proxmox permission denied (HTTP 403 Forbidden)
+
+When Proxmox denies access to `GET cluster/status`, the Sync Jobs list marks
+the affected job. Open the job to see the permission alert. The outer HTTP 502
+comes from the backend. The upstream HTTP 403 means Proxmox refused the read
+that the devices stage needs.
+
+Check the effective cluster read permissions of the Proxmox account and its API
+token on the affected endpoint. Retry the sync after correcting access. Older
+jobs keep their original logs. The alert also recognizes the structured
+cluster-status denial recorded by earlier versions.
+
 ## Reporting a failed sync
 
 Jobs that finish in an **errored** or **failed** state — or in a status NetBox

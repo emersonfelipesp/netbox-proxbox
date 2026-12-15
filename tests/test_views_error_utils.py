@@ -444,3 +444,17 @@ def test_proxmox_error_delegates_when_response_is_present(error_utils_module):
     )
     assert status == 503
     assert detail == "Service Unavailable"
+
+
+def test_endpoint_ui_shows_proxmox_denial_without_echo(error_utils_module):
+    payload = {
+        "detail": {"method": "GET", "endpoint": "cluster/status", "status_code": 403},
+        "python_exception": "private exception",
+    }
+    response = _response(502, json.dumps(payload))
+    message, status = error_utils_module.extract_backend_error_detail(
+        requests.HTTPError(response=response)
+    )
+    assert status == 502
+    assert "Proxmox permission denied (HTTP 403 Forbidden)" in message
+    assert "private exception" not in message

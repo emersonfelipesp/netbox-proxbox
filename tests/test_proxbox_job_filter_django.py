@@ -226,3 +226,33 @@ def test_unrelated_plugin_jobs_are_excluded(job_rows):
     for job in job_rows:
         if job.name in ("Report Run", "Script: provision", "Sync GPON ONTs"):
             assert job.pk not in matched
+
+
+def test_permission_badge_and_detail_preserve_job_name_and_original_error():
+    from unittest.mock import patch
+
+    from netbox.tables.tables import BaseTable, NetBoxTable
+    from netbox_proxbox.template_content import ProxboxJobTemplateExtension
+    from netbox_proxbox.views.jobs import ProxboxJobTable
+
+    original = 'Stage failed (HTTP 502): {"endpoint": "cluster/status", "method": "GET", "status_code": 403}'
+    job = Job(
+        pk=25,
+        name="full sync",
+        status="errored",
+        error=original,
+        data={"proxbox_sync": {}},
+    )
+
+    # Skip database-backed custom columns while exercising real table cells.
+    with patch.object(NetBoxTable, "__init__", BaseTable.__init__):
+        table = ProxboxJobTable([job])
+    assert "403 Forbidden" in table.rows[0].get_cell("name")
+    assert table.rows[0].get_cell_value("name") == job.name
+    alert = ProxboxJobTemplateExtension({"object": job}).alerts()
+    assert "Proxmox permission denied" in alert
+    assert "GET cluster/status" in alert
+    assert "API token" in alert
+    assert job.error == original
+    job.error = "Other failure"
+    assert "403 Forbidden" not in table.rows[0].get_cell("name")

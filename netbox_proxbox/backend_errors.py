@@ -10,6 +10,38 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping
 
+CLUSTER_PERMISSION_DENIED = (
+    "Proxmox permission denied (HTTP 403 Forbidden). "
+    "Proxmox refused GET cluster/status. Check cluster read permissions "
+    "for the endpoint account and its API token, then retry the sync."
+)
+_CLUSTER_DENIAL = {"endpoint": "cluster/status", "method": "GET", "status_code": 403}
+_LEGACY_DENIAL = json.dumps(_CLUSTER_DENIAL, sort_keys=True)
+
+
+def job_cluster_permission_denied(error: object) -> bool:
+    """Recognize the stored diagnostic and the exact JSON emitted by older jobs."""
+    return isinstance(error, str) and (
+        CLUSTER_PERMISSION_DENIED in error or _LEGACY_DENIAL in error
+    )
+
+
+def cluster_permission_error(detail: object) -> str | None:
+    """Use only the known Proxmox operation and status, never echoed input."""
+    if isinstance(detail, Mapping) and all(
+        detail.get(key) == value for key, value in _CLUSTER_DENIAL.items()
+    ):
+        return CLUSTER_PERMISSION_DENIED
+    if isinstance(detail, str) and detail.strip() == _LEGACY_DENIAL:
+        return CLUSTER_PERMISSION_DENIED
+    return None
+
+
+def backend_detail_or_message(payload: Mapping[str, object]) -> object:
+    """Keep structured values intact for redaction on non-streaming requests."""
+    detail = payload.get("detail")
+    return cluster_permission_error(detail) or detail or payload.get("message")
+
 
 def _detail_text(value: object, *, render_structured: bool) -> str:
     """Render a ``detail`` value as text.
@@ -46,6 +78,8 @@ def combine_backend_message_and_detail(
     otherwise it is ignored and the message stands alone (see ``_detail_text``).
     ``python_exception`` is deliberately never read: it can echo request content.
     """
+    if diagnosis := cluster_permission_error(payload.get("detail")):
+        return diagnosis
     message = payload.get("message")
     message = message.strip() if isinstance(message, str) else ""
     detail = _detail_text(payload.get("detail"), render_structured=render_structured)
