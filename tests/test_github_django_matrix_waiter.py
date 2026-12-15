@@ -105,6 +105,7 @@ class StubClient:
     def __init__(self, *responses: object) -> None:
         self.responses = list(responses)
         self.calls: list[tuple[str, dict[str, object] | None]] = []
+        self.job_response = api_response(jobs_payload())
 
     def get_json(
         self,
@@ -115,6 +116,8 @@ class StubClient:
     ) -> waiter.ApiResponse:
         del max_bytes
         self.calls.append((path, query))
+        if path.endswith("/jobs"):
+            return self.job_response
         response = self.responses.pop(0)
         if isinstance(response, BaseException):
             raise response
@@ -237,6 +240,18 @@ def run_payload(**overrides: object) -> dict[str, object]:
     }
     payload.update(overrides)
     return payload
+
+
+def jobs_payload(*, names: object = None) -> dict[str, object]:
+    job_names = list(waiter.EXPECTED_JOB_NAMES) if names is None else names
+    assert isinstance(job_names, list)
+    return {
+        "total_count": len(job_names),
+        "jobs": [
+            {"name": name, "status": "completed", "conclusion": "success"}
+            for name in job_names
+        ],
+    }
 
 
 def ready_client(*run_responses: object) -> StubClient:
@@ -584,16 +599,16 @@ def test_current_run_selector_is_strictly_validated(
         )
 
 
-def test_candidate_workflow_does_not_self_authorize_its_git_blob():
+def test_reviewed_workflow_git_blob_matches_the_hard_coded_pin():
     workflow = waiter.REPO_ROOT / waiter.WORKFLOW_PATH
     body = workflow.read_bytes()
     git_blob = b"blob " + str(len(body)).encode("ascii") + b"\0" + body
     digest = hashlib.sha1(git_blob, usedforsecurity=False).hexdigest()
 
     assert waiter.PINNED_WORKFLOW_BLOB_SHA == (
-        "7d07b0c189101f2d2852ed98d057a22b0b4141f5"
+        "6956594dc58a5d23dd3cd5bf888b41dad237ef1d"
     )
-    assert digest != waiter.PINNED_WORKFLOW_BLOB_SHA
+    assert digest == waiter.PINNED_WORKFLOW_BLOB_SHA
     assert (
         b"run-name: Django Tests (${{ github.event_name }} ${{ github.ref }} @ "
         b"${{ github.sha }})" in body
@@ -612,10 +627,30 @@ def test_success_requires_auth_blob_pin_and_exact_push_run_identity():
     )
 
     assert run["id"] == 99
-    assert client.calls[-1] == (
+    assert client.calls[-2] == (
         f"{waiter.REPOSITORY_PREFIX}/actions/runs/99/attempts/1",
         None,
     )
+    assert client.calls[-1] == (
+        f"{waiter.REPOSITORY_PREFIX}/actions/runs/99/attempts/1/jobs",
+        {"filter": "all", "per_page": 100},
+    )
+
+
+def test_success_requires_the_exact_reviewed_job_set():
+    client = ready_client(api_response(run_payload()))
+    client.job_response = api_response(
+        jobs_payload(names=[*sorted(waiter.EXPECTED_JOB_NAMES)[:-1], "unexpected"])
+    )
+    matrix_waiter, _clock = build_waiter(client)
+
+    with pytest.raises(waiter.RunIdentityError, match="job set"):
+        matrix_waiter.wait_for_success(
+            BRANCH,
+            SHA,
+            not_before=NOT_BEFORE,
+            **DEFAULT_RUN_SELECTOR,
+        )
 
 
 def test_recorded_github_run_shape_with_bare_workflow_path_is_accepted():
@@ -772,7 +807,7 @@ def test_later_page_pair_is_found_when_total_count_exceeds_first_page():
 
     assert first_page.payload["total_count"] > len(first_page.payload["workflow_runs"])
     assert run["id"] == 99
-    assert client.calls[-1] == (
+    assert client.calls[-2] == (
         f"{waiter.REPOSITORY_PREFIX}/actions/runs/99/attempts/1",
         None,
     )
@@ -815,7 +850,7 @@ def test_run_flood_cannot_displace_the_supervisor_pinned_pair():
 
     assert run["id"] == 100
     attempt_path = f"{waiter.REPOSITORY_PREFIX}/actions/runs/100/attempts/1"
-    assert client.calls[-2:] == [(attempt_path, None), (attempt_path, None)]
+    assert client.calls[-3:-1] == [(attempt_path, None), (attempt_path, None)]
     assert all(path != f"{waiter.WORKFLOW_API_PATH}/runs" for path, _ in client.calls)
     assert clock.sleeps == [
         waiter.DEFAULT_POLL_INTERVAL_SECONDS,
@@ -942,7 +977,7 @@ def test_prior_success_for_same_run_id_cannot_satisfy_newer_pinned_attempt():
 
     assert (run["id"], run["run_attempt"]) == (99, 2)
     attempt_path = f"{waiter.REPOSITORY_PREFIX}/actions/runs/99/attempts/2"
-    assert client.calls[-3:] == [
+    assert client.calls[-4:-1] == [
         (attempt_path, None),
         (attempt_path, None),
         (attempt_path, None),

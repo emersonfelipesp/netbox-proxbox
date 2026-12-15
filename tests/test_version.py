@@ -276,25 +276,6 @@ DJANGO_TESTED_NETBOX_ROWS = (
         "pbs_ref": "e00bdcab5fa519f6a2cd22d51fc329e0623af746",
         "packer_ref": "31f9ddf9652dbbbb9b34b83604acd888228caae7",
     },
-    {
-        "netbox": "v4.7.0",
-        "pdm": False,
-        "profile": "openbao",
-        "openbao": True,
-        "netbox_ref": "5f06007e4c9bacc93ce17c1e645fc1143d60df3d",
-        "netbox_version": "4.7.0",
-        "netbox_designation": "",
-        "netbox_requirements_sha256": (
-            "61589a94b25149765d230d3f33597326c3987faae7cbc20aae4c49e825c2b582"
-        ),
-        "netbox_input_sha256": "5d79acb19a8ef6e7a31d58764adeebdd1095f1ef2931a5558c904b5f349e7e4c",
-        "netbox_lock": "ci/netbox-requirements/v4.7.0-openbao-58677ef-py313-linux-x86_64.txt",
-        "netbox_lock_sha256": (
-            "f2d626cde7d504dc3227c4cc66c654bc1111650762aa69d7c4a97a1cb7e0f2a4"
-        ),
-        "openbao_ref": "58677efdd595c34cf0d597ca3efa1951b05ea25e",
-        "rpc_ref": "eae471d601423195c28ffa8482422b4c1cb4344d",
-    },
 )
 PREVIOUS_PLUGIN_VERSION = "0.0.22"
 PREVIOUS_PROXBOX_API_VERSION = "0.0.19.post5"
@@ -770,7 +751,7 @@ def test_django_tests_pin_reviewed_execution_inputs():
         workflow.count(
             "uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803"
         )
-        == 8
+        == 6
     )
     assert (
         "uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1"
@@ -794,7 +775,7 @@ def test_django_tests_use_read_only_nonpersistent_checkout_credentials():
         for step in parsed["jobs"]["django-tests"]["steps"]
         if str(step.get("uses", "")).startswith("actions/checkout@")
     ]
-    assert len(checkout_steps) == 8
+    assert len(checkout_steps) == 6
     assert all(step["with"]["persist-credentials"] is False for step in checkout_steps)
 
 
@@ -814,7 +795,7 @@ def test_release_screenshots_validate_the_tag_without_writing_from_tag_events():
     assert 'git push origin "HEAD:${GITHUB_REF_NAME}"' in publish["run"]
 
 
-def test_django_tests_isolate_optional_openbao_suites_to_the_companion_cell():
+def test_django_tests_keep_openbao_suites_outside_public_ci():
     parsed = yaml.safe_load(_read(DJANGO_TESTS_WORKFLOW_PATH))
     run = next(
         step["run"]
@@ -822,27 +803,29 @@ def test_django_tests_isolate_optional_openbao_suites_to_the_companion_cell():
         if step.get("name") == "Run NetBox-backed model, view, and integration tests"
     )
 
-    assert 'if [[ "${{ matrix.openbao }}" == "true" ]]' in run
-    assert 'selected_tests+=("${openbao_tests[@]}")' in run
-    assert '.venv/bin/pytest "${selected_tests[@]}"' in run
-    common = run[run.index("common_tests=(") : run.index("openbao_tests=(")]
-    isolated = run[run.index("openbao_tests=(") : run.index("selected_tests=(")]
+    assert "matrix.openbao" not in _read(DJANGO_TESTS_WORKFLOW_PATH)
+    assert '.venv/bin/pytest "${common_tests[@]}"' in run
     for suite in (
         "tests/test_openbao_assignments_django.py",
         "tests/test_openbao_node_assignments_django.py",
         "tests/test_openbao_single_secret_django.py",
         "tests/test_openbao_cloudinit_django.py",
         "tests/test_openbao_setup_django.py",
+        "tests/test_ssh_service_chain_openbao_django.py",
     ):
-        assert suite in isolated
-        assert suite not in common
+        assert suite not in run
     for suite in (
         "tests/test_backend_key_adoption_django.py",
         "tests/test_encryption_key_recovery_django.py",
         "tests/test_detail_view_templates_django.py",
         "tests/test_packer_endpoint_authorization_django.py",
     ):
-        assert suite in common
+        assert suite in run
+    assert COMPOSED_OPENBAO_INPUT_PATH.is_file()
+    assert (
+        REPO_ROOT
+        / "ci/netbox-requirements/v4.7.0-openbao-58677ef-py313-linux-x86_64.txt"
+    ).is_file()
 
 
 def test_django_tests_pin_source_identity_proof():
@@ -862,7 +845,7 @@ def test_django_tests_enforce_one_hashed_resolution_and_metadata_check():
     assert "--default-index https://pypi.org/simple" in workflow
     assert "--index-strategy first-index" in workflow
     assert '-r "${{ matrix.netbox_lock }}"' in workflow
-    assert workflow.count("--no-build-isolation --no-deps") == 5
+    assert workflow.count("--no-build-isolation --no-deps") == 3
     assert "uv pip check --python .venv/bin/python" in workflow
     assert "../netbox/requirements.txt" not in workflow
 
@@ -1030,7 +1013,6 @@ def test_django_tests_verify_composed_dependency_artifact_checksums():
             verify_env.get("EXPECTED_PDM_INPUT_SHA256"),
             verify_env.get("EXPECTED_PDM_PYPROJECT_SHA256"),
             verify_env.get("EXPECTED_ALL_COMPANIONS_INPUT_SHA256"),
-            verify_env.get("EXPECTED_OPENBAO_INPUT_SHA256"),
         ),
         "consumption_counts": (
             verify_run.count("$EXPECTED_REQUIREMENTS_SHA256"),
@@ -1050,8 +1032,6 @@ def test_django_tests_verify_composed_dependency_artifact_checksums():
             '"$EXPECTED_PDM_PYPROJECT_SHA256" netbox-pdm/pyproject.toml' in verify_run,
             '"$EXPECTED_ALL_COMPANIONS_INPUT_SHA256"' in verify_run,
             "netbox-all-companions-py313.in" in verify_run,
-            '"$EXPECTED_OPENBAO_INPUT_SHA256"' in verify_run,
-            "netbox-openbao-58677ef-py313.in" in verify_run,
         ),
     }
     assert observed_contract == {
@@ -1063,12 +1043,9 @@ def test_django_tests_verify_composed_dependency_artifact_checksums():
             "aa9230c5315c924653f145d27c2e943b43ec67fc49a12fd773350409b3a3f7e5",
             "496d7924629f7aa98452d302a33ce9b47c1533079f4a4320b92ee8b18133cfce",
             "0962b208da33cfde00ae12c8e8a00c0388fad5b0235bf6ec5b5d74bd874a128c",
-            "123b5277c50605412ee51337874e4430694074af50adf6fbad7d45aa33a9aa16",
         ),
-        "consumption_counts": (1, 1, 1, 14),
+        "consumption_counts": (1, 1, 1, 11),
         "targets_present": (
-            True,
-            True,
             True,
             True,
             True,

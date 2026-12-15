@@ -123,9 +123,9 @@ def _step(job: dict[str, object], name: str) -> dict[str, object]:
 
 _GITHUB_MATRIX_META_KEYS = frozenset({"include", "exclude"})
 
-# Exact expanded identities for the NetBox Django matrix after GitHub applies
-# include using matching-original-combination merge semantics. Eight jobs:
-# five base versions, one PDM override, plus isolated all-companions/openbao.
+# Exact expanded identities for the public NetBox Django matrix after GitHub
+# applies include using matching-original-combination merge semantics. Seven
+# jobs: five base versions, one PDM override, plus isolated all-companions.
 _DJANGO_MATRIX_EXPECTED_LOCKS: dict[tuple[str, bool, str], str] = {
     ("v4.5.8", False, "base"): ("ci/netbox-requirements/v4.5.8-py313-linux-x86_64.txt"),
     ("v4.5.10", False, "base"): (
@@ -139,9 +139,6 @@ _DJANGO_MATRIX_EXPECTED_LOCKS: dict[tuple[str, bool, str], str] = {
     ),
     ("v4.7.0", False, "all-companions"): (
         "ci/netbox-requirements/v4.7.0-all-companions-py313-linux-x86_64.txt"
-    ),
-    ("v4.7.0", False, "openbao"): (
-        "ci/netbox-requirements/v4.7.0-openbao-58677ef-py313-linux-x86_64.txt"
     ),
 }
 
@@ -238,22 +235,11 @@ def _django_combo_identity(
     return (str(combo["netbox"]), bool(combo["pdm"]), str(combo["profile"]))
 
 
-def _collapsed_companion_combos(
-    combinations: list[dict[str, object]],
-) -> list[dict[str, object]]:
-    return [
-        combo
-        for combo in combinations
-        if combo.get("all_companions") and combo.get("openbao")
-    ]
-
-
 def assert_django_matrix_isolated(
     combinations: list[dict[str, object]],
 ) -> dict[tuple[str, bool, str], str]:
-    """Require eight non-overlapping Django matrix contracts with exact locks."""
-    assert len(combinations) == 8, combinations
-    assert _collapsed_companion_combos(combinations) == []
+    """Require seven non-overlapping public matrix contracts with exact locks."""
+    assert len(combinations) == 7, combinations
     observed = {
         _django_combo_identity(combo): str(combo["netbox_lock"])
         for combo in combinations
@@ -2980,7 +2966,7 @@ def test_django_tests_private_pbs_checkout_uses_companion_read_ssh_key() -> None
     assert workflow_text.count("secrets.COMPANION_READ_SSH_KEY") == 2
 
 
-def test_django_tests_matrix_expands_to_eight_isolated_profiles() -> None:
+def test_django_tests_matrix_expands_to_seven_isolated_profiles() -> None:
     """GitHub include merge must keep companion cells off the base v4.7.0 job."""
     matrix = _django_tests_matrix()
     assert matrix.get("profile") == ["base"]
@@ -2990,33 +2976,26 @@ def test_django_tests_matrix_expands_to_eight_isolated_profiles() -> None:
     [companions] = [
         combo for combo in combinations if combo["profile"] == "all-companions"
     ]
-    [openbao] = [combo for combo in combinations if combo["profile"] == "openbao"]
     assert companions.get("all_companions") is True
-    assert companions.get("openbao") is not True
-    assert openbao.get("openbao") is True
-    assert openbao.get("all_companions") is not True
+    assert {combo["profile"] for combo in combinations} == {"base", "all-companions"}
 
     job = yaml.safe_load(_read(DJANGO_TESTS_WORKFLOW))["jobs"]["django-tests"]
     assert "matrix.profile" in str(job["name"])
 
 
-def test_django_tests_legacy_include_shape_collapses_companion_cells() -> None:
-    """Negative control: matching netbox/pdm includes collapse to six jobs."""
+def test_django_tests_legacy_include_shape_collapses_companion_cell() -> None:
+    """Negative control: the companion include overwrites the base 4.7 job."""
     legacy = _legacy_collapsed_django_matrix(_django_tests_matrix())
     assert "profile" not in legacy
     combinations = expand_github_matrix(legacy)
     assert len(combinations) == 6
 
-    collapsed = _collapsed_companion_combos(combinations)
-    assert len(collapsed) == 1
-    cell = collapsed[0]
+    [cell] = [combo for combo in combinations if combo["netbox"] == "v4.7.0"]
     assert cell["netbox"] == "v4.7.0"
     assert cell["pdm"] is False
     assert cell.get("all_companions") is True
-    assert cell.get("openbao") is True
-    # Later matching include wins the lock; all-companions artifact is lost.
     assert cell["netbox_lock"] == (
-        "ci/netbox-requirements/v4.7.0-openbao-58677ef-py313-linux-x86_64.txt"
+        "ci/netbox-requirements/v4.7.0-all-companions-py313-linux-x86_64.txt"
     )
 
     with pytest.raises(AssertionError):
@@ -3037,12 +3016,6 @@ def test_django_tests_legacy_include_shape_collapses_companion_cells() -> None:
             False,
             "all-companions",
             "v4.7.0-all-companions-py313-linux-x86_64.txt",
-        ),
-        (
-            "v4.7.0",
-            False,
-            "openbao",
-            "v4.7.0-openbao-58677ef-py313-linux-x86_64.txt",
         ),
     ),
 )

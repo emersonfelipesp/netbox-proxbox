@@ -43,8 +43,9 @@ second readiness deadlines and failure diagnostics.
 Core and real-Django quality retain main/develop push validation and run once
 for feature pull requests. Only superseded pull-request work cancels. Core CI
 complete requires every original producer and mocked-test row; Django matrix
-complete requires all eight original compatibility cells with unchanged pins,
-profiles, locks and commands.
+complete requires all seven public compatibility cells with unchanged pins,
+profiles, locks and commands. The OpenBao real-Django suite runs separately as
+a private exact-commit release gate.
 
 E2E selection complete is emitted for every pull request. A checked three-dot
 Git diff preserves the original E2E path list, uses NUL-delimited names and

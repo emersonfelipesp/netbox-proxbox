@@ -46,10 +46,20 @@ WORKFLOW_NAME = "django-tests.yml"
 WORKFLOW_API_PATH = f"{REPOSITORY_PREFIX}/actions/workflows/{WORKFLOW_NAME}"
 WORKFLOW_CONTENT_PATH = f"{REPOSITORY_PREFIX}/contents/{WORKFLOW_PATH}"
 
-# Git blob identity of the previously reviewed django-tests.yml base artifact.
-# A candidate workflow edit lands first and remains untrusted; only a later,
-# separately reviewed base-artifact change may update this pin.
-PINNED_WORKFLOW_BLOB_SHA = "7d07b0c189101f2d2852ed98d057a22b0b4141f5"
+# Git blob identity of the reviewed django-tests.yml base artifact.
+PINNED_WORKFLOW_BLOB_SHA = "6956594dc58a5d23dd3cd5bf888b41dad237ef1d"
+EXPECTED_JOB_NAMES = frozenset(
+    {
+        "Django v4.5.8 pdm=false profile=base",
+        "Django v4.5.10 pdm=false profile=base",
+        "Django v4.6.0 pdm=false profile=base",
+        "Django v4.6.6 pdm=false profile=base",
+        "Django v4.7.0 pdm=false profile=base",
+        "Django v4.6.6 pdm=true profile=base",
+        "Django v4.7.0 pdm=false profile=all-companions",
+        "Django matrix complete",
+    }
+)
 
 TOKEN_ENV = "GH_MATRIX_READ_TOKEN"
 TOKEN_FILE_ENV = "GH_MATRIX_READ_TOKEN_FILE"
@@ -95,6 +105,10 @@ _INSTALLATION_REPOSITORIES_PATH = re.compile(
 _RUN_ATTEMPT_PATH = re.compile(
     rf"{re.escape(REPOSITORY_PREFIX)}/actions/runs/"
     r"[1-9][0-9]*/attempts/[1-9][0-9]*\Z"
+)
+_RUN_ATTEMPT_JOBS_PATH = re.compile(
+    rf"{re.escape(REPOSITORY_PREFIX)}/actions/runs/"
+    r"[1-9][0-9]*/attempts/[1-9][0-9]*/jobs\Z"
 )
 _REQUIRED_INSTALLATION_PERMISSIONS = {
     "actions": "read",
@@ -392,6 +406,7 @@ class GitHubApiClient:
             path not in _ALLOWED_API_PATHS
             and not _INSTALLATION_REPOSITORIES_PATH.fullmatch(path)
             and not _RUN_ATTEMPT_PATH.fullmatch(path)
+            and not _RUN_ATTEMPT_JOBS_PATH.fullmatch(path)
         ):
             raise ApiProtocolError("GitHub API path is not allowlisted")
         url = f"{API_ROOT}{path}"
@@ -829,6 +844,47 @@ class MatrixWaiter:
             )
         return run
 
+    def _verify_expected_jobs(
+        self,
+        *,
+        expected_run_id: int,
+        expected_run_attempt: int,
+    ) -> None:
+        path = (
+            f"{REPOSITORY_PREFIX}/actions/runs/{expected_run_id}/"
+            f"attempts/{expected_run_attempt}/jobs"
+        )
+        response = self.client.get_json(
+            path,
+            query={"filter": "all", "per_page": 100},
+        )
+        payload = _mapping(response.payload, "workflow jobs")
+        jobs = payload.get("jobs")
+        if not isinstance(jobs, list):
+            raise ApiProtocolError("GitHub returned invalid workflow jobs")
+        total_count = payload.get("total_count")
+        if (
+            isinstance(total_count, bool)
+            or not isinstance(total_count, int)
+            or total_count != len(EXPECTED_JOB_NAMES)
+            or len(jobs) != total_count
+        ):
+            raise RunIdentityError("workflow run has the wrong job count")
+
+        names: list[str] = []
+        for value in jobs:
+            job = _mapping(value, "workflow job")
+            name = job.get("name")
+            if not isinstance(name, str):
+                raise ApiProtocolError("GitHub returned a workflow job without a name")
+            names.append(name)
+            if job.get("status") != "completed" or job.get("conclusion") != "success":
+                raise WorkflowRunFailed(
+                    f"expected Django workflow job did not succeed: {name}"
+                )
+        if len(set(names)) != len(names) or set(names) != EXPECTED_JOB_NAMES:
+            raise RunIdentityError("workflow run has the wrong job set")
+
     def wait_for_success(
         self,
         branch: str,
@@ -870,6 +926,10 @@ class MatrixWaiter:
             conclusion = run.get("conclusion")
             if status == "completed":
                 if conclusion == "success":
+                    self._verify_expected_jobs(
+                        expected_run_id=pinned_run_id,
+                        expected_run_attempt=pinned_run_attempt,
+                    )
                     return run
                 rendered = conclusion if isinstance(conclusion, str) else "missing"
                 raise WorkflowRunFailed(

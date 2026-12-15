@@ -115,8 +115,9 @@ the loopback receiver alive through provider shutdown. Do not interpret
 observer teardown as evidence that the shipping application owns caller
 providers or terminates all native exporters.
 
-The Django matrix retains eight independent profiles and their exact companion
-source identities. Its shared test input now includes the E2E dependencies.
+The public Django matrix retains seven independent profiles and their exact
+companion source identities. The OpenBao profile runs separately as a private
+exact-commit release gate. The shared test input includes the E2E dependencies.
 Regenerate each composed hash lock through the project-pinned uv workflow and
 update its reviewed checksums before running or publishing this source. Do not
 reuse an older whole lock or companion workflow as the composed-source proof.

@@ -17,8 +17,9 @@ Native lifespan flushing and observer provider teardown have different owners.
 These tests do not certify production delivery or the real NetBox database.
 
 Install the E2E extra and regenerate the current canonical composed locks before
-running the complete mocked suite. Keep all eight real-Django profiles and
-exact companion identities. Read the parent `tests/CLAUDE.md` and the operator
+running the complete mocked suite. Keep the seven public real-Django profiles,
+the private OpenBao release profile, and their exact companion identities. Read
+the parent `tests/CLAUDE.md` and the operator
 guide in `docs/developer/proxmox-mock-local.md`.
 
 Native automatic telemetry setup requires `FASTAPI_OTEL_AUTO_CONFIGURE=true` (case-insensitive)

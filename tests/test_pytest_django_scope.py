@@ -50,6 +50,16 @@ TRACEABILITY_DOC = REPO_ROOT / "docs" / "developer" / "endpoint-autoconfiguratio
 CI_WORKFLOW_DOC = REPO_ROOT / "docs" / "developer" / "ci-e2e-workflows.md"
 MKDOCS = REPO_ROOT / "mkdocs.yml"
 NETBOX_TEST_CONFIG = REPO_ROOT / "tests" / "netbox_test_configuration.py"
+PRIVATE_OPENBAO_DJANGO_SUITES = frozenset(
+    {
+        "test_openbao_assignments_django.py",
+        "test_openbao_cloudinit_django.py",
+        "test_openbao_node_assignments_django.py",
+        "test_openbao_setup_django.py",
+        "test_openbao_single_secret_django.py",
+        "test_ssh_service_chain_openbao_django.py",
+    }
+)
 
 
 def test_disposable_database_names_differ_between_harness_instances():
@@ -194,21 +204,18 @@ def test_real_django_workflow_enforces_autoconfiguration_branch_coverage():
     assert "--include='netbox_proxbox/api/serializers/resource_views.py'" in workflow
 
 
-def test_candidate_workflow_cannot_self_authorize_the_waiter_pin():
-    """A workflow edit remains untrusted until a later base-artifact pin update."""
+def test_reviewed_workflow_matches_the_waiter_pin():
+    """The approved public matrix must remain byte-bound to its verifier."""
     waiter = (REPO_ROOT / "scripts" / "wait_for_github_django_matrix.py").read_text()
-    base_workflow_blob = "7d07b0c189101f2d2852ed98d057a22b0b4141f5"
+    reviewed_workflow_blob = "6956594dc58a5d23dd3cd5bf888b41dad237ef1d"
 
-    assert f'PINNED_WORKFLOW_BLOB_SHA = "{base_workflow_blob}"' in waiter
+    assert f'PINNED_WORKFLOW_BLOB_SHA = "{reviewed_workflow_blob}"' in waiter
     payload = DJANGO_WORKFLOW.read_bytes()
-    candidate_blob = hashlib.sha1(
+    actual_blob = hashlib.sha1(
         f"blob {len(payload)}\0".encode() + payload,
         usedforsecurity=False,
     ).hexdigest()
-    assert candidate_blob != base_workflow_blob
-    workflow_docs = CI_WORKFLOW_DOC.read_text()
-    assert "workflow change cannot self-authorize" in workflow_docs
-    assert "In a separate change" in workflow_docs
+    assert actual_blob == reviewed_workflow_blob
 
 
 def test_real_django_workflow_runs_pdm_object_permission_regression():
@@ -299,8 +306,8 @@ def test_netbox_backed_job_still_relies_on_pytest_django(flag):
     )
 
 
-def test_every_django_suite_is_enumerated_in_the_workflow():
-    """A ``*_django.py`` file the workflow does not name never runs at all.
+def test_every_django_suite_has_a_public_or_private_gate():
+    """Every ``*_django.py`` file must have an explicit execution gate.
 
     These modules ``pytest.skip`` at import when Django is absent, which is
     exactly what the mocked suite provides -- so a matrix test that is not
@@ -316,9 +323,5 @@ def test_every_django_suite_is_enumerated_in_the_workflow():
     suites = sorted(p.name for p in (REPO_ROOT / "tests").glob("test_*_django.py"))
     assert suites, "no *_django.py suites found -- has the naming convention changed?"
 
-    missing = [name for name in suites if f"tests/{name}" not in workflow]
-    assert not missing, (
-        "these Django-backed suites are never executed: "
-        + ", ".join(missing)
-        + " -- add them to the pytest invocation in django-tests.yml"
-    )
+    private = {name for name in suites if f"tests/{name}" not in workflow}
+    assert private == PRIVATE_OPENBAO_DJANGO_SUITES

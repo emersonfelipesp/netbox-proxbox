@@ -349,13 +349,13 @@ Removing an inherited environment value cannot erase the original process
 environment from `/proc/<pid>/environ`. The bootstrap must remain non-consuming
 and must not be treated as a security gate.
 
-The Django compatibility matrix has eight independent jobs: five base NetBox
-versions, the PDM registry override, the NetBox 4.7 all-companion configuration,
-and the NetBox 4.7 OpenBao configuration. Keep the original `profile: [base]`
-axis and distinct `all-companions` and `openbao` profile values. Matching
-`include` entries merge into original GitHub matrix combinations; removing
-this discriminator collapses the companion contracts and selects the wrong
-hash lock. Keep each profile paired with its reviewed dependency lock.
+The public Django compatibility matrix has seven independent jobs: five base
+NetBox versions, the PDM registry override, and the NetBox 4.7 all-companion
+configuration. Keep the original `profile: [base]` axis and the distinct
+`all-companions` profile value. Matching `include` entries merge into original
+GitHub matrix combinations; removing this discriminator collapses the companion
+contract onto the base NetBox 4.7 cell and selects the wrong hash lock. Keep
+each public profile paired with its reviewed dependency lock.
 
 The Django workflow includes one immutable NetBox 4.7 cell that installs and
 registers netbox-proxbox together with netbox-ceph, netbox-pbs, netbox-pdm, and
@@ -373,9 +373,10 @@ conditional PBS credential diagnostic and checkout. Keep
 other checkouts, command text, logs, or artifacts. A missing credential must
 fail clearly without removing the pinned companion or its matrix coverage.
 
-The workflow also includes an immutable NetBox 4.7 OpenBao cell. Keep its
-netbox-openbao and netbox-rpc source commits, pyproject digests, composed input,
-and hash lock aligned. Endpoint OpenBao writes must use the exact configured
+The OpenBao real-Django suite runs outside public CI against an exact reviewed
+release commit. Keep its companion source commits, pyproject digests, composed
+input, and hash lock aligned in the private validation procedure. Endpoint
+OpenBao writes must use the exact configured
 policy slug and the provider-owned material transaction; credential UUIDs,
 assignments, audit witnesses, and metadata projection must not be persisted as
 independent best-effort steps. Selected node SSH password/keypair material uses
@@ -386,8 +387,8 @@ owner for the `api` purpose; Firecracker agent tokens use the same credential
 type with the `agent` purpose. Their public readiness and assignment lookup
 metadata is provider-neutral and never reveals material or UUID references.
 
-Keep OpenBao-dependent real-Django suites isolated to that exact companion
-cell. The ordinary NetBox compatibility cells prove the plugin without the
+Keep OpenBao-dependent real-Django suites isolated to that exact private
+validation. The public NetBox compatibility cells prove the plugin without the
 optional package and must not inherit provider rows or references from tests
 that require netbox-openbao. Tag-triggered screenshot validation must check out
 the immutable tag and must never push generated screenshots; only an explicit
@@ -664,7 +665,8 @@ The E2E mock uses the public native FastAPI factory described in
 collector or service identity, SDK-disabled application signals, selected
 caller provider ownership, scoped privacy, and excluded nested-context
 normal/error regressions. Install the E2E extra for the mocked suite and retain
-all eight exact real-Django dependency profiles. Local observer provider
+the seven public real-Django dependency profiles plus the private OpenBao
+release profile. Local observer provider
 shutdown is not the application's shipping lifespan ownership contract.
 
 ## Native cluster ownership
@@ -717,7 +719,7 @@ controls remain historical and do not prove that 0108 removes those objects.
 
 ## Public CI scheduling and merge summaries
 
-Public core and real-Django quality run once for feature pull requests and retain main/develop push coverage. Existing Django release-tag and manual events are retained. Only superseded pull-request work is cancelled; main and integration push checks finish independently. Core CI complete requires every original producer, including the complete mocked-test matrix. Django matrix complete requires all eight original compatibility cells with unchanged pins and test commands.
+Public core and real-Django quality run once for feature pull requests and retain main/develop push coverage. Existing Django release-tag and manual events are retained. Only superseded pull-request work is cancelled; main and integration push checks finish independently. Core CI complete requires every original producer, including the complete mocked-test matrix. Django matrix complete requires all seven public compatibility cells with unchanged pins and test commands. The OpenBao real-Django suite remains a separate private exact-commit release gate.
 
 E2E selection complete is emitted for every pull request. A checked Git diff applies the original E2E path list; unrelated paths skip the expensive producer graph only after successful selection. Matching paths retain the original prerequisite admission and complete dynamic matrix, including the existing experimental Rust allowance. Failed selection, admission, mandatory producers or incomplete outcomes fail the summary. Page Coverage now runs before integration into main as well as develop, preserving its existing reusable and post-merge events.
 

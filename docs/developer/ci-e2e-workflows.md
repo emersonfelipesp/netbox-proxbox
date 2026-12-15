@@ -9,7 +9,7 @@ the staged TestPyPI/PyPI release pipeline.
 | Workflow | Trigger | Purpose |
 |---|---|---|
 | `.github/workflows/ci.yml` | Main/develop push and pull request | Runs lint, type checks, compile checks, and the complete mocked pytest matrix. Core CI complete requires every original producer. NetBox-dependent Django tests skip here. |
-| `.github/workflows/django-tests.yml` | Main/develop push, version tag, pull request and manual dispatch | Provisions real NetBox 4.5.x, 4.6.x, and 4.7.x source trees plus PostgreSQL and Redis, then runs all eight original NetBox-backed compatibility rows, including the PDM override, all-companion and OpenBao profiles. Django matrix complete requires the entire original matrix. It hard-fails a missing harness and independently enforces at least 85% branch coverage for `services.endpoint_autoconfiguration` and `api.serializers.resource_views`; aggregate coverage cannot let either module mask the other. |
+| `.github/workflows/django-tests.yml` | Main/develop push, version tag, pull request and manual dispatch | Provisions real NetBox 4.5.x, 4.6.x, and 4.7.x source trees plus PostgreSQL and Redis, then runs seven public NetBox-backed compatibility rows, including the PDM override and all-companion profile. Django matrix complete requires the entire public matrix. The OpenBao companion suite is a separate private exact-commit release gate. The workflow hard-fails a missing harness and independently enforces at least 85% branch coverage for `services.endpoint_autoconfiguration` and `api.serializers.resource_views`; aggregate coverage cannot let either module mask the other. |
 | `.github/workflows/e2e-docker.yml` | Pull request, manual, scheduled, reusable workflow call | Builds a real NetBox stack with the plugin, rqworker, proxbox-api `0.0.36`, PostgreSQL, Redis, and a mocked Proxmox API. The harness relies on typed sync-state sidecars and does not call the removed backend custom-field creation route. |
 | `.github/workflows/publish-testpypi.yml` | `v*rc*` tag push or RC-only manual dispatch (TestPyPI); GitHub Release published (PyPI) | Promotes the exact linked Gitea artifacts. Each isolated upload job checks out the exact source SHA before its locked publisher sync. Official PyPI releases require the already-pushed, package-verified final tag and `gh release create --verify-tag`; plain non-RC tag pushes do not trigger publishing. |
 | `.github/workflows/docs.yml` | Main/develop push and pull request | Runs the strict MkDocs build. Only push events deploy the site; pull requests do not publish Pages. |
@@ -24,8 +24,10 @@ pushes retain independent validation. Their existing version-tag and manual
 events remain unchanged. Only superseded pull-request work cancels; main and
 integration pushes finish independently. Core CI complete requires every
 original lint, type, compile, package and mocked-test producer. Django matrix
-complete requires all eight original compatibility cells with their unchanged
-profiles, dependency locks, source pins and test commands.
+complete requires all seven public compatibility cells with their unchanged
+profiles, dependency locks, source pins and test commands. The OpenBao
+real-Django suite runs separately against the exact release commit with its
+reviewed dependency pins.
 
 E2E selection complete is emitted for every pull request. A checked three-dot
 Git diff applies the original path list:
@@ -249,19 +251,18 @@ most 800 requests plus a 200-request safety margin, below the authenticated
 
 ### Bootstrap order
 
-1. Land and review a candidate workflow change without updating the existing
-   trusted workflow blob pin. The changed workflow is not trusted evidence yet.
-2. In a separate change based on the newly reviewed target branch, compute and
-   review the exact workflow Git blob, then update only the base-owned waiter
-   pin and its static contract. The workflow change cannot self-authorize.
-3. Build a base-pinned external supervisor that obtains branch/SHA provenance
+1. Review the complete workflow change, compute its exact Git blob, and update
+   the base-owned waiter pin and static contract to that reviewed identity. The
+   static test must recompute the blob and require exact equality; never derive
+   or relax the pin at runtime.
+2. Build a base-pinned external supervisor that obtains branch/SHA provenance
    plus the expected GitHub run-ID/attempt pair and any optional not-before
    creation time from the trusted control plane, then invokes the waiter from
    reviewed base code. Prefer provisioning the GitHub App token through a
    waiter-only private file and keep it outside every candidate process.
-4. Validate the supervisor and secret boundary independently. Until this is
+3. Validate the supervisor and secret boundary independently. Until this is
    complete, public matrix results remain non-security evidence.
-5. Only then enable a Gitea pre-merge or deployment consumer in a separate,
+4. Only then enable a Gitea pre-merge or deployment consumer in a separate,
    reviewed change. The consumer may rely only on the supervisor's exact-run
    verdict, never directly on a candidate-controlled workflow success.
 

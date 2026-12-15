@@ -27,6 +27,17 @@ stored states:
 Loading the page does not send a request or approve a target. Approval still
 requires an explicit review and the existing permission checks.
 
+## Proxmox permission denials are easier to diagnose
+
+Sync jobs and endpoint views now identify a Proxmox permission denial when the
+backend reports that `GET cluster/status` received HTTP 403 Forbidden. The Sync
+Jobs list marks the affected job, and the job detail page explains which
+cluster-read permission to check before a retry.
+
+The diagnostic preserves the original job name and stored error. It also keeps
+request URLs and untrusted upstream response text out of the displayed error.
+Older jobs with the structured denial format receive the same diagnostic.
+
 ## Overwrite VLAN is opt-in
 
 The global `overwrite_vlan` setting defaults to `False`. Each Proxmox endpoint
@@ -60,4 +71,5 @@ The backend continues to use `proxmox-sdk 0.0.16.post3` and
 | 4.5.8-4.7.0 GA | v0.0.34.post2 | v0.0.36 | v0.0.13 | v0.0.16.post3 |
 
 The supported NetBox range remains `4.5.8` through `4.7.99`. Python 3.13 or
-later is required.
+later is required. The OpenBao real-Django companion suite runs outside public
+CI against the exact release commit with its reviewed dependency pins.
