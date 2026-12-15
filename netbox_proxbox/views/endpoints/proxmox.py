@@ -175,6 +175,9 @@ class ProxmoxEndpointView(generic.ObjectView):
         from virtualization.models import Cluster
 
         from netbox_proxbox.models import ProxmoxEndpointService, ServiceSSHCredential
+        from netbox_proxbox.services.connection_authority import (
+            connection_approval_context,
+        )
 
         service_id = (
             instance.ssh_service_id
@@ -202,6 +205,7 @@ class ProxmoxEndpointView(generic.ObjectView):
             )
             openbao_credential = _visible_openbao_credential(request.user, reference)
         return {
+            **connection_approval_context(instance),
             "service_ssh_credential": credential,
             "ssh_application_service": service,
             "openbao_ssh_credential": openbao_credential,

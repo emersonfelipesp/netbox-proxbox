@@ -142,7 +142,7 @@ The flag set has grown across releases:
 | `0038_v0_0_16_release` | `0.0.16` | `overwrite_vm_proxmox_tags`. |
 | `0039_pluginsettings_overwrite_ip_address_dns_name` | `0.0.15` | `overwrite_ip_address_dns_name`. |
 | `0096_overwrite_vm_platform` | Next release | Default-off global `overwrite_vm_platform` plus nullable per-endpoint override. |
-| `0112_overwrite_vlan` | Next release | Default-off global `overwrite_vlan` plus nullable per-endpoint override. |
+| `0112_overwrite_vlan` | 0.0.34.post2 | Default-off global `overwrite_vlan` plus nullable per-endpoint override. |
 
 When upgrading from `0.0.12` or earlier, run:
 

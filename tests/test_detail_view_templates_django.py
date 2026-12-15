@@ -694,3 +694,48 @@ class ProxmoxEndpointNativeClusterDetailTest(TestCase):
         self.assertNotContains(
             response, f'href="{self.native_cluster.get_absolute_url()}"'
         )
+
+
+class ConnectionApprovalReloadTest(TestCase):
+    """A stored approval stays visible on both endpoint detail pages."""
+
+    def _panel_state(self, endpoint: object) -> str:
+        response = self.client.get(endpoint.get_absolute_url())
+        self.assertEqual(response.status_code, 200, response.content)
+        self.assertContains(response, "data-proxbox-connection-authority-panel")
+        return response.context["connection_approval_state"]
+
+    def test_approval_survives_reload_until_the_target_changes(self) -> None:
+        self.client.force_login(make_user("approval-reload", is_superuser=True))
+        for kind in ("proxmox", "netbox"):
+            with self.subTest(kind=kind):
+                model = apps.get_model("netbox_proxbox", f"{kind}endpoint")
+                endpoint = model.objects.create(
+                    name=f"approval-reload-{kind}",
+                    domain=f"{kind}.example.test",
+                    port=443,
+                    enabled=True,
+                )
+                url = reverse(
+                    "plugins-api:netbox_proxbox-api:endpoints:"
+                    f"{kind}endpoint-connection-authority",
+                    args=[endpoint.pk],
+                )
+                self.assertEqual(self._panel_state(endpoint), "none")
+
+                fingerprint = self.client.get(url).json()["target_fingerprint"]
+                # Reviewing or reloading never grants approval.
+                self.assertEqual(self._panel_state(endpoint), "none")
+                approval = self.client.put(
+                    url,
+                    data={"target_fingerprint": fingerprint},
+                    content_type="application/json",
+                )
+                self.assertEqual(approval.status_code, 200, approval.content)
+                self.assertEqual(self._panel_state(endpoint), "approved")
+                self.assertEqual(self._panel_state(endpoint), "approved")
+
+                endpoint.refresh_from_db()
+                endpoint.port = 8443
+                endpoint.save()
+                self.assertEqual(self._panel_state(endpoint), "stale")

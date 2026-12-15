@@ -14,18 +14,27 @@
             {% trans "Connection target approval" %}
         </h5>
         <span
-            class="badge text-bg-secondary"
+            class="badge {% if not object.enabled %}text-bg-secondary{% elif connection_approval_state == 'approved' %}text-bg-success{% elif connection_approval_state == 'stale' %}text-bg-warning{% else %}text-bg-secondary{% endif %}"
             data-proxbox-connection-authority-approved-badge
         >
-            {% if object.enabled %}
-                {% trans "Not reviewed" %}
-            {% else %}
+            {% if not object.enabled %}
                 {% trans "Endpoint disabled" %}
+            {% elif connection_approval_state == 'approved' %}
+                {% trans "Approved" %}
+            {% elif connection_approval_state == 'stale' %}
+                {% trans "Approval outdated" %}
+            {% else %}
+                {% trans "Not reviewed" %}
             {% endif %}
         </span>
     </div>
     <div class="card-body">
-        <div class="alert alert-warning mb-3" role="note">
+        <div
+            class="alert alert-warning mb-3"
+            role="note"
+            data-proxbox-connection-authority-notice
+            {% if connection_approval_state == 'approved' %}hidden{% endif %}
+        >
             <strong>{% trans "Security notice" %}</strong>
             <p class="mb-0">
                 {% blocktrans trimmed %}
@@ -47,6 +56,10 @@
         >
             {% if not object.enabled %}
                 {% trans "This endpoint is disabled. Enable it before approving a connection target." %}
+            {% elif connection_approval_state == 'approved' %}
+                {% trans "The current target is approved. Credential transmission may proceed when other gates allow it." %}
+            {% elif connection_approval_state == 'stale' and can_change %}
+                {% trans "The connection target changed after it was approved. Review and approve the current target before synchronization may send credentials." %}
             {% elif not can_change %}
                 {% trans "You may review the current target. Approval requires change permission on this endpoint." %}
             {% else %}
@@ -54,34 +67,36 @@
             {% endif %}
         </p>
 
+        {% with target=connection_approval_target %}
         <dl class="row mb-3">
             <dt class="col-sm-4">{% trans "Kind" %}</dt>
-            <dd class="col-sm-8" data-proxbox-connection-authority-field="kind">—</dd>
+            <dd class="col-sm-8" data-proxbox-connection-authority-field="kind">{% if target %}{{ target.kind|default:'—' }}{% else %}—{% endif %}</dd>
 
             <dt class="col-sm-4">{% trans "Domain" %}</dt>
-            <dd class="col-sm-8" data-proxbox-connection-authority-field="domain">—</dd>
+            <dd class="col-sm-8" data-proxbox-connection-authority-field="domain">{% if target %}{{ target.domain|default:'—' }}{% else %}—{% endif %}</dd>
 
             <dt class="col-sm-4">{% trans "IP address" %}</dt>
-            <dd class="col-sm-8" data-proxbox-connection-authority-field="ip_address">—</dd>
+            <dd class="col-sm-8" data-proxbox-connection-authority-field="ip_address">{% if target %}{{ target.ip_address|default:'—' }}{% else %}—{% endif %}</dd>
 
             <dt class="col-sm-4">{% trans "Port" %}</dt>
-            <dd class="col-sm-8" data-proxbox-connection-authority-field="port">—</dd>
+            <dd class="col-sm-8" data-proxbox-connection-authority-field="port">{% if target %}{{ target.port|default:'—' }}{% else %}—{% endif %}</dd>
 
             <dt class="col-sm-4">{% trans "Verify SSL" %}</dt>
-            <dd class="col-sm-8" data-proxbox-connection-authority-field="verify_ssl">—</dd>
+            <dd class="col-sm-8" data-proxbox-connection-authority-field="verify_ssl">{% if target %}{{ target.verify_ssl|yesno:'Yes,No' }}{% else %}—{% endif %}</dd>
 
             <dt class="col-sm-4">{% trans "Username" %}</dt>
-            <dd class="col-sm-8" data-proxbox-connection-authority-field="username">—</dd>
+            <dd class="col-sm-8" data-proxbox-connection-authority-field="username">{% if target %}{{ target.username|default:'—' }}{% else %}—{% endif %}</dd>
 
             <dt class="col-sm-4">{% trans "Token name" %}</dt>
-            <dd class="col-sm-8" data-proxbox-connection-authority-field="token_name">—</dd>
+            <dd class="col-sm-8" data-proxbox-connection-authority-field="token_name">{% if target %}{{ target.token_name|default:'—' }}{% else %}—{% endif %}</dd>
 
             <dt class="col-sm-4">{% trans "Token version" %}</dt>
-            <dd class="col-sm-8" data-proxbox-connection-authority-field="token_version">—</dd>
+            <dd class="col-sm-8" data-proxbox-connection-authority-field="token_version">{% if target %}{{ target.token_version|default:'—' }}{% else %}—{% endif %}</dd>
 
             <dt class="col-sm-4">{% trans "Token identity" %}</dt>
-            <dd class="col-sm-8" data-proxbox-connection-authority-field="token_identity">—</dd>
+            <dd class="col-sm-8" data-proxbox-connection-authority-field="token_identity">{% if target %}{{ target.token_identity|default:'—' }}{% else %}—{% endif %}</dd>
         </dl>
+        {% endwith %}
 
         <p class="small text-muted mb-3">
             {% trans "For remote NetBox endpoints, approval includes the selected v1 token reference or v2 token key. Upgrades may require reviewing and approving that identity again; token secrets are never displayed." %}

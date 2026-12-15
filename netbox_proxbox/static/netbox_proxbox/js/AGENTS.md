@@ -47,7 +47,9 @@ This directory contains the plugin's browser-side JavaScript.
 
 `connection-authority.js` owns the explicit endpoint review and approval panel.
 GET displays only target metadata. PUT sends only the displayed fingerprint
-and CSRF token after a human click. Failed requests clear review state; stale
+and CSRF token after a human click. Page load sends no request and keeps the
+approval state that the server rendered; it never resets the badge and never
+enables approval before an explicit review. Failed requests clear review state; stale
 fingerprints require a new review. Render text with `textContent` and preserve
 the protected API's permission and exact-target authority. Remote NetBox
 targets require and display the non-secret `token_identity`; Proxmox target

@@ -11,3 +11,7 @@ Add template-rendering or source-contract coverage for new controls and states.
 The connection-authority panel displays the remote NetBox token identity so an
 operator can explicitly reapprove it after upgrade, but it must never render a
 token secret.
+The panel's initial badge, status, and target come from
+`services.connection_authority.connection_approval_context()`. Every detail view
+that includes the panel must add that context, or a stored approval is displayed
+as not reviewed after each reload.

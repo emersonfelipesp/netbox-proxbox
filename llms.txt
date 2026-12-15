@@ -206,11 +206,11 @@ topology.
 
 ### Version
 
-- Plugin version: `0.0.34.post1`
+- Plugin version: `0.0.34.post2`
 - NetBox compatibility: `4.5.8` through `4.7.99`
-- Current source compatibility: `netbox-proxbox 0.0.34.post1` requires proxbox-api 0.0.34 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with `proxmox-sdk 0.0.16.post3` and `netbox-sdk 0.0.13`.
-- Documented released runtime pairing: `netbox-proxbox 0.0.34.post1`,
-  `proxbox-api 0.0.34`, `proxmox-sdk 0.0.16.post3`, and `netbox-sdk 0.0.13`
+- Current source compatibility: `netbox-proxbox 0.0.34.post2` requires proxbox-api 0.0.36 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with `proxmox-sdk 0.0.16.post3` and `netbox-sdk 0.0.13`.
+- Documented released runtime pairing: `netbox-proxbox 0.0.34.post2`,
+  `proxbox-api 0.0.36`, `proxmox-sdk 0.0.16.post3`, and `netbox-sdk 0.0.13`
 
 ---
 
@@ -1692,7 +1692,9 @@ and authentication identity, then select Approve reviewed target. Approval uses
 only the exact displayed fingerprint through the protected connection-authority
 API. It requires sensitive-data access and independent view/change permissions.
 Disabled endpoints cannot transmit credentials. Failed or stale approval
-requests require a new review. The panel never approves automatically. After
+requests require a new review. The panel shows the stored approval on every page
+load: Approved, Approval outdated (the target changed), or Not reviewed. The
+panel never approves automatically. After
 upgrading from 0.0.27 to 0.0.29, existing endpoint approvals are blank; successful
 FastAPI health does not replace this explicit endpoint approval step.
 
@@ -1789,7 +1791,18 @@ and use reviewed explicit recovery rather than rewriting applied history.
 
 ## Released backend pairing
 
-The released runtime pairing is netbox-proxbox 0.0.34.post1 with proxbox-api 0.0.34, proxmox-sdk 0.0.16.post3, and netbox-sdk 0.0.13. Deploy and qualify the backend before the plugin.
+The released runtime pairing is netbox-proxbox 0.0.34.post2 with proxbox-api 0.0.36, proxmox-sdk 0.0.16.post3, and netbox-sdk 0.0.13. Deploy and qualify the backend before the plugin.
+
+## Version 0.0.34.post2 connection approval and VLAN overwrite
+
+Version 0.0.34.post2 shows the stored connection-target approval state on
+Proxmox and remote NetBox endpoint detail pages without sending a request or
+granting approval on page load. It also adds the default-off global
+`overwrite_vlan` setting, a nullable per-endpoint override, and migration
+`0112_overwrite_vlan`. The VLAN setting affects updates only with the paired
+proxbox-api 0.0.36 backend. Deploy that backend first, then install the plugin,
+run migrations and collectstatic, and restart every NetBox application and
+worker process.
 
 ## Version 0.0.34.post1 SSH credential field disclosure
 

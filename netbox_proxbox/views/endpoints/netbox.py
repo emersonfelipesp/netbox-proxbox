@@ -45,6 +45,16 @@ class NetBoxEndpointView(generic.ObjectView):
 
     queryset = NetBoxEndpoint.objects.all()
 
+    def get_extra_context(
+        self, request: HttpRequest, instance: NetBoxEndpoint
+    ) -> dict[str, object]:
+        """Expose the stored connection approval to the review panel."""
+        from netbox_proxbox.services.connection_authority import (
+            connection_approval_context,
+        )
+
+        return connection_approval_context(instance)
+
 
 @register_model_view(NetBoxEndpoint, "list", path="", detail=False)
 class NetBoxEndpointListView(CredentialSafeListMixin, generic.ObjectListView):

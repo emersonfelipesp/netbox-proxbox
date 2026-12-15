@@ -22,6 +22,7 @@ from netbox_proxbox.api.views import NetBoxEndpointViewSet, ProxmoxEndpointViewS
 from netbox_proxbox.models import NetBoxEndpoint, ProxmoxEndpoint
 from netbox_proxbox.services.connection_authority import (
     ConnectionAuthorityError,
+    connection_approval_context,
     connection_target_data,
     connection_target_fingerprint,
 )
@@ -214,6 +215,60 @@ def test_native_review_panel_routes_and_initial_approval_state(
     assert 'name="csrfmiddlewaretoken"' in html
     assert "connection-authority.js" in html
     assert "data-proxbox-connection-authority-approve\n                disabled" in html
+
+
+def _render_panel(endpoint, **context) -> str:
+    from django.template.loader import render_to_string
+
+    return render_to_string(
+        "netbox_proxbox/inc/connection_authority.html",
+        {
+            "authority_url": "/authority/",
+            "object": endpoint,
+            "can_change": True,
+            "csrf_token": "native-panel-test",
+            **context,
+        },
+    )
+
+
+@pytest.mark.parametrize("kind", ["proxmox", "netbox"])
+def test_native_detail_page_shows_the_stored_approval(monkeypatch, kind) -> None:
+    """A reload reports the persisted approval and a later target change."""
+    model = ProxmoxEndpoint if kind == "proxmox" else NetBoxEndpoint
+    endpoint = model(pk=101, domain="stored.example.test", port=443, enabled=True)
+    persisted = Mock()
+    persisted.filter.return_value.first.return_value = endpoint
+    monkeypatch.setattr(model, "objects", persisted)
+
+    context = connection_approval_context(endpoint)
+    assert context["connection_approval_state"] == "none"
+    html = _render_panel(endpoint, **context)
+    assert "Not reviewed" in html
+    assert "stored.example.test" not in html
+
+    endpoint.approved_connection_target_fingerprint = connection_target_fingerprint(
+        endpoint
+    )
+    context = connection_approval_context(endpoint)
+    assert context["connection_approval_state"] == "approved"
+    html = _render_panel(endpoint, **context)
+    assert "Not reviewed" not in html
+    assert "text-bg-success" in html
+    assert "stored.example.test" in html
+    assert "data-proxbox-connection-authority-approve\n                disabled" in html
+
+    endpoint.port = 8443
+    context = connection_approval_context(endpoint)
+    assert context["connection_approval_state"] == "stale"
+    html = _render_panel(endpoint, **context)
+    assert "Approval outdated" in html
+    assert "stored.example.test" not in html
+
+    endpoint.enabled = False
+    html = _render_panel(endpoint, **connection_approval_context(endpoint))
+    assert "Endpoint disabled" in html
+    assert "Approval outdated" not in html
 
 
 @pytest.mark.parametrize("valid_csrf", [True, False])

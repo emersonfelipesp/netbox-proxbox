@@ -53,6 +53,12 @@ const initOptions = {};
 if (typeof scenario.deadlineMs === 'number') {
     initOptions.requestDeadlineMs = scenario.deadlineMs;
 }
+const badge = panel.querySelector('[data-proxbox-connection-authority-approved-badge]');
+const statusNode = panel.querySelector('[data-proxbox-connection-authority-status]');
+const domainNode = panel.querySelector('[data-proxbox-connection-authority-field="domain"]');
+badge.textContent = 'rendered badge';
+statusNode.textContent = 'rendered status';
+domainNode.textContent = 'rendered domain';
 initConnectionAuthority(panel, request, initOptions);
 const review = panel.querySelector('[data-proxbox-connection-authority-review]');
 const approve = panel.querySelector('[data-proxbox-connection-authority-approve]');
@@ -83,7 +89,8 @@ for (const action of scenario.actions) {
     }
     recordState();
 }
-console.log(JSON.stringify({requests, states,
+console.log(JSON.stringify({requests, states, badge: badge.textContent,
+    noticeHidden: panel.querySelector('[data-proxbox-connection-authority-notice]').hidden,
     status: panel.querySelector('[data-proxbox-connection-authority-status]').textContent,
     domain: panel.querySelector('[data-proxbox-connection-authority-field="domain"]').textContent,
     tokenIdentity: panel.querySelector('[data-proxbox-connection-authority-field="token_identity"]').textContent}));
@@ -154,6 +161,25 @@ def test_explicit_review_then_approval_sends_only_reviewed_fingerprint(browser):
     assert approval["redirect"] == "error"
     assert approval["cache"] == "no-store"
     assert result["states"][-1]["disabled"] is True
+
+
+def test_page_load_keeps_the_rendered_approval_without_a_request(browser):
+    result = browser(responses=[], actions=["approve"])
+    assert result["requests"] == []
+    assert result["badge"] == "rendered badge"
+    assert result["status"] == "rendered status"
+    assert result["domain"] == "rendered domain"
+    assert result["states"][0]["disabled"] is True
+
+
+@pytest.mark.parametrize("approved", [True, False])
+def test_review_updates_badge_and_security_notice(browser, approved):
+    result = browser(
+        responses=[{"status": 200, "body": payload(approved=approved)}],
+        actions=["review"],
+    )
+    assert result["badge"] == ("Approved" if approved else "Reviewed, not approved")
+    assert result["noticeHidden"] is approved
 
 
 def test_netbox_review_displays_the_non_secret_token_identity(browser):

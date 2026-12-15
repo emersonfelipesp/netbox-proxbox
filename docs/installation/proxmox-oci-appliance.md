@@ -142,7 +142,7 @@ error. It makes at most 40 attempts 15 seconds apart by default
 build at once on any other installation error. The helper accepts only an
 exact `name==version` requirement.
 
-The appliance installs proxbox-api `0.0.34` with the backend's declared
+The appliance installs proxbox-api `0.0.36` with the backend's declared
 OpenTelemetry dependency range. The isolated backend environment no longer
 uses the temporary OpenTelemetry upper constraints required by the preceding
 backend release.

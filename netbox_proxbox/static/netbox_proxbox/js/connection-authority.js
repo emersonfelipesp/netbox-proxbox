@@ -269,10 +269,18 @@ export function initConnectionAuthority(panel, request = fetch, options = {}) {
 
     const statusEl = panel.querySelector("[data-proxbox-connection-authority-status]");
     const badgeEl = panel.querySelector("[data-proxbox-connection-authority-approved-badge]");
+    const noticeEl = panel.querySelector("[data-proxbox-connection-authority-notice]");
     const reviewButton = panel.querySelector("[data-proxbox-connection-authority-review]");
     const approveButton = panel.querySelector("[data-proxbox-connection-authority-approve]");
 
+    function setNoticeHidden(hidden) {
+        if (noticeEl) {
+            noticeEl.hidden = hidden;
+        }
+    }
+
     function resetReviewState() {
+        setNoticeHidden(false);
         state.reviewedFingerprint = null;
         state.serverApproved = false;
         clearTargetFields(panel);
@@ -287,6 +295,7 @@ export function initConnectionAuthority(panel, request = fetch, options = {}) {
     function applySuccessfulReview(data) {
         state.reviewedFingerprint = data.target_fingerprint;
         state.serverApproved = data.approved;
+        setNoticeHidden(data.approved);
         renderTarget(panel, data.target);
         setApprovedBadge(badgeEl, {
             endpointEnabled: state.endpointEnabled,
@@ -466,11 +475,8 @@ export function initConnectionAuthority(panel, request = fetch, options = {}) {
         });
     }
 
-    setApprovedBadge(badgeEl, {
-        endpointEnabled: state.endpointEnabled,
-        approved: false,
-        reviewed: false,
-    });
+    // The server rendered the stored approval state. Keep it, and keep approval
+    // disabled until an explicit review in this page.
     syncApproveButton(panel, state);
 }
 

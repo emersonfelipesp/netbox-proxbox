@@ -5,7 +5,7 @@ every separately packaged component. Use Python 3.13 for development, lock
 generation, CI, and repository-owned runtimes. Keep historical release records
 unchanged.
 
-Current source: netbox-proxbox 0.0.34.post1 requires proxbox-api 0.0.34 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), deployed before the plugin. The netbox-sdk dependency remains proxbox-api's REST dependency only and does not provide the semantic MCP bridge.
+Current source: netbox-proxbox 0.0.34.post2 requires proxbox-api 0.0.36 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), deployed before the plugin. The netbox-sdk dependency remains proxbox-api's REST dependency only and does not provide the semantic MCP bridge.
 
 > **LLM Agent Safety:** Before any destruction-adjacent operation, read
 > `AGENTS.md` § "LLM Agent Safety Guardrails". Automated agents may inspect and
@@ -113,19 +113,19 @@ still requires `develop == main`. A forced branch update is never a release
 step.
 
 The certified stable NetBox range is `4.5.8` through `4.7.99` (the whole 4.7 series is admitted by the numeric gate; CI verifies GA `4.7.0`). The current
-plugin version is `0.0.34.post1`.
+plugin version is `0.0.34.post2`.
 
-Current source compatibility: netbox-proxbox 0.0.34.post1 requires proxbox-api 0.0.34 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post3 and netbox-sdk 0.0.13. The netbox-sdk version is proxbox-api's REST dependency only and does not provide the semantic MCP bridge.
+Current source compatibility: netbox-proxbox 0.0.34.post2 requires proxbox-api 0.0.36 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post3 and netbox-sdk 0.0.13. The netbox-sdk version is proxbox-api's REST dependency only and does not provide the semantic MCP bridge.
 
 The documented released runtime pairing for this release line is
-netbox-proxbox 0.0.34.post1 <-> proxbox-api 0.0.34 <-> proxmox-sdk 0.0.16.post3
+netbox-proxbox 0.0.34.post2 <-> proxbox-api 0.0.36 <-> proxmox-sdk 0.0.16.post3
 <-> netbox-sdk 0.0.13. Preserve release-note and compatibility rows as
 historical records unless a release workflow changes them.
 
-Current released runtime requirement: deploy proxbox-api 0.0.34 before netbox-proxbox 0.0.34.post1. The proxmox-sdk and netbox-sdk versions are 0.0.16.post3 and 0.0.13 respectively. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
+Current released runtime requirement: deploy proxbox-api 0.0.36 before netbox-proxbox 0.0.34.post2. The proxmox-sdk and netbox-sdk versions are 0.0.16.post3 and 0.0.13 respectively. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
 
 CI pairing: the E2E Docker, page-coverage, documentation-screenshot, and
-release-validation defaults select proxbox-api `0.0.34`. These are intended
+release-validation defaults select proxbox-api `0.0.36`. These are intended
 source selections, not evidence that the backend package or image is public.
 Verify backend publication and qualification before candidate publication or
 ordinary E2E execution. E2E uses the exact published image by default; source-head
@@ -638,7 +638,8 @@ Read the nearest scoped `CLAUDE.md` before changing files under
 The Proxmox and remote NetBox endpoint detail pages provide a secret-free
 connection target review panel. An authorized human must review the current
 destination before explicitly approving it through the protected
-`connection-authority` API action. The panel never approves on GET, page load,
+`connection-authority` API action. The page renders the stored approval state on
+every load, so a valid approval is never displayed as unreviewed. The panel never approves on GET, page load,
 ordinary save, or upgrade. Failed or stale approval responses require another
 review. Backend health does not substitute for endpoint approval. Keep the
 existing sensitive-data, object permission, disabled-state, and exact-target

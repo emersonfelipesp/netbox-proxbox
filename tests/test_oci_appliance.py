@@ -772,7 +772,7 @@ def test_committed_compatibility_table_pairs_the_current_package_version() -> No
 
     assert resolve_oci_versions.paired_backend_version(
         source_version, ROOT / "COMPATIBILITY.md"
-    ) == Version("0.0.34")
+    ) == Version("0.0.36")
 
 
 def test_deleting_current_pairing_row_is_rejected(

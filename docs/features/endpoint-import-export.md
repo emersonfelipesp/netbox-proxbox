@@ -193,6 +193,11 @@ Disabled endpoints cannot be approved for credential transmission. If the target
 changes during review, select **Review again** and inspect the new values before
 approving. A failed request never approves the endpoint.
 
+The panel shows the stored approval each time the page loads. **Approved** means
+that the current target matches the approval. **Approval outdated** means that the
+target changed after it was approved. **Not reviewed** means that no approval is
+stored.
+
 After an upgrade, a successful FastAPI health check can coexist with failed
 Proxmox connections: backend health does not establish approval of the Proxmox
 destination. Review and approve each intended Proxmox endpoint and the remote

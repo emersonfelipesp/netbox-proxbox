@@ -175,6 +175,25 @@ def approved_connection_allows_secrets(endpoint: object) -> bool:
         return False
 
 
+def connection_approval_context(endpoint: object) -> dict[str, object]:
+    """Describe the stored approval for display, without granting anything.
+
+    ``stale`` means that an approval was stored but no longer authorizes the
+    current target. The target is included only while its approval is valid, so
+    an unapproved target still requires an explicit review.
+    """
+    if approved_connection_allows_secrets(endpoint):
+        return {
+            "connection_approval_state": "approved",
+            "connection_approval_target": connection_target_data(endpoint),
+        }
+    state = "stale" if getattr(endpoint, BINDING_FIELD, "") else "none"
+    return {
+        "connection_approval_state": state,
+        "connection_approval_target": None,
+    }
+
+
 def require_approved_connection(endpoint: object) -> None:
     """Reject before any credential resolver or authenticated backend call."""
     if not approved_connection_allows_secrets(endpoint):
