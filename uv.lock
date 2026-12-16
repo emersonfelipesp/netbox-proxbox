@@ -1736,7 +1736,7 @@ requires-dist = [
     { name = "rich", marker = "extra == 'cli'", specifier = ">=14.1.0" },
     { name = "ruff", marker = "extra == 'dev'", specifier = ">=0.11.0" },
     { name = "ty", marker = "extra == 'dev'", specifier = ">=0.0.1a19" },
-    { name = "typer", marker = "extra == 'cli'", specifier = ">=0.19.2" },
+    { name = "typer", marker = "extra == 'cli'", specifier = ">=0.27.1" },
     { name = "urllib3", specifier = ">=2.8.0" },
     { name = "uvicorn", marker = "extra == 'e2e'", specifier = ">=0.35.0" },
     { name = "virtualenv", marker = "extra == 'dev'", specifier = ">=21.14.13" },

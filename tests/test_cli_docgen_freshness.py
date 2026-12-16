@@ -85,7 +85,9 @@ def _capture_root_help(
         monkeypatch.delenv(name, raising=False)
     for name, value in environment.items():
         monkeypatch.setenv(name, value)
-    return CaptureEngine().capture(load_specs()[0]).stdout.encode()
+    result = CaptureEngine().capture(load_specs()[0])
+    assert result.exit_code == 0, result.stdout
+    return result.stdout.encode()
 
 
 def _generate_into(directory: Path) -> GeneratedDocs:

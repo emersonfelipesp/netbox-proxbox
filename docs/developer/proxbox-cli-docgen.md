@@ -25,6 +25,15 @@ The current capture set is intentionally safe and reproducible:
 
 That means the documentation can be rebuilt without depending on a live `proxbox-api` instance.
 
+## Reproduce the CI environment
+
+Use Typer 0.27.1 or later. Older versions can omit argument descriptions or fail to render help because their Rich style names differ. Synchronize the CLI dependencies before regenerating any tracked pages.
+
+```bash
+uv sync --no-dev --extra test --extra dev --extra cli --extra e2e --locked
+.venv/bin/python -m pytest -p no:django -q tests/test_cli_docgen_freshness.py
+```
+
 ## Regenerate
 
 From the repository root:
