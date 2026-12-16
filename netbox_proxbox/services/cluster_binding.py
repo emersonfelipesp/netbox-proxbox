@@ -29,6 +29,38 @@ class ClusterBindingConflict(APIException):
     )
 
 
+class ClusterScopeConflict(APIException):
+    """NetBox rejected the native cluster placement."""
+
+    status_code = 409
+    default_code = "cluster_scope_conflict"
+    default_detail = {
+        "code": default_code,
+        "detail": (
+            "NetBox rejected the native cluster scope. Check the requested site "
+            "and the placement of existing cluster hosts before retrying."
+        ),
+    }
+
+
+def _apply_placement(core: Cluster, values: dict, *, created: bool) -> None:
+    if "site" in values:
+        core.scope = values["site"]
+    elif created and "default_site" in values:
+        core.scope = values["default_site"]
+    if "tenant" in values:
+        core.tenant = values["tenant"]
+
+
+def _validate_native_cluster(core: Cluster) -> None:
+    try:
+        core.full_clean()
+    except ValidationError as exc:
+        if "scope" in getattr(exc, "error_dict", {}):
+            raise ClusterScopeConflict() from exc
+        raise
+
+
 def require_visible(queryset, user, action: str, pk: int) -> None:
     """Require both a model grant and exact object scope, including add constraints."""
     model = queryset.model
@@ -145,11 +177,8 @@ def synchronize_cluster(
             )
             core.name = values["name"]
             core.type = values["cluster_type"]
-            if "site" in values:
-                core.scope = values["site"]
-            if "tenant" in values:
-                core.tenant = values["tenant"]
-            core.full_clean()
+            _apply_placement(core, values, created=created)
+            _validate_native_cluster(core)
             core.save()
             require_visible(Cluster.objects.all(), user, "view", core.pk)
             require_visible(

@@ -22,6 +22,9 @@ class ClusterBindingRequestSerializer(serializers.Serializer):
     site = VisiblePrimaryKeyField(
         queryset=Site.objects.all(), required=False, allow_null=True
     )
+    default_site = VisiblePrimaryKeyField(
+        queryset=Site.objects.all(), required=False, allow_null=True
+    )
     tenant = VisiblePrimaryKeyField(
         queryset=Tenant.objects.all(), required=False, allow_null=True
     )

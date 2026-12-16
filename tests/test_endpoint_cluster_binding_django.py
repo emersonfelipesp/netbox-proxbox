@@ -64,6 +64,7 @@ except Exception as exc:  # pragma: no cover - external harness availability
 
 from importlib import import_module  # noqa: E402
 from types import SimpleNamespace  # noqa: E402
+from dcim.models import Site
 from django.apps import apps  # noqa: E402
 from django.apps.registry import Apps  # noqa: E402
 from django.contrib.contenttypes.models import ContentType  # noqa: E402
@@ -248,7 +249,7 @@ class EndpointClusterBindingTest(TestCase):
         grant.object_types.add(ContentType.objects.get_for_model(model))
         grant.users.add(user)
 
-    def _post(self, user=None, *, read_only=False) -> HttpResponse:
+    def _post(self, user=None, *, read_only=False, **placement) -> HttpResponse:
         token, headers = make_api_token(user or self.admin)
         if read_only:
             token.write_enabled = False
@@ -262,10 +263,55 @@ class EndpointClusterBindingTest(TestCase):
                 "name": "real-cluster",
                 "mode": "cluster",
                 "cluster_type": self.cluster_type.pk,
+                **placement,
             },
             content_type="application/json",
             **headers,
         )
+
+    def test_default_site_only_applies_on_creation(self) -> None:
+        first = Site.objects.create(name="First", slug="first")
+        second = Site.objects.create(name="Second", slug="second")
+        created = self._post(default_site=first.pk)
+        self.assertEqual(created.status_code, 201, created.content)
+        self.assertEqual(created.json()["cluster"]["scope_type"], "dcim.site")
+        self.assertEqual(created.json()["cluster"]["scope_id"], first.pk)
+        retry = self._post(default_site=second.pk)
+        self.assertEqual(retry.status_code, 200, retry.content)
+        self.assertEqual(retry.json()["cluster"]["scope_id"], first.pk)
+        self.assertFalse(retry.json()["changed"])
+        cleared = self._post(site=None, default_site=second.pk)
+        self.assertIsNone(cleared.json()["cluster"]["scope_id"])
+        self.assertIsNone(
+            self._post(default_site=second.pk).json()["cluster"]["scope_id"]
+        )
+
+    def test_explicit_site_wins_over_default_on_creation(self) -> None:
+        first = Site.objects.create(name="First", slug="first")
+        second = Site.objects.create(name="Second", slug="second")
+        created = self._post(site=first.pk, default_site=second.pk)
+        self.assertEqual(created.status_code, 201, created.content)
+        self.assertEqual(created.json()["cluster"]["scope_id"], first.pk)
+
+    def test_native_scope_rejection_is_distinct_and_redacted(self) -> None:
+        core, tracking, _ = self.sync(name="previous")
+        error = ValidationError({"scope": "private host details"})
+        with patch.object(Cluster, "full_clean", side_effect=error):
+            response = self._post()
+        self.assertEqual(response.status_code, 409, response.content)
+        self.assertEqual(response.json()["code"], "cluster_scope_conflict")
+        self.assertNotIn(b"private host details", response.content)
+        core.refresh_from_db()
+        tracking.refresh_from_db()
+        self.assertEqual(core.name, "previous")
+        self.assertEqual(tracking.netbox_cluster_id, core.pk)
+
+    def test_unrelated_native_validation_keeps_conflict_contract(self) -> None:
+        with patch.object(
+            Cluster, "full_clean", side_effect=ValidationError("invalid")
+        ):
+            with self.assertRaises(ClusterBindingConflict):
+                self.sync()
 
     def test_api_create_retry_read_only_field_and_token(self) -> None:
         response = self._post()

@@ -25,6 +25,10 @@ The local reconciliation action is
 `mode` accepts `cluster` or `standalone`. The name, mode, and native cluster type
 are required; source identity, site, and tenant are optional. Site and tenant
 accept null to clear placement. Omitting placement preserves the current value.
+Use `default_site` for an automatically generated site. It requires the same
+visibility as `site` and applies only when creating a native cluster. An explicit
+`site` always takes precedence, including when it is null. Read `scope_type`
+and `scope_id` from the returned cluster to determine its actual placement.
 The response contains `cluster` (the native ClusterSerializer representation),
 `proxmox_cluster` (the plugin tracking primary key), `created` (a boolean), and
 `changed` (a boolean). `changed` reports substantive native name, type, site, or
@@ -33,6 +37,11 @@ tenant changes made by an update; it excludes timestamps. Creation reports
 flags as false. Backend counters give creation precedence, then report an update
 when either this flag or subsequent metadata reconciliation identifies a change.
 Creation returns HTTP 201; a repeated reconciliation returns HTTP 200.
+
+If native cluster validation rejects the scope, the action returns HTTP 409
+with `code` set to `cluster_scope_conflict`. Check the requested site against
+the placement of existing hosts. Omit the site to preserve the existing scope
+when no placement change is intended. The transaction leaves all links intact.
 
 The action requires authentication, a write-enabled API token when token
 credentials are used, and view/change permissions on the exact endpoint.
