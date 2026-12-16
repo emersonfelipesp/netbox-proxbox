@@ -1147,6 +1147,7 @@ def test_policy_slug_migration_round_trip(pytestconfig, transactional_db) -> Non
         assert "openbao_policy_slug" not in {
             field.name for field in old_model._meta.get_fields()
         }
+        old_model.objects.filter(singleton_key="default").delete()
         # Later idempotent migrations deliberately retain physical columns when
         # reversed, while the 0098 historical model cannot name them. Supply
         # those non-null defaults long enough to exercise a fresh 0098 ORM
@@ -1169,6 +1170,10 @@ def test_policy_slug_migration_round_trip(pytestconfig, transactional_db) -> Non
                 "ALTER TABLE netbox_proxbox_proxboxpluginsettings "
                 "ALTER COLUMN storage_download_allowed_hosts SET DEFAULT '[]'::jsonb"
             )
+            cursor.execute(
+                "ALTER TABLE netbox_proxbox_proxboxpluginsettings "
+                "ALTER COLUMN overwrite_vlan SET DEFAULT false"
+            )
         try:
             old_row = old_model.objects.create(singleton_key="default")
         finally:
@@ -1188,6 +1193,10 @@ def test_policy_slug_migration_round_trip(pytestconfig, transactional_db) -> Non
                 cursor.execute(
                     "ALTER TABLE netbox_proxbox_proxboxpluginsettings "
                     "ALTER COLUMN storage_download_allowed_hosts DROP DEFAULT"
+                )
+                cursor.execute(
+                    "ALTER TABLE netbox_proxbox_proxboxpluginsettings "
+                    "ALTER COLUMN overwrite_vlan DROP DEFAULT"
                 )
 
         executor = MigrationExecutor(connection)
