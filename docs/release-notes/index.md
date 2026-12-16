@@ -4,7 +4,7 @@ This section tracks the release line represented by this repository and keeps ol
 
 ## Current Release Line
 
-The plugin source in this repository is currently `0.0.34.post2`. The sibling plugins (`netbox-pbs`,
+The plugin source in this repository is currently `0.0.34.post3`. The sibling plugins (`netbox-pbs`,
 `netbox-ceph`, and `netbox-pdm`) live in standalone repositories under
 [@emersonfelipesp](https://github.com/emersonfelipesp) and declare
 `netbox-proxbox>=0.0.25.post2,<0.1.0` as an install-time dependency.
@@ -114,6 +114,7 @@ part of the same plugin family.
 
 | Version | Summary |
 |---------|---------|
+| `0.0.34.post3` | Preserves existing cluster placement when discovery generates a new site and distinguishes host placement failures from ownership conflicts. See [Version 0.0.34.post3](version-0.0.34.post3.md). |
 | `0.0.34.post2` | Shows the stored connection-target approval state on endpoint detail pages, adds the default-off Overwrite VLAN setting and migration `0112`, and pairs with proxbox-api `0.0.36`. See [Version 0.0.34.post2](version-0.0.34.post2.md). |
 | `0.0.34.post1` | Shows only the SSH credential fields that apply to the selected credential source, storage, and authentication method on the endpoint SSH tab and the endpoint add and edit form. Hidden typed secrets are emptied; server-side validation is unchanged. No migration; backend pairing unchanged. See [Version 0.0.34.post1](version-0.0.34.post1.md). |
 | `0.0.34` | Requires Python 3.13, supports current cryptography and OpenTelemetry releases, accepts OpenFabric SDN fabrics through state-only migration `0111`, and pairs with proxbox-api `0.0.34`. See [Version 0.0.34](version-0.0.34.md). |
@@ -206,6 +207,6 @@ part of the same plugin family.
 - Older pages are intentionally brief because the repository does not preserve fuller release-note prose for those versions.
 
 
-> **Current source:** netbox-proxbox `0.0.34.post2` supports NetBox `4.5.8`-`4.7.99`, including official v4.7.0 GA and later 4.7 patch releases. It requires proxbox-api 0.0.36 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post3 and netbox-sdk 0.0.13. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
+> **Current source:** netbox-proxbox `0.0.34.post3` supports NetBox `4.5.8`-`4.7.99`, including official v4.7.0 GA and later 4.7 patch releases. It requires proxbox-api 0.0.36.post1 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post3 and netbox-sdk 0.0.13. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
 
-Current released runtime requirement: deploy proxbox-api 0.0.36 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired) before netbox-proxbox 0.0.34.post2. The proxmox-sdk and netbox-sdk versions are 0.0.16.post3 and 0.0.13 respectively. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
+Current released runtime requirement: deploy proxbox-api 0.0.36.post1 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired) before netbox-proxbox 0.0.34.post3. The proxmox-sdk and netbox-sdk versions are 0.0.16.post3 and 0.0.13 respectively. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
