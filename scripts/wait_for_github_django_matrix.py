@@ -46,7 +46,8 @@ WORKFLOW_NAME = "django-tests.yml"
 WORKFLOW_API_PATH = f"{REPOSITORY_PREFIX}/actions/workflows/{WORKFLOW_NAME}"
 WORKFLOW_CONTENT_PATH = f"{REPOSITORY_PREFIX}/contents/{WORKFLOW_PATH}"
 
-# Git blob identity of the reviewed django-tests.yml base artifact.
+# Workflow edits must land first. Update this digest only in a separate reviewed
+# change after independently verifying the landed blob and exact expected job set.
 PINNED_WORKFLOW_BLOB_SHA = "6956594dc58a5d23dd3cd5bf888b41dad237ef1d"
 EXPECTED_JOB_NAMES = frozenset(
     {

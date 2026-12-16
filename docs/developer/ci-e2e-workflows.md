@@ -179,9 +179,14 @@ same-SHA run from another branch, or run of another workflow is rejected.
 Before polling, the waiter reads
 `.github/workflows/django-tests.yml` at that exact SHA and requires GitHub's Git
 blob identity to equal the reviewed `PINNED_WORKFLOW_BLOB_SHA` constant.
-The pin intentionally remains the previously reviewed base blob while this
-change edits the candidate workflow. That mismatch is fail-closed, not a defect:
-candidate code must never update the value that authorizes itself.
+Workflow and pin changes follow a mandatory two-step review. A workflow change
+must land first with this pin unchanged, so candidate code cannot authorize
+itself. A separate reviewed pull request may then update
+`PINNED_WORKFLOW_BLOB_SHA` only after reviewers independently verify the landed
+workflow blob and the exact expected job set. Never update the workflow and its
+authorizing digest in the same change. The waiter continues to require exact
+digest equality; the deliberate mismatch between those two steps is fail-closed,
+not a defect.
 
 Discovery polls only
 `/repos/{owner}/{repo}/actions/runs/{run_id}/attempts/{attempt}` from the

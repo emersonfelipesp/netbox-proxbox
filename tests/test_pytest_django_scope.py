@@ -218,6 +218,23 @@ def test_reviewed_workflow_matches_the_waiter_pin():
     assert actual_blob == reviewed_workflow_blob
 
 
+def test_workflow_pin_updates_require_two_separate_reviews():
+    """Workflow edits must land before a separate reviewed pin update."""
+    documentation = " ".join(CI_WORKFLOW_DOC.read_text().split())
+    waiter = (REPO_ROOT / "scripts" / "wait_for_github_django_matrix.py").read_text()
+
+    assert "A workflow change must land first with this pin unchanged" in documentation
+    assert "A separate reviewed pull request may then update" in documentation
+    assert (
+        "Never update the workflow and its authorizing digest in the same change"
+        in documentation
+    )
+    assert "The waiter continues to require exact digest equality" in documentation
+    assert "Workflow edits must land first" in waiter
+    assert "only in a separate reviewed" in waiter
+    assert "exact expected job set" in waiter
+
+
 def test_real_django_workflow_runs_pdm_object_permission_regression():
     """The PDM queryset restriction needs a PDM-enabled real-Django gate."""
     workflow = DJANGO_WORKFLOW.read_text()
