@@ -75,7 +75,7 @@ def _filename_version(filename: str, supported_tags: frozenset[Tag]) -> Version 
         if not filename.endswith(".whl"):
             return None
         _, version, _, tags = parse_wheel_filename(filename)
-    except (InvalidWheelFilename, InvalidSdistFilename):
+    except InvalidWheelFilename, InvalidSdistFilename:
         return None
     if tags & supported_tags:
         return version
@@ -414,7 +414,7 @@ def _check_promotion(args: argparse.Namespace) -> int:
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--netbox-python", default="3.14")
-    parser.add_argument("--proxbox-api-python", default="3.13")
+    parser.add_argument("--proxbox-api-python", default="3.14")
     parser.add_argument("--github-output", type=Path)
     parser.add_argument(
         "--plugin-version",

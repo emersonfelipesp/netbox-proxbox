@@ -239,7 +239,7 @@ jobs:
 
       - name: Verify fixed build tools
         env:
-          PYTHON_VERSION: "3.13.5"
+          PYTHON_VERSION: "3.14.3"
           UV_VERSION: "0.12.5"
           UV_IDENTITY: "uv 0.12.5 (x86_64-unknown-linux-gnu)"
         run: |
@@ -279,7 +279,7 @@ jobs:
             echo "ERROR: expected hatchling 1.31.0, got ${ACTUAL_HATCHLING}"
             exit 1
           }
-          test "$(.venv/bin/python --version 2>&1)" = "Python 3.13.5"
+          test "$(.venv/bin/python --version 2>&1)" = "Python 3.14.3"
           python3 scripts/release_artifacts.py sanitize-build-source \
             --source candidate --destination sanitized-candidate \
             --package netbox-proxbox --version "${VERSION}"
@@ -318,7 +318,7 @@ jobs:
           rm -rf -- .venv
           "${UV_BIN}" sync --python "$(command -v python3)" --no-python-downloads \
             --only-group publish --locked --no-install-project
-          test "$(.venv/bin/python --version 2>&1)" = "Python 3.13.5"
+          test "$(.venv/bin/python --version 2>&1)" = "Python 3.14.3"
           test "$(.venv/bin/python -c \
             'from importlib.metadata import version; print(version("hatchling"))')" = \
             "1.31.0"

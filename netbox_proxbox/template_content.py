@@ -270,7 +270,7 @@ def _object_url(obj: object | None) -> str | None:
         return None
     try:
         return str(get_absolute_url())
-    except (AttributeError, NoReverseMatch, TypeError, ValueError):
+    except AttributeError, NoReverseMatch, TypeError, ValueError:
         return None
 
 
@@ -332,7 +332,7 @@ def _resolve_related(
         return None, True
     try:
         visible = restrict(user, "view").filter(pk=related.pk).exists()
-    except (AttributeError, TypeError, ValueError):
+    except AttributeError, TypeError, ValueError:
         return None, True
     return (related, False) if visible else (None, True)
 

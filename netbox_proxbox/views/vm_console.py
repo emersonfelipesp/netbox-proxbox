@@ -192,7 +192,7 @@ class ProxboxVMConsoleSessionView(View):
 
         try:
             body = json.loads(request.body.decode() or "{}")
-        except (UnicodeDecodeError, json.JSONDecodeError):
+        except UnicodeDecodeError, json.JSONDecodeError:
             return _json_error("Invalid JSON payload.", 400)
 
         try:

@@ -23,7 +23,7 @@ do not abort the others.
 | Axis | Default values | Purpose |
 |---|---|---|
 | `install_source` | `local`, `pypi`, `container` | How `netbox-proxbox` is installed inside NetBox. |
-| `netbox_image` | `v4.6.0`-`v4.6.6`, `v4.7.0` | The official NetBox container images exercised by the compatibility matrix. |
+| `netbox_image` | `v4.7.0` | The official NetBox container images exercised by the compatibility matrix. |
 | `network_stack` | `ipv4` | Reserved for future dual-stack runs. |
 | `proxbox_api_runtime` | `python`, `pyo3-rust` | Runs each cell against the default Python backend and the experimental PyO3/Rust reconciliation backend. |
 | `proxmox_service` | `pve`, `pbs`, `pdm` | Selects which `proxmox-sdk` mock service image is used as the Proxmox side. |
@@ -258,7 +258,7 @@ env:
 # Pick the cell you want to reproduce
 export PROXMOX_SERVICE=pbs
 export PROXBOX_API_RUNTIME=pyo3-rust
-export NETBOX_IMAGE=netboxcommunity/netbox:v4.6.0
+export NETBOX_IMAGE=netboxcommunity/netbox:v4.7.0-5.1.0
 
 # Stand up the stack the way the workflow does
 docker run -d --name proxmox-e2e-mock \

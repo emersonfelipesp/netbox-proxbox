@@ -70,7 +70,7 @@ def _use_guest_agent_interface_name_setting() -> bool:
         from netbox_proxbox.models import ProxboxPluginSettings
 
         return bool(ProxboxPluginSettings.get_solo().use_guest_agent_interface_name)
-    except (ImportError, RuntimeError):
+    except ImportError, RuntimeError:
         return True
 
 
@@ -88,7 +88,7 @@ def _vm_interface_sync_strategy_setting() -> str:
             )
             or "guest_os_model"
         )
-    except (ImportError, RuntimeError):
+    except ImportError, RuntimeError:
         return "guest_os_model"
     return value if value in valid_values else "guest_os_model"
 
@@ -100,7 +100,7 @@ def _proxbox_fetch_max_concurrency_setting() -> int:
 
         value = int(ProxboxPluginSettings.get_solo().proxbox_fetch_max_concurrency)
         return max(1, value)
-    except (ImportError, RuntimeError, ValueError):
+    except ImportError, RuntimeError, ValueError:
         return 8
 
 
@@ -110,7 +110,7 @@ def _ignore_ipv6_link_local_addresses_setting() -> bool:
         from netbox_proxbox.models import ProxboxPluginSettings
 
         return bool(ProxboxPluginSettings.get_solo().ignore_ipv6_link_local_addresses)
-    except (ImportError, RuntimeError):
+    except ImportError, RuntimeError:
         return True
 
 
@@ -125,7 +125,7 @@ def _primary_ip_preference_setting() -> str:
             .lower()
         )
         return "ipv6" if value == "ipv6" else "ipv4"
-    except (ImportError, RuntimeError):
+    except ImportError, RuntimeError:
         return "ipv4"
 
 
@@ -135,7 +135,7 @@ def _parse_description_metadata_setting() -> bool:
         from netbox_proxbox.models import ProxboxPluginSettings
 
         return bool(ProxboxPluginSettings.get_solo().parse_description_metadata)
-    except (ImportError, RuntimeError, AttributeError):
+    except ImportError, RuntimeError, AttributeError:
         return False
 
 
@@ -158,7 +158,7 @@ def _overwrite_device_role_setting() -> bool:
         from netbox_proxbox.models import ProxboxPluginSettings
 
         return bool(ProxboxPluginSettings.get_solo().overwrite_device_role)
-    except (ImportError, RuntimeError, AttributeError):
+    except ImportError, RuntimeError, AttributeError:
         return True
 
 
@@ -168,7 +168,7 @@ def _overwrite_device_type_setting() -> bool:
         from netbox_proxbox.models import ProxboxPluginSettings
 
         return bool(ProxboxPluginSettings.get_solo().overwrite_device_type)
-    except (ImportError, RuntimeError, AttributeError):
+    except ImportError, RuntimeError, AttributeError:
         return True
 
 
@@ -178,7 +178,7 @@ def _overwrite_device_tags_setting() -> bool:
         from netbox_proxbox.models import ProxboxPluginSettings
 
         return bool(ProxboxPluginSettings.get_solo().overwrite_device_tags)
-    except (ImportError, RuntimeError, AttributeError):
+    except ImportError, RuntimeError, AttributeError:
         return True
 
 
@@ -188,7 +188,7 @@ def _overwrite_vm_role_setting() -> bool:
         from netbox_proxbox.models import ProxboxPluginSettings
 
         return bool(ProxboxPluginSettings.get_solo().overwrite_vm_role)
-    except (ImportError, RuntimeError, AttributeError):
+    except ImportError, RuntimeError, AttributeError:
         return True
 
 
@@ -198,7 +198,7 @@ def _overwrite_vm_tags_setting() -> bool:
         from netbox_proxbox.models import ProxboxPluginSettings
 
         return bool(ProxboxPluginSettings.get_solo().overwrite_vm_tags)
-    except (ImportError, RuntimeError, AttributeError):
+    except ImportError, RuntimeError, AttributeError:
         return True
 
 
@@ -212,7 +212,7 @@ def _global_overwrites() -> dict[str, bool]:
             name: bool(getattr(settings, name, OVERWRITE_DEFAULTS[name]))
             for name in OVERWRITE_FIELDS
         }
-    except (ImportError, RuntimeError, AttributeError):
+    except ImportError, RuntimeError, AttributeError:
         return dict(OVERWRITE_DEFAULTS)
 
 
@@ -232,7 +232,7 @@ def _global_sync_modes() -> dict[str, str]:
             name: str(getattr(settings, name, default_for(name)) or default_for(name))
             for name in SYNC_MODE_FIELDS
         }
-    except (ImportError, RuntimeError, AttributeError):
+    except ImportError, RuntimeError, AttributeError:
         return {name: default_for(name) for name in SYNC_MODE_FIELDS}
 
 
@@ -253,7 +253,7 @@ def effective_overwrites_for_endpoint(
         endpoint = _queryset_first(
             ProxmoxEndpoint.objects.filter(pk=int(proxmox_endpoint_id))
         )
-    except (ImportError, RuntimeError, ValueError, TypeError):
+    except ImportError, RuntimeError, ValueError, TypeError:
         return _global_overwrites()
     if endpoint is None:
         return _global_overwrites()
@@ -275,7 +275,7 @@ def effective_sync_modes_for_endpoint(
         endpoint = _queryset_first(
             ProxmoxEndpoint.objects.filter(pk=int(proxmox_endpoint_id))
         )
-    except (ImportError, RuntimeError, ValueError, TypeError):
+    except ImportError, RuntimeError, ValueError, TypeError:
         return global_modes
     if endpoint is None:
         return global_modes
@@ -284,7 +284,7 @@ def effective_sync_modes_for_endpoint(
         resource_type = field_name.removeprefix("sync_mode_")
         try:
             modes[field_name] = str(endpoint.effective_sync_mode(resource_type))
-        except (AttributeError, ValueError):
+        except AttributeError, ValueError:
             modes[field_name] = global_modes[field_name]
     return modes
 
@@ -301,7 +301,7 @@ def effective_tenant_regex_for_endpoint(
     """
     try:
         from netbox_proxbox.models import ProxboxPluginSettings
-    except (ImportError, RuntimeError):
+    except ImportError, RuntimeError:
         return False, []
     try:
         settings_obj = ProxboxPluginSettings.get_solo()
@@ -319,7 +319,7 @@ def effective_tenant_regex_for_endpoint(
         endpoint = _queryset_first(
             ProxmoxEndpoint.objects.filter(pk=int(proxmox_endpoint_id))
         )
-    except (ImportError, RuntimeError, ValueError, TypeError):
+    except ImportError, RuntimeError, ValueError, TypeError:
         return enabled, rules
     if endpoint is None:
         return enabled, rules
@@ -338,7 +338,7 @@ def effective_tenant_tag_assignment_for_endpoint(
     """Resolve tenant tag-assignment enablement for a given endpoint."""
     try:
         from netbox_proxbox.models import ProxboxPluginSettings
-    except (ImportError, RuntimeError):
+    except ImportError, RuntimeError:
         return False
     try:
         settings_obj = ProxboxPluginSettings.get_solo()
@@ -354,7 +354,7 @@ def effective_tenant_tag_assignment_for_endpoint(
         endpoint = _queryset_first(
             ProxmoxEndpoint.objects.filter(pk=int(proxmox_endpoint_id))
         )
-    except (ImportError, RuntimeError, ValueError, TypeError):
+    except ImportError, RuntimeError, ValueError, TypeError:
         return enabled
     if endpoint is None:
         return enabled
@@ -370,7 +370,7 @@ def effective_tenant_from_cluster_for_endpoint(
     """Resolve tenant cluster-inheritance enablement for a given endpoint."""
     try:
         from netbox_proxbox.models import ProxboxPluginSettings
-    except (ImportError, RuntimeError):
+    except ImportError, RuntimeError:
         return False
     try:
         settings_obj = ProxboxPluginSettings.get_solo()
@@ -386,7 +386,7 @@ def effective_tenant_from_cluster_for_endpoint(
         endpoint = _queryset_first(
             ProxmoxEndpoint.objects.filter(pk=int(proxmox_endpoint_id))
         )
-    except (ImportError, RuntimeError, ValueError, TypeError):
+    except ImportError, RuntimeError, ValueError, TypeError:
         return enabled
     if endpoint is None:
         return enabled
@@ -464,7 +464,7 @@ def _coerce_fastapi_endpoint_id(value: object) -> int | None:
         return None
     try:
         return int(value)  # type: ignore[arg-type]
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 

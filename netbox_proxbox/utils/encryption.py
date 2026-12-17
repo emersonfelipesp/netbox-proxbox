@@ -63,7 +63,7 @@ def _coerce_fernet_key(raw: str) -> bytes:
         return base64.urlsafe_b64encode(encoded)
     try:
         decoded = base64.b64decode(encoded, altchars=b"-_", validate=True)
-    except (ValueError, TypeError, binascii.Error):
+    except ValueError, TypeError, binascii.Error:
         decoded = b""
     if len(decoded) != 32:
         raise EncryptionKeyInvalid(
@@ -90,7 +90,7 @@ def is_canonical_fernet_key(raw: str) -> bool:
         return False
     try:
         decoded = base64.urlsafe_b64decode(encoded)
-    except (ValueError, TypeError, binascii.Error):
+    except ValueError, TypeError, binascii.Error:
         return False
     # Strict form only: standard-base64 '+'/'/' characters and non-zero
     # padding bits decode to the same key under a different spelling, which

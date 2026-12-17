@@ -106,7 +106,7 @@ def _eval_default_literal(node: ast.AST) -> int | float | bool | str | None:
                 return float(inner)
     try:
         value = ast.literal_eval(node)
-    except (ValueError, SyntaxError, TypeError):
+    except ValueError, SyntaxError, TypeError:
         return None
     if isinstance(value, Decimal):
         return float(value)

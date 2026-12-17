@@ -326,7 +326,7 @@ def request_backend_resource(
                 if getattr(exc, "response", None) is not None:
                     break
                 continue
-            except (KeyboardInterrupt, SystemExit, GeneratorExit):
+            except KeyboardInterrupt, SystemExit, GeneratorExit:
                 raise
             except OSError as exc:
                 last_detail = _safe_exception_text(exc)
@@ -455,6 +455,17 @@ def _parse_json_or_empty(
     return parse_requests_response_json(response, log_label=log_label)
 
 
+def _should_retry_json_auth(
+    response: requests.Response, detail: object, *, auth_register_attempted: bool
+) -> bool:
+    """Allow one registration attempt for an explicit API key rejection."""
+    return (
+        not auth_register_attempted
+        and response.status_code == 401
+        and "API key" in str(detail)
+    )
+
+
 def request_backend_json(
     context: BackendRequestContext,
     path: str,
@@ -519,7 +530,7 @@ def request_backend_json(
                         "detail": last_detail,
                     }, last_status or 503
                 break
-            except (KeyboardInterrupt, SystemExit, GeneratorExit):
+            except KeyboardInterrupt, SystemExit, GeneratorExit:
                 raise
             except OSError as exc:
                 last_detail = _safe_exception_text(exc)
@@ -558,10 +569,10 @@ def request_backend_json(
                     detail = backend_detail_or_message(payload)
                     if detail:
                         last_detail = redact_backend_detail(detail)
-                    if (
-                        not auth_register_attempted
-                        and response.status_code == 401
-                        and "API key" in str(detail)
+                    if _should_retry_json_auth(
+                        response,
+                        detail,
+                        auth_register_attempted=auth_register_attempted,
                     ):
                         auth_register_attempted = True
                         response.close()
@@ -942,7 +953,7 @@ def _try_sync_stream_url(
             "Sync stream request failed for %s via %s: %s", path, url, last_detail
         )
         return last_detail, False, None, http_st, STAGE_FAILURE_TRANSPORT
-    except (KeyboardInterrupt, SystemExit, GeneratorExit):
+    except KeyboardInterrupt, SystemExit, GeneratorExit:
         raise
     except OSError as exc:
         last_detail = _safe_exception_text(exc)
@@ -1023,7 +1034,7 @@ def _stream_http_error(
                 if fresh_context is not None:
                     return last_detail, True, fresh_context, 401, failure_kind
                 return last_detail, False, None, 401, failure_kind
-    except (KeyboardInterrupt, SystemExit, GeneratorExit):
+    except KeyboardInterrupt, SystemExit, GeneratorExit:
         raise
     except Exception:
         logger.debug("Could not parse error JSON for %s", path)
@@ -1097,7 +1108,7 @@ def iter_backend_sse_lines(
                 )
                 if getattr(exc, "response", None) is not None:
                     break
-            except (KeyboardInterrupt, SystemExit, GeneratorExit):
+            except KeyboardInterrupt, SystemExit, GeneratorExit:
                 raise
             except OSError as exc:  # pragma: no cover
                 last_error = _safe_exception_text(exc)
@@ -1110,7 +1121,7 @@ def iter_backend_sse_lines(
 
         payload = last_error or "Unable to reach the ProxBox backend stream."
         yield from sse_error_frames(payload)
-    except (KeyboardInterrupt, SystemExit, GeneratorExit):
+    except KeyboardInterrupt, SystemExit, GeneratorExit:
         raise
     except OSError as exc:  # pragma: no cover
         safe_text = _safe_exception_text(exc)

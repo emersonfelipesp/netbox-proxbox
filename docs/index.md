@@ -9,7 +9,7 @@ Proxbox is a NetBox plugin that integrates Proxmox with NetBox through a separat
 
 | Tier | NetBox range | Behaviour |
 |---|---|---|
-| Stable | `4.5.8` - `4.7.99` | Admitted silently. Exercised in CI at v4.5.8, v4.5.10, v4.6.0, v4.6.6, and v4.7.0 GA. |
+| Stable | `4.7.0` - `4.7.99` | Admitted silently. Exercised in CI at v4.7.0 GA with and without companion plugins. |
 | Experimental | NetBox 4.7.x pre-release builds within the declared loader range | Loads for evaluation and warns via system check `netbox_proxbox.W001`; not a GA support promise. |
 
 GA support requires no setting, opt-in flag, or install step. NetBox 4.7.x
@@ -79,19 +79,19 @@ and WebSocket.
 
 The current repository code declares support for:
 
-- NetBox `4.5.8` through `4.7.99`, including official `v4.7.0` GA
+- NetBox `4.7.0` through `4.7.99`, including official `v4.7.0` GA
 - Plugin version `0.0.34.post3` in source
 
 That support comes directly from the plugin config in this repository:
 
-- `min_version = "4.5.8"`
+- `min_version = "4.7.0"`
 - `max_version = "4.7.99"` (numeric ceiling for the certified GA tier)
 
 This compatibility line is validated against NetBox `v4.5.8` through `v4.5.10`
 and `v4.6.0` through `v4.6.6` in the stable tier, plus official `v4.7.0` GA at
 exact commit `5f06007e4c9bacc93ce17c1e645fc1143d60df3d`.
 The source matrix verifies each checkout's commit and release metadata before
-installing its checksum-bound, artifact-hashed Python 3.13/Linux dependency
+installing its checksum-bound, artifact-hashed Python 3.14/Linux dependency
 lock.
 It includes per-endpoint API-only vs API+SSH access
 methods, tenant-scoped endpoint allowlists, bulk endpoint enablement, PDM

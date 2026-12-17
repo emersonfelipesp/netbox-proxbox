@@ -53,7 +53,7 @@ class ProxmoxClusterStatusRecord(ProxboxLenientModel):
             return None
         try:
             return int(v)  # type: ignore[arg-type]
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return None
 
 
@@ -132,7 +132,7 @@ class ProxmoxNodeDetail(ProxboxLenientModel):
             return None
         try:
             return float(v)  # type: ignore[arg-type]
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return None
 
     @field_validator(
@@ -144,7 +144,7 @@ class ProxmoxNodeDetail(ProxboxLenientModel):
             return None
         try:
             return int(v)  # type: ignore[arg-type]
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return None
 
     @field_validator("loadavg", mode="before")
@@ -157,7 +157,7 @@ class ProxmoxNodeDetail(ProxboxLenientModel):
             for item in v:
                 try:
                     result.append(float(item))  # type: ignore[arg-type]
-                except (TypeError, ValueError):
+                except TypeError, ValueError:
                     pass
             return result or None
         if isinstance(v, str):

@@ -179,7 +179,7 @@ def _read_config_data(path: Path) -> dict[str, object]:
         raise ConfigurationError(f"Malformed JSON in CLI config file: {path}") from None
     except FileNotFoundError:
         raise
-    except (OSError, UnicodeError):
+    except OSError, UnicodeError:
         raise ConfigurationError(f"Could not read CLI config file: {path}") from None
     if not isinstance(data, dict):
         raise ConfigurationError(f"CLI config file must contain a JSON object: {path}")

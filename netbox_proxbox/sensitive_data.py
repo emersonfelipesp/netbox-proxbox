@@ -31,7 +31,7 @@ def can_access_sensitive_data(user: object) -> bool:
         return ProxboxSensitiveDataAccess.objects.filter(
             user_id=user_id, can_access_sensitive_data=True
         ).exists()
-    except (DatabaseError, ObjectDoesNotExist):
+    except DatabaseError, ObjectDoesNotExist:
         return False
 
 

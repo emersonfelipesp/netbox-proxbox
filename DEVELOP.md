@@ -4,7 +4,7 @@ This guide covers development setup, testing, and release processes for Proxbox.
 
 ## Prerequisites
 
-- Python 3.13+
+- Python 3.14+
 - Git
 - A running NetBox 4.5.8 through 4.5.10, or 4.6.x instance (tested against 4.5.8 through 4.5.10 and 4.6.0 through 4.6.5 for integration testing)
 - Proxmox VE (optional, for full integration tests)

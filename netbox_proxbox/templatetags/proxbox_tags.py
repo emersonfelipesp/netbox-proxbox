@@ -79,7 +79,7 @@ def div(value: object, arg: object) -> int:
     """Divide value by arg and return integer result."""
     try:
         return int(value) // int(arg)
-    except (TypeError, ValueError, ZeroDivisionError):
+    except TypeError, ValueError, ZeroDivisionError:
         return 0
 
 
@@ -88,7 +88,7 @@ def form_field(form: object, name: str) -> object:
     """Look up a bound form field by string name (for dynamically-named fields)."""
     try:
         return form[name]
-    except (KeyError, TypeError):
+    except KeyError, TypeError:
         return ""
 
 
@@ -102,7 +102,7 @@ def inline_logo_data_uri(relative_path: str) -> str:
     """
     try:
         payload = _read_static(relative_path)
-    except (FileNotFoundError, ValueError):
+    except FileNotFoundError, ValueError:
         return ""
 
     mime, _ = mimetypes.guess_type(relative_path)
@@ -129,7 +129,7 @@ def inline_static_script(relative_path: str) -> str:
     """
     try:
         payload = _read_static(relative_path)
-    except (FileNotFoundError, ValueError):
+    except FileNotFoundError, ValueError:
         return ""
     # Safe because payload is read from bundled plugin static files, not user input.
     return mark_safe(payload.decode("utf-8"))  # nosec

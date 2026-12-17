@@ -164,7 +164,7 @@ def _runtime_seconds(sync_block: dict[str, Any]) -> str:
         return "—"
     try:
         return f"{float(value):.1f}"
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return str(value)
 
 

@@ -6,7 +6,7 @@ from typing import Any
 
 try:
     from django.core.exceptions import ValidationError
-except (ImportError, ModuleNotFoundError):  # isolated no-Django unit harness
+except ImportError, ModuleNotFoundError:  # isolated no-Django unit harness
 
     class ValidationError(ValueError):
         """Fallback used only while the mocked suite has no Django package."""

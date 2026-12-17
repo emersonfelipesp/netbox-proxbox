@@ -239,7 +239,7 @@ def _is_v2_api_token(token: Token) -> bool:
     if version is not None:
         try:
             return int(version) == 2
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             pass
     return bool(getattr(token, "token", None))
 

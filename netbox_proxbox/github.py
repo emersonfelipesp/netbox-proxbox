@@ -44,7 +44,7 @@ def get(**kwargs: object) -> str | None:
 
     try:
         payload: dict[str, object] = response.json()
-    except (ValueError, requests.exceptions.JSONDecodeError):
+    except ValueError, requests.exceptions.JSONDecodeError:
         logger.warning("GitHub API returned non-JSON for %s", url)
         return None
 
@@ -86,7 +86,7 @@ def _safe_github_error_message(response: requests.Response) -> str:
         body = response.json()
         if isinstance(body, dict) and body.get("message"):
             return str(body["message"])
-    except (ValueError, requests.exceptions.JSONDecodeError, TypeError):
+    except ValueError, requests.exceptions.JSONDecodeError, TypeError:
         pass
     text = (response.text or "").strip()
     return text[:500] if text else f"HTTP {response.status_code}"

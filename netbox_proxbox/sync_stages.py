@@ -296,7 +296,7 @@ def _get_bootstrap_only_tag() -> object | None:
     """Return the bootstrap-only Tag, creating it when NetBox's Tag model exists."""
     try:
         from netbox_proxbox.netbox_bootstrap import ensure_bootstrap_only_tag
-    except (ImportError, RuntimeError):
+    except ImportError, RuntimeError:
         return None
     try:
         return ensure_bootstrap_only_tag()
@@ -1111,7 +1111,7 @@ def _proxmox_endpoint_scopes(
             continue
         try:
             int(endpoint_id)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             continue
         requested.append(endpoint_id)
     if requested:
@@ -1125,7 +1125,7 @@ def _proxmox_endpoint_scopes(
                     enabled=True,
                 ).values_list("pk", flat=True)
             }
-        except (ImportError, RuntimeError, AttributeError, ValueError):
+        except ImportError, RuntimeError, AttributeError, ValueError:
             enabled_ids = set(requested)
         return [
             [endpoint_id] for endpoint_id in requested if endpoint_id in enabled_ids
@@ -1140,7 +1140,7 @@ def _proxmox_endpoint_scopes(
                 "pk", flat=True
             )
         ]
-    except (ImportError, RuntimeError, AttributeError):
+    except ImportError, RuntimeError, AttributeError:
         endpoint_ids = []
     # No enabled endpoint means *no scope*, never the empty scope. An empty scope
     # reaches the backend as a request with no ``proxmox_endpoint_ids`` at all,
@@ -1162,7 +1162,7 @@ def _endpoint_display_name(endpoint_id: str | None) -> str:
             "name", flat=True
         )
         name = names.first() if hasattr(names, "first") else next(iter(names), "")
-    except (AttributeError, TypeError):
+    except AttributeError, TypeError:
         return ""
     return str(name or "")
 
@@ -1345,7 +1345,7 @@ def _batch_object_core_cluster_id(obj: object, batch_object_type: str) -> int | 
         value = getattr(candidate, "cluster_id", None)
         try:
             return int(value) if value else None
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return None
 
     if batch_object_type in {"virtual-machine", "proxmox-storage"}:

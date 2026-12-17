@@ -86,7 +86,7 @@ def _calendar_state(
     view = view if view in {"month", "week"} else "month"
     try:
         anchor = date.fromisoformat(request.GET.get("cal_date", ""))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         anchor = fallback_anchor or timezone.localdate()
     return view, _safe_anchor(anchor)
 
@@ -263,7 +263,7 @@ def _endpoint_zone(row: Mapping[str, object]) -> ZoneInfo | None:
         return None
     try:
         return ZoneInfo(value)
-    except (ValueError, ZoneInfoNotFoundError):
+    except ValueError, ZoneInfoNotFoundError:
         return None
 
 

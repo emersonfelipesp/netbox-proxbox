@@ -49,7 +49,7 @@ def _validated_iana_timezone(value: object) -> str | None:
         return None
     try:
         ZoneInfo(candidate)
-    except (ValueError, ZoneInfoNotFoundError):
+    except ValueError, ZoneInfoNotFoundError:
         return None
     return candidate
 
@@ -88,7 +88,7 @@ def discover_endpoint_timezone(
         )
         response.raise_for_status()
         payload = response.json()
-    except (requests.exceptions.RequestException, TypeError, ValueError):
+    except requests.exceptions.RequestException, TypeError, ValueError:
         return None
     if not isinstance(payload, dict):
         return None
@@ -115,7 +115,7 @@ def refresh_endpoint_timezone(
             .objects.filter(pk=endpoint.pk)
             .update(iana_timezone=timezone_name)
         )
-    except (AttributeError, DatabaseError):
+    except AttributeError, DatabaseError:
         logger.warning(
             "Could not persist discovered timezone for Proxmox endpoint %s",
             getattr(endpoint, "pk", None),

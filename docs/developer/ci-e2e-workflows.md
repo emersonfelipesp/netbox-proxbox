@@ -9,7 +9,7 @@ the staged TestPyPI/PyPI release pipeline.
 | Workflow | Trigger | Purpose |
 |---|---|---|
 | `.github/workflows/ci.yml` | Main/develop push and pull request | Runs lint, type checks, compile checks, and the complete mocked pytest matrix. Core CI complete requires every original producer. NetBox-dependent Django tests skip here. |
-| `.github/workflows/django-tests.yml` | Main/develop push, version tag, pull request and manual dispatch | Provisions real NetBox 4.5.x, 4.6.x, and 4.7.x source trees plus PostgreSQL and Redis, then runs seven public NetBox-backed compatibility rows, including the PDM override and all-companion profile. Django matrix complete requires the entire public matrix. The OpenBao companion suite is a separate private exact-commit release gate. The workflow hard-fails a missing harness and independently enforces at least 85% branch coverage for `services.endpoint_autoconfiguration` and `api.serializers.resource_views`; aggregate coverage cannot let either module mask the other. |
+| `.github/workflows/django-tests.yml` | Main/develop push, version tag, pull request and manual dispatch | Provisions real NetBox 4.7.x source trees plus PostgreSQL and Redis, then runs seven public NetBox-backed compatibility rows, including the PDM override and all-companion profile. Django matrix complete requires the entire public matrix. The OpenBao companion suite is a separate private exact-commit release gate. The workflow hard-fails a missing harness and independently enforces at least 85% branch coverage for `services.endpoint_autoconfiguration` and `api.serializers.resource_views`; aggregate coverage cannot let either module mask the other. |
 | `.github/workflows/e2e-docker.yml` | Pull request, manual, scheduled, reusable workflow call | Builds a real NetBox stack with the plugin, rqworker, proxbox-api `0.0.36.post1`, PostgreSQL, Redis, and a mocked Proxmox API. The harness relies on typed sync-state sidecars and does not call the removed backend custom-field creation route. |
 | `.github/workflows/publish-testpypi.yml` | `v*rc*` tag push or RC-only manual dispatch (TestPyPI); GitHub Release published (PyPI) | Promotes the exact linked Gitea artifacts. Each isolated upload job checks out the exact source SHA before its locked publisher sync. Official PyPI releases require the already-pushed, package-verified final tag and `gh release create --verify-tag`; plain non-RC tag pushes do not trigger publishing. |
 | `.github/workflows/docs.yml` | Main/develop push and pull request | Runs the strict MkDocs build. Only push events deploy the site; pull requests do not publish Pages. |
@@ -24,7 +24,7 @@ pushes retain independent validation. Their existing version-tag and manual
 events remain unchanged. Only superseded pull-request work cancels; main and
 integration pushes finish independently. Core CI complete requires every
 original lint, type, compile, package and mocked-test producer. Django matrix
-complete requires all seven public compatibility cells with their unchanged
+complete requires both public compatibility cells with their unchanged
 profiles, dependency locks, source pins and test commands. The OpenBao
 real-Django suite runs separately against the exact release commit with its
 reviewed dependency pins.
@@ -76,7 +76,7 @@ writer controls and their separate publication authorization remain unchanged.
 ## E2E prerequisite admission and readiness
 
 The Docker E2E workflow admits shared inputs before it expands the matrix.
-The full schedule retains 144 rows: 3 installation sources, 8 NetBox images,
+The full schedule retains 18 rows: 3 installation sources, 1 NetBox image,
 2 backend runtimes, and 3 Proxmox services. Pull requests retain 24 rows with
 the Python backend and PVE mock. Explicit supported input selections retain
 their selected axes; invalid selections fail instead of selecting another mode.
@@ -393,7 +393,7 @@ The reusable inputs select what is under test:
 | `dependency_mode` | `dev`, `published`, `testpypi-package`, `pypi-package` | Selects how the separate `proxbox-api` container is built or installed. Package modes support only the Python runtime. |
 | `proxbox_api_version` | Version string | Pins the backend package version for TestPyPI/PyPI package-index E2E modes. |
 | `proxbox_api_runtime` | `python`, `pyo3-rust`, `both` | Selects the backend reconciliation runtime. `both` is the default and doubles the matrix. |
-| `netbox_image` | Full image ref | Overrides the NetBox image; default matrix covers `v4.5.8` through `v4.5.10`, `v4.6.0` through `v4.6.6`, and official `v4.7.0` GA. |
+| `netbox_image` | Full image ref | Overrides the NetBox image; default matrix covers official `v4.7.0` GA. |
 | `proxmox_service` | `pve`, `pbs`, `pdm`, `all` | Selects the proxmox-sdk mock image suffix. `all` runs the full per-service matrix. |
 
 The `pyo3-rust` runtime uses the `proxbox-api` `raw-pyo3-rust` Docker target in

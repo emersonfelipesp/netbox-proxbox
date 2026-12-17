@@ -781,7 +781,7 @@ class ProxmoxEndpointSSHTerminalSessionView(View):
         try:
             cols = max(20, min(400, int(body.get("cols") or 120)))
             rows = max(5, min(200, int(body.get("rows") or 32)))
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return ({}, 0, 0), JsonResponse(
                 {"error": "Invalid terminal size."}, status=400
             )

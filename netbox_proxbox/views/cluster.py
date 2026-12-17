@@ -32,7 +32,7 @@ def _request_cluster_id(context: object) -> object:
     """Return the cluster primary key from the URL of the rendered request."""
     try:
         request = context["request"]  # type: ignore[index]
-    except (KeyError, TypeError):
+    except KeyError, TypeError:
         return None
     match = getattr(request, "resolver_match", None)
     kwargs = getattr(match, "kwargs", None)

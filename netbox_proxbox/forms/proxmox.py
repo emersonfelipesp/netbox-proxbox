@@ -123,7 +123,7 @@ def _submitted_or_stored_endpoint_password(
         return password
     try:
         return getattr(instance, "password", "")
-    except (enc_helpers.EncryptionError, ValidationError):
+    except enc_helpers.EncryptionError, ValidationError:
         return ""
 
 
@@ -253,7 +253,7 @@ class ProxmoxEndpointSSHCredentialFormMixin(forms.Form):
             from netbox.context import current_request
 
             request = current_request.get()
-        except (ImportError, LookupError):
+        except ImportError, LookupError:
             return None
         actor = getattr(request, "user", None)
         if not getattr(actor, "is_authenticated", False):
@@ -366,7 +366,7 @@ class ProxmoxEndpointSSHCredentialFormMixin(forms.Form):
             return None
         try:
             return service.ssh_credential
-        except (AttributeError, ObjectDoesNotExist):
+        except AttributeError, ObjectDoesNotExist:
             return None
 
     def clean(self) -> dict[str, object]:
@@ -648,7 +648,7 @@ class ProxmoxEndpointSSHCredentialFormMixin(forms.Form):
             return None
         try:
             return service.ssh_credential
-        except (AttributeError, ObjectDoesNotExist):
+        except AttributeError, ObjectDoesNotExist:
             return None
 
     @classmethod

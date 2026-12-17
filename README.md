@@ -82,8 +82,8 @@ for details.
 
 ## Requirements
 
-- NetBox 4.5.8 through 4.7.99 (certified up to NetBox 4.7.0)
-- Python 3.13 or later
+- NetBox 4.7.0 through 4.7.99 (certified up to NetBox 4.7.0)
+- Python 3.14 or later
 - Proxmox VE 7, 8, or 9
 - The Proxbox API backend, deployed as a separate service
 

@@ -50,16 +50,16 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v6
 
-      - name: Set up Python 3.13
+      - name: Set up Python 3.14
         uses: actions/setup-python@v6
         with:
-          python-version: "3.13"
+          python-version: "3.14"
           cache: "pip"
 
       - name: Install test dependencies
         run: python -m pip install --upgrade pip requests
 
-      - name: Start E2E stack (PVE / local / v4.6.1)
+      - name: Start E2E stack (PVE / local / v4.7.0)
         run: |
           set -eux
           docker network create proxbox-e2e || true
@@ -108,7 +108,7 @@ jobs:
 
           # proxbox-api — build from PyPI (Docker Hub image not published for post releases)
           cat > /tmp/proxbox-api-ci.Dockerfile <<'DOCKERFILE'
-          FROM python:3.13-slim@sha256:168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7
+          FROM python:3.14-slim@sha256:03d49e06b761277805c529646a538515c22d7b1e2240fc62b704b0e027a2ae2e
           RUN python -m pip install --upgrade pip
           ARG PROXBOX_API_VERSION
           RUN python -m pip install --no-cache-dir "proxbox-api==${PROXBOX_API_VERSION}"

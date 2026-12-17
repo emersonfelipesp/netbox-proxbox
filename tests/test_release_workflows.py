@@ -127,18 +127,9 @@ _GITHUB_MATRIX_META_KEYS = frozenset({"include", "exclude"})
 # applies include using matching-original-combination merge semantics. Seven
 # jobs: five base versions, one PDM override, plus isolated all-companions.
 _DJANGO_MATRIX_EXPECTED_LOCKS: dict[tuple[str, bool, str], str] = {
-    ("v4.5.8", False, "base"): ("ci/netbox-requirements/v4.5.8-py313-linux-x86_64.txt"),
-    ("v4.5.10", False, "base"): (
-        "ci/netbox-requirements/v4.5.10-py313-linux-x86_64.txt"
-    ),
-    ("v4.6.0", False, "base"): ("ci/netbox-requirements/v4.6.0-py313-linux-x86_64.txt"),
-    ("v4.6.6", False, "base"): ("ci/netbox-requirements/v4.6.6-py313-linux-x86_64.txt"),
-    ("v4.7.0", False, "base"): ("ci/netbox-requirements/v4.7.0-py313-linux-x86_64.txt"),
-    ("v4.6.6", True, "base"): (
-        "ci/netbox-requirements/v4.6.6-pdm-3408441672bf-py313-linux-x86_64.txt"
-    ),
+    ("v4.7.0", False, "base"): ("ci/netbox-requirements/v4.7.0-py314-linux-x86_64.txt"),
     ("v4.7.0", False, "all-companions"): (
-        "ci/netbox-requirements/v4.7.0-all-companions-py313-linux-x86_64.txt"
+        "ci/netbox-requirements/v4.7.0-all-companions-py314-linux-x86_64.txt"
     ),
 }
 
@@ -238,8 +229,8 @@ def _django_combo_identity(
 def assert_django_matrix_isolated(
     combinations: list[dict[str, object]],
 ) -> dict[tuple[str, bool, str], str]:
-    """Require seven non-overlapping public matrix contracts with exact locks."""
-    assert len(combinations) == 7, combinations
+    """Require two non-overlapping public matrix contracts with exact locks."""
+    assert len(combinations) == 2, combinations
     observed = {
         _django_combo_identity(combo): str(combo["netbox_lock"])
         for combo in combinations
@@ -774,7 +765,7 @@ def test_github_promotion_publishes_only_the_tagged_source() -> None:
     # across both supported interpreters.
     assert "validate-gitea-artifacts:" in workflow
     assert "kind: [wheel, sdist]" in workflow
-    assert "python-version: ['3.13']" in workflow
+    assert "python-version: ['3.14']" in workflow
 
 
 def test_public_publish_workflow_uses_immutable_locked_tooling() -> None:
@@ -1158,7 +1149,7 @@ def _github_event() -> dict:
         return {}
     try:
         payload = json.loads(Path(event_path).read_text())
-    except (OSError, ValueError):
+    except OSError, ValueError:
         return {}
     return payload if isinstance(payload, dict) else {}
 
@@ -1459,7 +1450,7 @@ def _gitea_ci_source_and_workflow() -> tuple[str, dict[str, object]]:
 def test_gitea_ci_pins_uv_bootstrap_artifact() -> None:
     source, _workflow = _gitea_ci_source_and_workflow()
 
-    assert source.count("Bootstrap pinned uv and CPython 3.13.14") == 3
+    assert source.count("Bootstrap pinned uv and CPython 3.14.7") == 3
     assert source.count("uv/releases/download/0.11.28/") == 3
     assert (
         source.count("e490a6464492183c5d4534a5527fb4440f7f2bb2f228162ad7e4afe076dc0224")
@@ -1469,17 +1460,22 @@ def test_gitea_ci_pins_uv_bootstrap_artifact() -> None:
     assert source.count("--version | cut -d' ' -f1-2") == 6
 
 
-def test_gitea_ci_installs_exact_managed_python_313() -> None:
+def test_gitea_ci_installs_exact_managed_python_314() -> None:
     source, _workflow = _gitea_ci_source_and_workflow()
 
-    assert source.count("UV_PYTHON_DOWNLOADS=automatic") == 3
-    assert source.count("python install --no-bin 3.13.14") == 3
-    assert source.count('UV_PYTHON_INSTALL_DIR="${RUNNER_TEMP}/uv-python"') == 3
+    assert source.count("UV_PYTHON_DOWNLOADS=manual") == 3
+    assert (
+        source.count(
+            'python install --no-bin --python-downloads-json-url "$manifest" 3.14.7'
+        )
+        == 3
+    )
+    assert source.count('mktemp -d "$RUNNER_TEMP/python314.XXXXXX"') == 3
     assert source.count('"${UV_PYTHON_INSTALL_DIR}"/*) ;;') == 3
-    assert source.count("assert sys.version_info[:3] == (3, 13, 14)") == 3
+    assert source.count("assert sys.version_info[:3] == (3, 14, 7)") == 3
     assert source.count('platform.python_implementation() == "CPython"') == 3
     assert "uv venv --python 3.12" not in source
-    assert ".local/bin/python3.13" not in source
+    assert ".local/bin/python3.14" not in source
 
 
 def test_gitea_ci_keeps_host_label_and_forbids_implicit_downloads() -> None:
@@ -2478,33 +2474,9 @@ def test_upload_preflight_requires_the_package_owner_token(
         )
 
 
-def test_gitea_publish_uses_pinned_tools_and_resumable_upload() -> None:
-    workflow_text = _read(GITEA_PUBLISH_WORKFLOW)
-    workflow = yaml.safe_load(workflow_text)
-    validate = workflow["jobs"]["validate-version"]
-    publish = workflow["jobs"]["publish-gitea"]
-    steps = publish["steps"]
-    names = [step["name"] for step in steps]
+def _assert_publisher_bootstrap(publish: dict[str, object]) -> None:
     bootstrap_step = _step(publish, "Bootstrap pinned uv toolchain")
     bootstrap = bootstrap_step["run"]
-    tools_step = _step(publish, "Verify fixed build tools")
-    tools = tools_step["run"]
-    package_preflight_step = _step(publish, "Preflight immutable package state")
-    preflight = package_preflight_step["run"]
-    rc_preflight_step = _step(publish, "Reserve and verify RC promotion")
-    rc_preflight = rc_preflight_step["run"]
-    upload = _step(publish, "Publish to Gitea Package Registry")
-    verify = _step(publish, "Verify package in Gitea registry")["run"]
-    build = _step(publish, "Build distributions")["run"]
-    recreate = _step(publish, "Recreate fixed publisher environment")["run"]
-
-    triggers = workflow.get("on", workflow.get(True))
-    assert triggers["workflow_dispatch"]["inputs"]["resume_existing"] == {
-        "description": "Resume after an interrupted publish only when the registry bytes exactly match the rebuilt manifest",
-        "required": False,
-        "type": "boolean",
-        "default": False,
-    }
     assert bootstrap_step["env"] == {
         "UV_VERSION": "0.12.5",
         "UV_IDENTITY": "uv 0.12.5 (x86_64-unknown-linux-gnu)",
@@ -2519,8 +2491,17 @@ def test_gitea_publish_uses_pinned_tools_and_resumable_upload() -> None:
     assert "--no-same-owner --no-same-permissions" in bootstrap
     assert 'test "$("${UV_BIN}" --version)" = "${UV_IDENTITY}"' in bootstrap
     assert "printf 'UV_BIN=%s\\n'" in bootstrap
+
+
+def _assert_publisher_fixed_tools(
+    publish: dict[str, object], workflow_text: str
+) -> None:
+    tools_step = _step(publish, "Verify fixed build tools")
+    tools = tools_step["run"]
+    steps = publish["steps"]
+    names = [step["name"] for step in steps]
     assert tools_step["env"] == {
-        "PYTHON_VERSION": "3.13.5",
+        "PYTHON_VERSION": "3.14.3",
         "UV_VERSION": "0.12.5",
         "UV_IDENTITY": "uv 0.12.5 (x86_64-unknown-linux-gnu)",
     }
@@ -2532,6 +2513,9 @@ def test_gitea_publish_uses_pinned_tools_and_resumable_upload() -> None:
     assert "install.sh" not in workflow_text
     assert "apt-get" not in workflow_text
     assert "Install GitHub CLI" not in names
+
+
+def _assert_publisher_tag_validation(validate: dict[str, object]) -> None:
     assert validate["runs-on"] == "mirror-host"
     validate_checkout = _step(validate, "Checkout tag")
     assert "uses" not in validate_checkout
@@ -2542,12 +2526,20 @@ def test_gitea_publish_uses_pinned_tools_and_resumable_upload() -> None:
     assert 'chmod 0700 "${VALIDATION_SOURCE}"' in validate_checkout["run"]
     assert 'echo "source_dir=${VALIDATION_SOURCE}"' in validate_checkout["run"]
     assert 'git -C "${VALIDATION_SOURCE}" init .' in validate_checkout["run"]
+    assert "git init ." not in validate_checkout["run"]
+    assert 'test "${GITEA_ACTIONS}" = "true"' in (validate_checkout["run"])
+
+
+def _assert_publisher_validation_cleanup(validate: dict[str, object]) -> None:
+    validate_checkout = _step(validate, "Checkout tag")
     assert "could not fetch the requested canonical tag" in validate_checkout["run"]
     assert "could not check out the requested tag commit" in validate_checkout["run"]
     assert 'if [ "${status}" -ne 0 ]' in validate_checkout["run"]
     assert 'rm -rf -- "${VALIDATION_SOURCE}"' in validate_checkout["run"]
     assert "trap - EXIT" in validate_checkout["run"]
-    assert "git init ." not in validate_checkout["run"]
+
+
+def _assert_publisher_version_extraction(validate: dict[str, object]) -> None:
     assert (
         _step(validate, "Extract and validate version")["working-directory"]
         == "${{ steps.checkout_tag.outputs.source_dir }}"
@@ -2555,9 +2547,12 @@ def test_gitea_publish_uses_pinned_tools_and_resumable_upload() -> None:
     extract_run = _step(validate, "Extract and validate version")["run"]
     assert "/tmp/netbox-proxbox-validation.*" in extract_run
     assert 'rm -rf -- "${VALIDATION_SOURCE}"' in extract_run
-    assert 'test "${GITEA_ACTIONS}" = "true"' in (validate_checkout["run"])
-    assert workflow_text.count('test "${GITEA_ACTIONS}" = "true"') == 3
-    assert "GH_TOKEN" not in package_preflight_step.get("env", {})
+
+
+def _assert_publisher_promotion(publish: dict[str, object]) -> None:
+    rc_preflight_step = _step(publish, "Reserve and verify RC promotion")
+    rc_preflight = rc_preflight_step["run"]
+    assert rc_preflight_step["if"] == "env.IS_RC == 'true'"
     assert "command -v gh" in rc_preflight
     assert "gh auth status --hostname github.com" in rc_preflight
     assert "gh api \"repos/${GH_REPO}\" --jq '.permissions.push'" in rc_preflight
@@ -2568,16 +2563,41 @@ def test_gitea_publish_uses_pinned_tools_and_resumable_upload() -> None:
     assert "git -C candidate push github" in rc_preflight
     assert "VERIFIED_TAG_OBJECT" in rc_preflight
     assert "trap 'rm -rf -- \"${SECRET_ROOT}\"' EXIT" in rc_preflight
+    assert "refs/release-policy/candidate-tag:refs/tags/${TAG}" in rc_preflight
+
+
+def _assert_publisher_resumable_upload(publish: dict[str, object]) -> None:
+    package_preflight_step = _step(publish, "Preflight immutable package state")
+    preflight = package_preflight_step["run"]
+    upload = _step(publish, "Publish to Gitea Package Registry")
+    verify = _step(publish, "Verify package in Gitea registry")["run"]
+    assert "GH_TOKEN" not in package_preflight_step.get("env", {})
     assert "prepare-upload" in preflight
     assert "--resume-existing --attempts 12 --delay-seconds 5" in preflight
     assert upload["if"] == "env.ARTIFACT_ACTION == 'upload'"
     assert "--attempts 12" in verify and "--delay-seconds 5" in verify
     assert "sleep 5" not in verify
+
+
+def _assert_publisher_build(publish: dict[str, object]) -> None:
+    build = _step(publish, "Build distributions")["run"]
+    recreate = _step(publish, "Recreate fixed publisher environment")["run"]
     assert (
         '"${UV_BIN}" build --clear --no-create-gitignore --no-build-isolation' in build
     )
     assert "--python .venv/bin/python --out-dir dist sanitized-candidate" in build
     assert "rm -- dist/.gitignore" not in build
+    assert "release_artifacts.py sanitize-build-source" in build
+    assert "--source candidate --destination sanitized-candidate" in build
+    assert "--out-dir dist sanitized-candidate" in build
+    assert 'version("hatchling")' in build
+    assert 'ACTUAL_HATCHLING}" = "1.31.0"' in build
+    assert "rm -rf -- .venv" in recreate
+    assert 'version("twine")' in recreate
+    assert "git diff --exit-code -- scripts/release_artifacts.py" in recreate
+
+
+def _assert_publisher_registry(workflow_text: str) -> None:
     assert "--registry" not in workflow_text
     release_artifacts = _load_release_artifacts()
     release_source = RELEASE_ARTIFACTS_PATH.read_text(encoding="utf-8")
@@ -2588,14 +2608,19 @@ def test_gitea_publish_uses_pinned_tools_and_resumable_upload() -> None:
         )
         == 3
     )
-    assert "release_artifacts.py sanitize-build-source" in build
-    assert "--source candidate --destination sanitized-candidate" in build
-    assert "--out-dir dist sanitized-candidate" in build
-    assert 'version("hatchling")' in build
-    assert 'ACTUAL_HATCHLING}" = "1.31.0"' in build
-    assert "rm -rf -- .venv" in recreate
-    assert 'version("twine")' in recreate
-    assert "git diff --exit-code -- scripts/release_artifacts.py" in recreate
+
+
+def _assert_publisher_workflow_guards(
+    workflow: dict[str, object], workflow_text: str
+) -> None:
+    triggers = workflow.get("on", workflow.get(True))
+    assert triggers["workflow_dispatch"]["inputs"]["resume_existing"] == {
+        "description": "Resume after an interrupted publish only when the registry bytes exactly match the rebuilt manifest",
+        "required": False,
+        "type": "boolean",
+        "default": False,
+    }
+    assert workflow_text.count('test "${GITEA_ACTIONS}" = "true"') == 3
     assert workflow["concurrency"] == {
         "group": "package-publication-${{ github.repository }}",
         "cancel-in-progress": False,
@@ -2609,6 +2634,9 @@ def test_gitea_publish_uses_pinned_tools_and_resumable_upload() -> None:
                 assert step.get("with", {}).get("persist-credentials") is False
     assert "gh auth setup-git" not in workflow_text
     assert "push-to-github" not in workflow["jobs"]
+
+
+def _assert_publisher_step_order(publish: dict[str, object]) -> None:
     names = [step["name"] for step in publish["steps"]]
     assert names.index("Reserve and verify RC promotion") < names.index(
         "Publish to Gitea Package Registry"
@@ -2620,8 +2648,9 @@ def test_gitea_publish_uses_pinned_tools_and_resumable_upload() -> None:
         < names.index("Recreate fixed publisher environment")
         < names.index("Preflight immutable package state")
     )
-    assert rc_preflight_step["if"] == "env.IS_RC == 'true'"
 
+
+def _assert_publisher_source_binding(publish: dict[str, object]) -> None:
     control_checkout = _step(publish, "Checkout canonical publisher control")
     candidate_checkout = _step(publish, "Checkout candidate tag as passive build input")
     bind_candidate = _step(publish, "Bind candidate tag to validated objects")["run"]
@@ -2641,7 +2670,9 @@ def test_gitea_publish_uses_pinned_tools_and_resumable_upload() -> None:
     assert "refs/release-policy/candidate-tag" in bind_candidate
     assert "${EXPECTED_TAG_OBJECT}" in bind_candidate
     assert "${EXPECTED_SOURCE_SHA}" in bind_candidate
-    assert "refs/release-policy/candidate-tag:refs/tags/${TAG}" in rc_preflight
+
+
+def _assert_publisher_credential_scope(publish: dict[str, object]) -> None:
     for step in publish["steps"]:
         if "GITEA_PACKAGE_TOKEN" in step.get("env", {}):
             assert "candidate/scripts" not in step["run"]
@@ -2649,11 +2680,32 @@ def test_gitea_publish_uses_pinned_tools_and_resumable_upload() -> None:
             assert ".venv/bin/python -m twine" in step["run"]
 
 
+def test_gitea_publish_uses_pinned_tools_and_resumable_upload() -> None:
+    workflow_text = _read(GITEA_PUBLISH_WORKFLOW)
+    workflow = yaml.safe_load(workflow_text)
+    validate = workflow["jobs"]["validate-version"]
+    publish = workflow["jobs"]["publish-gitea"]
+
+    _assert_publisher_workflow_guards(workflow, workflow_text)
+    _assert_publisher_tag_validation(validate)
+    _assert_publisher_validation_cleanup(validate)
+    _assert_publisher_version_extraction(validate)
+    _assert_publisher_step_order(publish)
+    _assert_publisher_source_binding(publish)
+    _assert_publisher_bootstrap(publish)
+    _assert_publisher_fixed_tools(publish, workflow_text)
+    _assert_publisher_build(publish)
+    _assert_publisher_registry(workflow_text)
+    _assert_publisher_resumable_upload(publish)
+    _assert_publisher_promotion(publish)
+    _assert_publisher_credential_scope(publish)
+
+
 @pytest.mark.parametrize(
     ("commands", "expected_success"),
     [
         ({"uv": "uv 0.12.5 (x86_64-unknown-linux-gnu)"}, False),
-        ({"python3": "Python 3.13.5"}, False),
+        ({"python3": "Python 3.14.3"}, False),
         (
             {
                 "python3": "Python 3.12.14",
@@ -2661,10 +2713,10 @@ def test_gitea_publish_uses_pinned_tools_and_resumable_upload() -> None:
             },
             False,
         ),
-        ({"python3": "Python 3.13.5", "uv": "uv 9.9.9"}, False),
+        ({"python3": "Python 3.14.3", "uv": "uv 9.9.9"}, False),
         (
             {
-                "python3": "Python 3.13.5",
+                "python3": "Python 3.14.3",
                 "uv": "uv 0.12.5 (x86_64-unknown-linux-gnu)",
             },
             True,
@@ -2690,7 +2742,7 @@ def test_fixed_tool_gate_fails_closed(
         capture_output=True,
         env={
             "PATH": str(binary_dir),
-            "PYTHON_VERSION": "3.13.5",
+            "PYTHON_VERSION": "3.14.3",
             "UV_VERSION": "0.12.5",
             "UV_IDENTITY": "uv 0.12.5 (x86_64-unknown-linux-gnu)",
             "UV_BIN": str(binary_dir / "uv"),
@@ -2966,7 +3018,7 @@ def test_django_tests_private_pbs_checkout_uses_companion_read_ssh_key() -> None
     assert workflow_text.count("secrets.COMPANION_READ_SSH_KEY") == 2
 
 
-def test_django_tests_matrix_expands_to_seven_isolated_profiles() -> None:
+def test_django_tests_matrix_expands_to_two_isolated_profiles() -> None:
     """GitHub include merge must keep companion cells off the base v4.7.0 job."""
     matrix = _django_tests_matrix()
     assert matrix.get("profile") == ["base"]
@@ -2988,14 +3040,14 @@ def test_django_tests_legacy_include_shape_collapses_companion_cell() -> None:
     legacy = _legacy_collapsed_django_matrix(_django_tests_matrix())
     assert "profile" not in legacy
     combinations = expand_github_matrix(legacy)
-    assert len(combinations) == 6
+    assert len(combinations) == 1
 
     [cell] = [combo for combo in combinations if combo["netbox"] == "v4.7.0"]
     assert cell["netbox"] == "v4.7.0"
     assert cell["pdm"] is False
     assert cell.get("all_companions") is True
     assert cell["netbox_lock"] == (
-        "ci/netbox-requirements/v4.7.0-all-companions-py313-linux-x86_64.txt"
+        "ci/netbox-requirements/v4.7.0-all-companions-py314-linux-x86_64.txt"
     )
 
     with pytest.raises(AssertionError):
@@ -3005,17 +3057,12 @@ def test_django_tests_legacy_include_shape_collapses_companion_cell() -> None:
 @pytest.mark.parametrize(
     ("netbox", "pdm", "profile", "lock_suffix"),
     (
-        ("v4.5.8", False, "base", "v4.5.8-py313-linux-x86_64.txt"),
-        ("v4.5.10", False, "base", "v4.5.10-py313-linux-x86_64.txt"),
-        ("v4.6.0", False, "base", "v4.6.0-py313-linux-x86_64.txt"),
-        ("v4.6.6", False, "base", "v4.6.6-py313-linux-x86_64.txt"),
-        ("v4.7.0", False, "base", "v4.7.0-py313-linux-x86_64.txt"),
-        ("v4.6.6", True, "base", "v4.6.6-pdm-3408441672bf-py313-linux-x86_64.txt"),
+        ("v4.7.0", False, "base", "v4.7.0-py314-linux-x86_64.txt"),
         (
             "v4.7.0",
             False,
             "all-companions",
-            "v4.7.0-all-companions-py313-linux-x86_64.txt",
+            "v4.7.0-all-companions-py314-linux-x86_64.txt",
         ),
     ),
 )

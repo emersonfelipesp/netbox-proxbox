@@ -43,7 +43,7 @@ def _job_data_mapping(job: JobModel) -> dict[str, object]:
     if isinstance(data, str):
         try:
             data = json.loads(data) if data else {}
-        except (json.JSONDecodeError, TypeError):
+        except json.JSONDecodeError, TypeError:
             return {}
     return data if isinstance(data, dict) else {}
 

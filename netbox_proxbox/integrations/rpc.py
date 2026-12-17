@@ -376,7 +376,7 @@ def _int_or_none(value: object) -> int | None:
         return None
     try:
         return int(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 
@@ -389,7 +389,7 @@ def _duration_ms_from_execution(execution: Any) -> int | None:
     try:
         if duration is not None:
             return int(float(duration) * 1000)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
     started = getattr(execution, "started", None) or getattr(
         execution,

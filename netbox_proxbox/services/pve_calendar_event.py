@@ -232,5 +232,5 @@ def parse(schedule: str) -> ParsedSchedule:
             return _unparsed(raw)
         parsed = _parse_tokens(raw.split(), raw)
         return parsed if parsed is not None else _unparsed(raw)
-    except (AttributeError, TypeError, ValueError, OverflowError):
+    except AttributeError, TypeError, ValueError, OverflowError:
         return _unparsed("")

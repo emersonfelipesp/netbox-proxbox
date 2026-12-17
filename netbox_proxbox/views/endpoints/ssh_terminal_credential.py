@@ -44,7 +44,7 @@ def validate_terminal_credential(credential: object) -> tuple[dict | None, str |
         return None, "Private key is required for key authentication."
     try:
         port = int(credential.get("port") or 22)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None, "SSH port must be a number."
     if port < 1 or port > 65535:
         return None, "SSH port must be between 1 and 65535."

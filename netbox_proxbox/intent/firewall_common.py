@@ -1044,7 +1044,7 @@ def _normalize_compare_value(value: Any) -> Any:
 def _coerce_int(value: object) -> int | None:
     try:
         return int(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 
@@ -1204,7 +1204,7 @@ def _extract_vm_id(vm: object | None) -> int | None:
         return None
     try:
         return int(resolve_vm_vmid(vm))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 

@@ -7,7 +7,7 @@ def to_int(value: object, default: int = 0) -> int:
     """Coerce *value* to int, returning *default* on failure."""
     try:
         return int(value)  # type: ignore[arg-type]
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return default
 
 
@@ -15,7 +15,7 @@ def to_float(value: object, default: float = 0.0) -> float:
     """Coerce *value* to float, returning *default* on failure."""
     try:
         return float(value)  # type: ignore[arg-type]
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return default
 
 

@@ -113,7 +113,7 @@ def _cluster_identity_record(
 def _endpoint_sync_mode(endpoint: ProxmoxEndpoint, resource_type: str) -> str:
     try:
         return endpoint.effective_sync_mode(resource_type)
-    except (AttributeError, ValueError):
+    except AttributeError, ValueError:
         return SyncModeChoices.ALWAYS
 
 

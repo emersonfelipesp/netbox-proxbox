@@ -5,7 +5,7 @@ FROM ${NETBOX_IMAGE}
 
 ARG NETBOX_PROXBOX_VERSION
 ARG PROXBOX_API_VERSION
-ARG PROXBOX_API_PYTHON=3.13
+ARG PROXBOX_API_PYTHON=3.14
 
 LABEL org.opencontainers.image.title="NetBox Proxbox testing appliance" \
       org.opencontainers.image.description="Testing-only NetBox, netbox-proxbox, and proxbox-api OCI/LXC appliance" \

@@ -278,7 +278,7 @@ def test_plain_template_when_no_cloud_init():
 def _bytes_to_gib(value) -> float | None:
     try:
         num = int(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
     if num <= 0:
         return None

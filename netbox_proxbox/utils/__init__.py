@@ -360,7 +360,7 @@ def get_fastapi_url(endpoint: FastAPIUrlSource) -> dict[str, object]:
             )
         if use_websocket and bool(getattr(endpoint, "server_side_websocket", False)):
             server_websocket_url = f"{websocket_scheme}://{parsed_http.netloc}/ws"
-    except (BackendKeyAdoptionError, TypeError, ValueError):
+    except BackendKeyAdoptionError, TypeError, ValueError:
         return {}
 
     return {

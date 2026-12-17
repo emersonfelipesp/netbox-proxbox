@@ -69,7 +69,7 @@ def _canonical_positive_id(value: object) -> str | None:
     """Return a canonical positive decimal identifier or ``None``."""
     try:
         normalized = int(str(value).strip())
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
     return str(normalized) if normalized > 0 else None
 

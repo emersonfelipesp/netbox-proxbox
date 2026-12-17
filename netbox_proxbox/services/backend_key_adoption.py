@@ -549,7 +549,7 @@ def _register_backend_key_at_url(
         raise _http_rejection(registration_response.status_code, phase="bootstrap")
     try:
         registration_payload = registration_response.json()
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         raise BackendKeyAdoptionError(
             "bootstrap_response_invalid",
             "The backend returned an invalid bootstrap response; verify the key "
@@ -636,7 +636,7 @@ def inspect_backend_key_at_url(
         )
     try:
         status_payload = status_response.json()
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         raise BackendKeyAdoptionError(
             "bootstrap_status_invalid",
             "The backend returned an invalid bootstrap status; no key was persisted.",
@@ -687,7 +687,7 @@ def inspect_backend_key_at_url(
         )
     try:
         authenticated_payload = authenticated_response.json()
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         raise BackendKeyAdoptionError(
             "key_list_invalid",
             "The backend returned an invalid authenticated key list; the previous "

@@ -404,7 +404,7 @@ def _message_payload(response: object) -> dict[str, object] | None:
         return None
     try:
         payload = json.loads(response)
-    except (TypeError, json.JSONDecodeError):
+    except TypeError, json.JSONDecodeError:
         logger.debug("Received a non-JSON backend WebSocket message")
         return None
     return payload if isinstance(payload, dict) else None
@@ -862,7 +862,7 @@ async def websocket_client(endpoint_id: int, expected_identity: str) -> None:
                 endpoint_id,
                 reconnect_delay,
             )
-        except (KeyboardInterrupt, SystemExit, GeneratorExit):
+        except KeyboardInterrupt, SystemExit, GeneratorExit:
             raise
         except Exception as exc:  # noqa: BLE001
             logger.warning(

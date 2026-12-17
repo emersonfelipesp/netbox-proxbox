@@ -35,7 +35,7 @@ class CloudImageBindingReceiptError(ValueError):
 
 try:
     from django.core.cache import cache as _django_cache
-except (ImportError, ModuleNotFoundError):  # pragma: no cover - lightweight stubs
+except ImportError, ModuleNotFoundError:  # pragma: no cover - lightweight stubs
     _django_cache = None
 
 # HTTP budget for pushing an endpoint record into proxbox-api's own database.
@@ -304,7 +304,7 @@ def _int_or_none(value: object) -> int | None:
         return None
     try:
         return int(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 
@@ -902,7 +902,7 @@ def _proxmox_endpoint_target(endpoint: ProxmoxEndpoint) -> tuple[str, int] | Non
         return None
     try:
         return host, int(getattr(endpoint, "port", 8006) or 8006)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 
@@ -920,7 +920,7 @@ def _proxmox_row_target(row: dict[str, object]) -> tuple[str, int] | None:
         return None
     try:
         return host, int(row["port"])  # type: ignore[arg-type]
-    except (KeyError, TypeError, ValueError):
+    except KeyError, TypeError, ValueError:
         return None
 
 
@@ -1448,7 +1448,7 @@ def backend_holds_netbox_endpoint(
         return False
     try:
         want_port = int(getattr(endpoint, "port", 443) or 443)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return False
 
     for item in existing_endpoints:
@@ -1460,7 +1460,7 @@ def backend_holds_netbox_endpoint(
         try:
             if int(item["port"]) != want_port:  # type: ignore[arg-type]
                 continue
-        except (KeyError, TypeError, ValueError):
+        except KeyError, TypeError, ValueError:
             continue
         # Identity selects the candidate, currency accepts it — and the guard
         # above has already reduced the list to the single position the backend

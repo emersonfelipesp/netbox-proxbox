@@ -33,7 +33,7 @@ def request_pk(value: Any) -> int | None:
         return None
     try:
         result = int(value)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
     return result if result > 0 else None
 

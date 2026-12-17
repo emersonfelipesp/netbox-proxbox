@@ -18,7 +18,6 @@ from packaging.specifiers import SpecifierSet
 from scripts.e2e_backend_selection import resolve_dependency_mode, validate_version
 
 NETBOX_IMAGES = (
-    *(f"netboxcommunity/netbox:v4.6.{patch}" for patch in range(7)),
     "netboxcommunity/netbox:v4.7.0-5.1.0@sha256:73a54ff279461170032b59a57a1930929965e3ba15c195af59f4b5f6d39a84a9",
 )
 INDEXES = {"pypi": "https://pypi.org", "testpypi": "https://test.pypi.org"}
@@ -43,14 +42,12 @@ def validate_image(reference: str) -> str:
 
 
 def validate_netbox_image(reference: str) -> str:
-    """Refuse official NetBox 4.5 images whose runtime is below the package floor."""
+    """Require an explicit supported NetBox image tag, including for overrides."""
     validated = validate_image(reference)
-    if re.fullmatch(
-        r"netboxcommunity/netbox:v4\.5\.\d+(?:@sha256:[a-f0-9]{64})?", validated
-    ):
+    tag = validated.partition("@")[0].rsplit(":", 1)[-1]
+    if not re.fullmatch(r"v?4[.]7[.](?:0|[1-9][0-9]?)(?:-[0-9.]+)?", tag):
         raise ValueError(
-            f"Unsupported E2E NetBox image {validated!r}: official NetBox 4.5.x "
-            "images run Python 3.12, but netbox-proxbox requires Python >=3.13"
+            "Unsupported E2E NetBox image. Require NetBox 4.7.x and Python >=3.14"
         )
     return validated
 
@@ -271,13 +268,13 @@ def image_requests(plan: dict) -> dict[str, str]:
                 f"{plan['backend_image']}:{plan['backend_version']}{suffix}"
             )
     elif plan["dependency_mode"] in ("pypi-package", "testpypi-package"):
-        images["package_python"] = "python:3.13-slim"
+        images["package_python"] = "python:3.14-slim"
     return images
 
 
 # The plugin artifact is admitted for the minimum Python version that the
 # package supports. It must equal the lower bound of `requires-python`.
-PLUGIN_MINIMUM_PYTHON = "3.13"
+PLUGIN_MINIMUM_PYTHON = "3.14"
 
 
 def admit_plugins(sources: list[str], plugin_version: str) -> tuple[dict, dict]:
@@ -309,7 +306,7 @@ def admit_backend_package(plan: dict) -> dict[str, str]:
         "proxbox-api",
         plan["backend_version"],
         index,
-        "3.13",
+        "3.14",
     )
     return {"python": f"proxbox-api @ {admitted['spec']}"}
 

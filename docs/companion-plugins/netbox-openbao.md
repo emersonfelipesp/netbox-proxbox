@@ -225,7 +225,7 @@ one would require importing a non-public, environment-specific plugin, which
 `scripts/check_public_boundary.py` refuses.
 
 ⚠️ **`ServiceEndpoint` is not yet in the pinned validation revision.**
-The private exact-commit OpenBao release gate (`ci/netbox-requirements/netbox-openbao-58677ef-py313.in`,
+The private exact-commit OpenBao release gate (`ci/netbox-requirements/netbox-openbao-58677ef-py314.in`,
 commit `58677efdd595c34cf0d597ca3efa1951b05ea25e`) predates `ServiceEndpoint` —
 it merged to netbox-openbao's `develop` branch as commit `e7f94ee`, but has not
 reached a public netbox-openbao release, so the pin must not move to pick it

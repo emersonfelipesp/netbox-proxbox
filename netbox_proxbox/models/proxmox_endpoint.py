@@ -1119,7 +1119,7 @@ class ProxmoxEndpoint(EndpointBase):
             return None
         try:
             return service.ssh_credential
-        except (AttributeError, ObjectDoesNotExist):
+        except AttributeError, ObjectDoesNotExist:
             return None
 
     @property
@@ -1138,7 +1138,7 @@ class ProxmoxEndpoint(EndpointBase):
         if self.ssh_credential_source == SSH_CRED_SOURCE_REUSE:
             try:
                 password = self.password
-            except (enc_helpers.EncryptionError, ValidationError):
+            except enc_helpers.EncryptionError, ValidationError:
                 return False
             return bool(
                 self.ssh_host
@@ -1622,7 +1622,7 @@ class ProxmoxEndpoint(EndpointBase):
                 .values_list("service_monitoring_enabled", flat=True)
                 .first()
             )
-        except (AttributeError, TypeError):
+        except AttributeError, TypeError:
             return False
         return bool(saved)
 

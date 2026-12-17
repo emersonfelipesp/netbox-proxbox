@@ -606,7 +606,7 @@ def test_reviewed_workflow_git_blob_matches_the_hard_coded_pin():
     digest = hashlib.sha1(git_blob, usedforsecurity=False).hexdigest()
 
     assert waiter.PINNED_WORKFLOW_BLOB_SHA == (
-        "6956594dc58a5d23dd3cd5bf888b41dad237ef1d"
+        "2fb6dee62a3c51846ff3c843786a6b3ad8a95759"
     )
     assert digest == waiter.PINNED_WORKFLOW_BLOB_SHA
     assert (

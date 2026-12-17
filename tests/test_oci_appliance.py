@@ -47,7 +47,7 @@ def test_image_installs_exact_resolved_releases() -> None:
 
     assert '"netbox-proxbox==${NETBOX_PROXBOX_VERSION}"' in dockerfile
     assert '"proxbox-api==${PROXBOX_API_VERSION}"' in dockerfile
-    assert "PROXBOX_API_PYTHON=3.13" in dockerfile
+    assert "PROXBOX_API_PYTHON=3.14" in dockerfile
 
 
 def test_backend_install_uses_the_backend_telemetry_range() -> None:
@@ -280,7 +280,7 @@ def test_native_wheel_only_release_is_not_installable(
         )
 
 
-@pytest.mark.parametrize("python_tag", ["py313", "py312", "py3", "py310"])
+@pytest.mark.parametrize("python_tag", ["py314", "py312", "py3", "py310"])
 def test_older_minor_pure_python_wheel_is_installable_from_both_indexes(
     monkeypatch: pytest.MonkeyPatch, python_tag: str
 ) -> None:
@@ -833,7 +833,7 @@ def test_release_resolution_emits_the_paired_backend(
     assert destination.read_text(encoding="utf-8").splitlines() == [
         "netbox_proxbox_version=0.0.29.post6",
         "proxbox_api_version=0.0.27.post4",
-        "proxbox_api_python=3.13",
+        "proxbox_api_python=3.14",
     ]
 
 

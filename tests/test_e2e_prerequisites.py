@@ -44,10 +44,10 @@ def metadata(name="netbox-proxbox", version="0.0.31", **artifact):
 @pytest.mark.parametrize(
     "event,count,runtimes,services",
     [
-        ("schedule", 144, ["python", "pyo3-rust"], ["pve", "pbs", "pdm"]),
-        ("workflow_dispatch", 144, ["python", "pyo3-rust"], ["pve", "pbs", "pdm"]),
-        ("workflow_call", 144, ["python", "pyo3-rust"], ["pve", "pbs", "pdm"]),
-        ("pull_request", 24, ["python"], ["pve"]),
+        ("schedule", 18, ["python", "pyo3-rust"], ["pve", "pbs", "pdm"]),
+        ("workflow_dispatch", 18, ["python", "pyo3-rust"], ["pve", "pbs", "pdm"]),
+        ("workflow_call", 18, ["python", "pyo3-rust"], ["pve", "pbs", "pdm"]),
+        ("pull_request", 3, ["python"], ["pve"]),
     ],
 )
 def test_all_supported_default_matrix_rows_remain(event, count, runtimes, services):
@@ -72,11 +72,11 @@ def test_explicit_selection_retains_every_selected_axis(source):
         install_source=source,
         proxbox_api_runtime="pyo3-rust",
         proxmox_service="pbs",
-        netbox_image="test/netbox:v4.6.6",
+        netbox_image="test/netbox:v4.7.0",
     )
     assert selected["matrix"] == {
         "install_source": [source],
-        "netbox_image": ["test/netbox:v4.6.6"],
+        "netbox_image": ["test/netbox:v4.7.0"],
         "network_stack": ["ipv4"],
         "proxbox_api_runtime": ["pyo3-rust"],
         "proxmox_service": ["pbs"],
@@ -103,11 +103,13 @@ def test_invalid_selection_never_becomes_a_different_matrix(field, value):
     "image",
     [
         "netboxcommunity/netbox:v4.5.8",
+        "test/netbox:v4.6.99",
+        "test/netbox:latest",
         "netboxcommunity/netbox:v4.5.10@sha256:" + "a" * 64,
     ],
 )
-def test_official_netbox_45_image_is_refused_for_python_312(image):
-    with pytest.raises(ValueError, match=r"NetBox 4\.5\.x images run Python 3\.12"):
+def test_unsupported_netbox_image_is_refused(image):
+    with pytest.raises(ValueError, match=r"Require NetBox"):
         plan(netbox_image=image)
 
 
@@ -126,7 +128,7 @@ def test_local_only_admission_does_not_require_unselected_packages(monkeypatch):
     assert result["backend_specs"] == {}
     assert "emersonfelipesp/proxmox-sdk:latest-nginx" in calls
     assert not any("latest-pbs" in ref or "pyo3-rust" in ref for ref in calls)
-    assert len(calls) == 12
+    assert len(calls) == 5
 
 
 @pytest.mark.parametrize(
@@ -152,7 +154,7 @@ def test_package_admission_uses_only_the_selected_index(
     monkeypatch.setattr(gate, "admit_package", admit)
     monkeypatch.setattr(gate, "resolve_image", lambda ref: f"{ref}@{DIGEST}")
     result = gate.admit_plan(plan("pull_request", install_source=source), "0.0.31")
-    assert calls == [(("netbox-proxbox", requested, index, "3.13"), {})]
+    assert calls == [(("netbox-proxbox", requested, index, "3.14"), {})]
     assert result["plugin_versions"] == {source: "0.0.31"}
     assert result["plugin_specs"][source].startswith("https://test-files.")
 
@@ -233,7 +235,7 @@ def test_package_backend_without_rust_extra_is_admitted_for_python(monkeypatch):
         * 64
     )
     assert not any(ref.startswith("emersonfelipesp/proxbox-api:") for ref in images)
-    assert "python:3.13-slim" in images
+    assert "python:3.14-slim" in images
 
 
 def test_handcrafted_package_plan_cannot_bypass_runtime_refusal(monkeypatch):
@@ -285,9 +287,9 @@ def test_wrong_release_or_missing_extra_is_refused(monkeypatch):
     document["info"]["provides_extra"] = []
     monkeypatch.setattr(gate, "fetch_package_metadata", lambda *args: document)
     with pytest.raises(ValueError, match="pyo3-rust extra"):
-        gate.admit_package("proxbox-api", "0.0.29", "pypi", "3.13", rust=True)
+        gate.admit_package("proxbox-api", "0.0.29", "pypi", "3.14", rust=True)
     with pytest.raises(ValueError, match="Wrong package version"):
-        gate.admit_package("proxbox-api", "0.0.30", "pypi", "3.13")
+        gate.admit_package("proxbox-api", "0.0.30", "pypi", "3.14")
 
 
 def test_image_index_resolution_binds_existing_pin_and_platform(monkeypatch):
@@ -492,7 +494,7 @@ def test_success_publishes_all_admitted_inputs_atomically(monkeypatch, tmp_path)
         for line in output.read_text().splitlines()
     }
     assert captured == admitted
-    assert len(seen[0][0]["matrix"]["netbox_image"]) == 8
+    assert len(seen[0][0]["matrix"]["netbox_image"]) == 1
 
 
 def test_prerequisite_commands_are_bounded_and_report_registry_diagnostics(monkeypatch):
@@ -654,7 +656,7 @@ def test_plugin_artifact_with_the_current_python_floor_is_admitted(monkeypatch):
     monkeypatch.setattr(
         gate,
         "fetch_package_metadata",
-        lambda *args: metadata(requires_python=">=3.13"),
+        lambda *args: metadata(requires_python=">=3.14"),
     )
     admitted = gate.admit_package(
         "netbox-proxbox", "0.0.31", "pypi", gate.PLUGIN_MINIMUM_PYTHON

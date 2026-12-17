@@ -389,7 +389,7 @@ class FirecrackerMicroVMFilterSet(ProxboxModelFilterSet):
         )
         try:
             query |= Q(microvm_id=value)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             pass
         return queryset.filter(query)
 

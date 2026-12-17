@@ -258,7 +258,7 @@ def parse_harness_database_owner(
         payload = json.loads(comment)
         created_at = _parse_utc_string(payload["created_at"])
         lease_until = _parse_utc_string(payload["lease_until"])
-    except (AttributeError, KeyError, TypeError, ValueError, json.JSONDecodeError):
+    except AttributeError, KeyError, TypeError, ValueError, json.JSONDecodeError:
         return None
     expected_keys = {
         "created_at",

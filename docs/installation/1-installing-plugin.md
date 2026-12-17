@@ -2,9 +2,8 @@
 
 ## Read This First
 
-The current repository code targets NetBox `4.5.8` through `4.7.99`, including
-official `v4.7.0` GA (validated against `v4.5.8` through `v4.5.10`, `v4.6.0`
-through `v4.6.6`, and `v4.7.0`).
+The current repository code targets NetBox `4.7.0` through `4.7.99`, including
+official `v4.7.0` GA.
 
 If you need the code documented in this repository, use [Installing the Plugin Using Git](./2-installing-plugin-git.md) instead.
 
@@ -30,7 +29,7 @@ PLUGINS = ["netbox_proxbox"]
 
 ## Recommendation
 
-For NetBox `4.5.8+`, prefer the Git/source installation path documented in this repository.
+For NetBox `4.7.0+`, prefer the Git/source installation path documented in this repository.
 
 ## Next Step
 

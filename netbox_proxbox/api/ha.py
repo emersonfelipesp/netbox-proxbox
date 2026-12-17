@@ -55,7 +55,7 @@ def _vm_endpoint_id(request: Request, vmid: int) -> int | Response:
         )
     try:
         vm_id = int(raw_vm_id)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         vm_id = 0
     if vm_id < 1 or str(raw_vm_id).strip() != str(vm_id):
         return Response(

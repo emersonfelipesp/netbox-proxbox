@@ -67,7 +67,7 @@ def http_ready(url: str, timeout: float, insecure: bool) -> bool:
             return 100 <= response.status < 500
     except urllib.error.HTTPError as exc:
         return 100 <= exc.code < 500
-    except (OSError, urllib.error.URLError):
+    except OSError, urllib.error.URLError:
         return False
 
 

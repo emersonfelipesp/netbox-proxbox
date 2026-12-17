@@ -68,7 +68,7 @@ def validate_service_storage(owner: Any) -> None:
 def _service_uses_openbao(endpoint: Any) -> bool:
     try:
         credential = endpoint.ssh_service.ssh_credential
-    except (AttributeError, ObjectDoesNotExist):
+    except AttributeError, ObjectDoesNotExist:
         return False
     return credential.storage_backend == "openbao" or any(
         _service_references(credential)
@@ -525,7 +525,7 @@ def service_has_openbao_state(service: Any) -> bool:
     """Return whether a service owns provider references or assignments."""
     try:
         owner = service.ssh_credential
-    except (AttributeError, ObjectDoesNotExist):
+    except AttributeError, ObjectDoesNotExist:
         owner = None
     if owner is not None and any(_service_references(owner)):
         return True
@@ -537,7 +537,7 @@ def service_has_openbao_state(service: Any) -> bool:
 def _service_requires_provider(service: Any) -> bool:
     try:
         owner = service.ssh_credential
-    except (AttributeError, ObjectDoesNotExist):
+    except AttributeError, ObjectDoesNotExist:
         return False
     return owner.storage_backend == "openbao" or any(_service_references(owner))
 
@@ -644,7 +644,7 @@ def cleanup_service_state(service: Any, *, actor: Any) -> None:
     """Clear every provider-owned relation for one application service."""
     try:
         owner = service.ssh_credential
-    except (AttributeError, ObjectDoesNotExist):
+    except AttributeError, ObjectDoesNotExist:
         cleanup_service_assignments(service, actor=actor)
     else:
         cleanup_service_credential(owner, actor=actor)

@@ -126,7 +126,7 @@ class ConfirmedCleanupBulkDeleteMixin:
             return list(queryset.values_list("pk", flat=True))
         try:
             return [int(value) for value in request.POST.getlist("pk")]
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return []
 
     def _confirmed_for_execution(self, request: Any) -> bool:

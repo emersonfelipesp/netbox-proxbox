@@ -242,7 +242,7 @@ def _parse_optional_port(raw: str | None) -> int | None:
         return None
     try:
         port = int(raw)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
     return port if 1 <= port <= 65535 else None
 
@@ -409,7 +409,7 @@ class NodeSSHCredentialSecretsAPIView(APIView):
                 {"detail": _ENCRYPTION_KEY_MISSING},
                 status=status.HTTP_503_SERVICE_UNAVAILABLE,
             )
-        except (ValidationError, enc_helpers.EncryptionError):
+        except ValidationError, enc_helpers.EncryptionError:
             return Response(
                 {
                     "detail": (
@@ -832,7 +832,7 @@ class NodeHostKeyFingerprintAPIView(APIView):
 
         try:
             port = int(request.query_params.get("port") or 22)
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             port = 22
         if port < 1 or port > 65535:
             port = 22

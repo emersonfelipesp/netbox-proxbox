@@ -11,21 +11,17 @@ vendored byte-identically across the whole Proxbox plugin stack
 
 | Tier | NetBox range | Constant | Behaviour |
 |---|---|---|---|
-| Stable | `4.5.8` – `4.7.99` | `STABLE_MIN_NETBOX_VERSION` / `STABLE_MAX_NETBOX_VERSION` | Admitted silently. CI exercises NetBox 4.5.8, 4.5.10, 4.6.0, 4.6.6, and 4.7.0; the rest of the 4.7 patch series up to 4.7.99 (for example 4.7.2) is admitted by the numeric gate without a dedicated CI cell. |
+| Stable | `4.7.0` – `4.7.99` | `STABLE_MIN_NETBOX_VERSION` / `STABLE_MAX_NETBOX_VERSION` | Admitted silently. CI exercises NetBox 4.7.0; the rest of the 4.7 patch series up to 4.7.99 (for example 4.7.2) is admitted by the numeric gate without a dedicated CI cell. |
 | Experimental | NetBox 4.7.0 pre-release builds within the declared loader range | Advisory warning via system check `netbox_proxbox.W001`; not a GA support promise. |
 
-`PluginConfig.min_version` is `4.5.8` and `PluginConfig.max_version` is
+`PluginConfig.min_version` is `4.7.0` and `PluginConfig.max_version` is
 `4.7.99`, so every NetBox 4.7 patch release (4.7.0, 4.7.2, and later; only 4.7.0 has a dedicated CI cell) is admitted without a plugin update. Official NetBox 4.7 GA is stable, so an operator can upgrade
 NetBox without changing plugin configuration or database state. Pre-release
 builds are outside the GA promise and receive an advisory warning.
 
-The official NetBox 4.5.x container images use Python 3.12 and cannot install
-the current plugin, which requires Python 3.13 or later. NetBox 4.5.8 through
-4.5.10 remain supported on Python 3.13 or later and are covered by the
-real-NetBox Django matrix. Container end-to-end coverage uses NetBox 4.6 and
-4.7 images.
+The active plugin requires Python 3.14 or later and NetBox 4.7.0 through 4.7.99.
 
-Anything below `4.5.8` or above `4.7.99` is refused by NetBox's own plugin
+Anything below `4.7.0` or above `4.7.99` is refused by NetBox's own plugin
 version gate. The pre-release advisory is silenceable through the
 `silence_netbox_compatibility_warning` key in this plugin's `PLUGINS_CONFIG`
 entry.
@@ -36,7 +32,7 @@ On a NetBox pre-release, the advisory looks like this:
 WARNINGS:
 ?: (netbox_proxbox.W001) Proxbox is running on NetBox 4.7.0-beta2, which is
    supported on an experimental basis only. Certified support covers NetBox
-   4.5.8 through 4.7.99. NetBox 4.7.0-beta2 is also an upstream pre-release:
+   4.7.0 through 4.7.99. NetBox 4.7.0-beta2 is also an upstream pre-release:
    upstream does not support pre-releases in production and does not guarantee
    an upgrade path from a pre-release to the final release. Use it for
    evaluation on disposable data only.
@@ -140,7 +136,7 @@ Installations that do not use branching are unaffected.
 cells for backward compatibility and adds exact NetBox `v4.7.0` at commit
 `5f06007e4c9bacc93ce17c1e645fc1143d60df3d`. Every cell checks the checked-out
 commit, final `release.yaml` metadata, and upstream requirements checksum before
-installing a reviewed Python 3.13/Linux lock with artifact hashes and an
+installing a reviewed Python 3.14/Linux lock with artifact hashes and an
 explicit PyPI first-index policy.
 
 Current source compatibility: netbox-proxbox 0.0.34.post3 requires proxbox-api 0.0.36.post1 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post3 and netbox-sdk 0.0.13. The netbox-sdk version is proxbox-api's REST dependency only and does not provide the semantic MCP bridge.

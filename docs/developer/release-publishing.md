@@ -102,7 +102,7 @@ sequenceDiagram
   API origin. The runner-provided server URL may be an internal HTTP transport
   address and is never accepted as package authority.
 - The active in-repository Gitea publisher requires the runner's exact Python
-  3.13.5. Before candidate checkout or any credential-bearing step, canonical
+  3.14.3. Before candidate checkout or any credential-bearing step, canonical
   control code downloads the official uv 0.12.5 Linux x86-64 archive into a
   runner-owned temporary directory, verifies its pinned SHA-256, and retains
   that exact verified binary path for every locked sync and build. The build
@@ -218,7 +218,7 @@ sequenceDiagram
   invokes artifact upload; candidate code receives no job, runtime, package,
   mirror, or write credential.
   A disposable target job builds one wheel and one sdist with the runner
-  image's exact Python 3.13.5 and uv 0.12.5 after verifying the baked
+  image's exact Python 3.14.3 and uv 0.12.5 after verifying the baked
   interpreter/tool versions, the policy-pinned `uv.lock` digest, and the
   build-lock checksum manifest for its read-only wheelhouse. The job revalidates
   the exact immutable wheel inventory in-container; the publish lock includes
@@ -245,7 +245,7 @@ sequenceDiagram
   Public no-authority downloads must match the manifest before the durable
   publication ledger advances.
 - GitHub never rebuilds release artifacts. It downloads that exact linked
-  Gitea wheel/sdist, installs both artifact forms on Python 3.13, and
+  Gitea wheel/sdist, installs both artifact forms on Python 3.14, and
   uploads the same bytes to TestPyPI or PyPI.
 - Public release automation stops at repository-linked package verification and
   exact-tag promotion. Deployment authorization, runtime rollout, health

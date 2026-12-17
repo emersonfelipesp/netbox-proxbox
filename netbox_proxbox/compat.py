@@ -2,10 +2,7 @@
 
 This module is vendored byte-for-byte in ``netbox-proxbox``, ``netbox-ceph``,
 ``netbox-packer``, ``netbox-pbs``, and ``netbox-pdm``. Keep the five copies
-identical. The Emerson-owned stack retains its NetBox 4.5.8 floor while adding
-support for the whole NetBox 4.7 series (through 4.7.99), so existing
-installations can upgrade NetBox patch releases without changing plugin
-configuration or database state.
+identical. Active support starts at NetBox 4.7.0.
 
 NetBox imports this module while its settings are still loading. It therefore
 must not import Django or read settings at module scope.
@@ -39,7 +36,7 @@ __all__ = [
 ]
 
 CONTRACT_VERSION = "netbox-compat-v5"
-STABLE_MIN_NETBOX_VERSION = "4.5.8"
+STABLE_MIN_NETBOX_VERSION = "4.7.0"
 STABLE_MAX_NETBOX_VERSION = "4.7.99"
 PLUGIN_MIN_VERSION = STABLE_MIN_NETBOX_VERSION
 PLUGIN_MAX_VERSION = STABLE_MAX_NETBOX_VERSION
@@ -60,11 +57,13 @@ class NetBoxSupportLevel(StrEnum):
 def netbox_support_level(netbox_version: str) -> NetBoxSupportLevel:
     """Classify a NetBox version against the stable and pre-release bands."""
     parsed = _version.parse(str(netbox_version))
+    if parsed.release[:2] == (4, 7) and parsed.is_prerelease:
+        return NetBoxSupportLevel.EXPERIMENTAL
     if parsed < _version.parse(STABLE_MIN_NETBOX_VERSION):
         return NetBoxSupportLevel.UNSUPPORTED_OLD
+    if parsed.release[:2] == (4, 7) and parsed.is_prerelease:
+        return NetBoxSupportLevel.EXPERIMENTAL
     if parsed <= _version.parse(STABLE_MAX_NETBOX_VERSION):
-        if parsed.is_prerelease:
-            return NetBoxSupportLevel.EXPERIMENTAL
         return NetBoxSupportLevel.STABLE
     return NetBoxSupportLevel.UNSUPPORTED_NEW
 
@@ -254,5 +253,5 @@ def validate_held_netbox_release_identity(
 
     Release identity is now verified by the exact CI source and package
     provenance. Runtime compatibility uses the stock numeric gate across the
-    stable 4.5.8–4.7.99 range and performs no release-metadata reads.
+    stable 4.7.0–4.7.99 range and performs no release-metadata reads.
     """

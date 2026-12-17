@@ -71,7 +71,7 @@ def enabled_backend_endpoint_scope(
     for endpoint in endpoints:
         try:
             plugin_pk = int(getattr(endpoint, "pk"))
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             continue
         backend_id = mapping.get(plugin_pk)
         if backend_id is not None:

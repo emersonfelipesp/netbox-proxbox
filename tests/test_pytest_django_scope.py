@@ -207,7 +207,7 @@ def test_real_django_workflow_enforces_autoconfiguration_branch_coverage():
 def test_reviewed_workflow_matches_the_waiter_pin():
     """The approved public matrix must remain byte-bound to its verifier."""
     waiter = (REPO_ROOT / "scripts" / "wait_for_github_django_matrix.py").read_text()
-    reviewed_workflow_blob = "6956594dc58a5d23dd3cd5bf888b41dad237ef1d"
+    reviewed_workflow_blob = "2fb6dee62a3c51846ff3c843786a6b3ad8a95759"
 
     assert f'PINNED_WORKFLOW_BLOB_SHA = "{reviewed_workflow_blob}"' in waiter
     payload = DJANGO_WORKFLOW.read_bytes()
@@ -240,7 +240,9 @@ def test_real_django_workflow_runs_pdm_object_permission_regression():
     workflow = DJANGO_WORKFLOW.read_text()
 
     assert "tests/test_pdm_endpoint_permissions_django.py" in workflow
-    assert "pdm: true" in workflow
+    assert "all_companions: true" in workflow
+    assert "pdm_ref: c96b425b69677107635749860e240576e91041ee" in workflow
+    assert "NETBOX_PROXBOX_TEST_ALL_COMPANIONS: " in workflow
 
 
 def test_real_django_workflow_runs_sync_state_endpoint_backfill_regression():

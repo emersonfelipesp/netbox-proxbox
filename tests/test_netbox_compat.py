@@ -192,12 +192,12 @@ def test_compat_imports_no_django_at_module_scope() -> None:
         ("4.0.0", "unsupported-old"),
         ("4.5.7", "unsupported-old"),
         # Certified, CI-gated band.
-        ("4.5.8", "stable"),
-        ("4.5.10", "stable"),
-        ("4.6.0", "stable"),
-        ("4.6.4", "stable"),
-        ("4.6.6", "stable"),
-        ("4.6.99", "stable"),
+        ("4.5.8", "unsupported-old"),
+        ("4.5.10", "unsupported-old"),
+        ("4.6.0", "unsupported-old"),
+        ("4.6.4", "unsupported-old"),
+        ("4.6.6", "unsupported-old"),
+        ("4.6.99", "unsupported-old"),
         # Official NetBox 4.7 GA is stable; prerelease displays remain
         # experimental so operators receive an advisory.
         ("4.7.0", "stable"),
@@ -265,7 +265,7 @@ def test_comparison_and_display_strings_preserve_ga_and_prerelease_identity() ->
 
 def test_declared_bounds_have_the_expected_literal_values() -> None:
     """Pins the shared contract so a silent band change fails here."""
-    assert STABLE_MIN_NETBOX_VERSION == "4.5.8"
+    assert STABLE_MIN_NETBOX_VERSION == "4.7.0"
     assert STABLE_MAX_NETBOX_VERSION == "4.7.99"
     assert PLUGIN_MIN_VERSION == STABLE_MIN_NETBOX_VERSION
     assert PLUGIN_MAX_VERSION == STABLE_MAX_NETBOX_VERSION
@@ -351,7 +351,7 @@ def test_experimental_version_emits_exactly_one_warning(
     )
 
 
-@pytest.mark.parametrize("stable_version", ["4.5.8", "4.6.0", "4.6.4", "4.6.99"])
+@pytest.mark.parametrize("stable_version", ["4.7.0", "4.7.2", "4.7.99"])
 def test_stable_versions_emit_no_warning_at_all(
     monkeypatch: pytest.MonkeyPatch,
     caplog: pytest.LogCaptureFixture,

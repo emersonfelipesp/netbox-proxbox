@@ -1,7 +1,7 @@
 # netbox-proxbox Agent Guide
 
-The current source requires Python 3.13 or newer for the main distribution and
-every separately packaged component. Use Python 3.13 for development, lock
+The current source requires Python 3.14 or newer for the main distribution and
+every separately packaged component. Use Python 3.14 for development, lock
 generation, CI, and repository-owned runtimes. Keep historical release records
 unchanged.
 
@@ -211,7 +211,7 @@ The complete semantic bridge contract is
 
 ## Supported versions
 
-The certified stable NetBox range is `4.5.8` through `4.7.99` (the whole 4.7 series is admitted by the numeric gate; CI verifies GA `4.7.0`). The current
+The certified stable NetBox range is `4.7.0` through `4.7.99` (the whole 4.7 series is admitted by the numeric gate; CI verifies GA `4.7.0`). The current
 plugin version is `0.0.34.post3`.
 
 Current source compatibility: netbox-proxbox 0.0.34.post3 requires proxbox-api 0.0.36.post1 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), with proxmox-sdk 0.0.16.post3 and netbox-sdk 0.0.13. The netbox-sdk version is proxbox-api's REST dependency only and does not provide the semantic MCP bridge.
@@ -500,7 +500,7 @@ retaining isolated coverage of the published behavior. Version-specific
 query-count baselines are allowed only for a demonstrated NetBox core query-plan
 difference and must be verified in the affected and adjacent matrix lanes.
 Native table tests must exercise shared supported NetBox table behavior across
-4.5.8 through 4.7.99: keep the token column visible before calling no-argument
+4.7.0 through 4.7.99: keep the token column visible before calling no-argument
 `_apply_prefetching()`, which every supported release accepts.
 
 ## Connection approval recovery
@@ -583,7 +583,7 @@ controls remain historical and do not prove that 0108 removes those objects.
 
 ## Public CI scheduling and merge summaries
 
-Public core and real-Django quality run once for feature pull requests and retain main/develop push coverage. Existing Django release-tag and manual events are retained. Only superseded pull-request work is cancelled; main and integration push checks finish independently. Core CI complete requires every original producer, including the complete mocked-test matrix. Django matrix complete requires all seven public compatibility cells with unchanged pins and test commands. The OpenBao real-Django suite remains a separate private exact-commit release gate.
+Public core and real-Django quality run once for feature pull requests and retain main/develop push coverage. Existing Django release-tag and manual events are retained. Only superseded pull-request work is cancelled; main and integration push checks finish independently. Core CI complete requires every original producer, including the complete mocked-test matrix. Django matrix complete requires both NetBox 4.7 public compatibility cells with unchanged pins and test commands. The OpenBao real-Django suite remains a separate private exact-commit release gate.
 
 E2E selection complete is emitted for every pull request. A checked Git diff applies the original E2E path list; unrelated paths skip the expensive producer graph only after successful selection. Matching paths retain the original prerequisite admission and complete dynamic matrix, including the existing experimental Rust allowance. Failed selection, admission, mandatory producers or incomplete outcomes fail the summary. Page Coverage now runs before integration into main as well as develop, preserving its existing reusable and post-merge events.
 

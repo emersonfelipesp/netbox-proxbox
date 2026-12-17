@@ -27,7 +27,7 @@ class ProxmoxEndpointServiceForm(NetBoxModelForm):
             from netbox.context import current_request
 
             actor = getattr(current_request.get(), "user", None)
-        except (ImportError, LookupError):
+        except ImportError, LookupError:
             actor = None
         queryset = ProxmoxEndpoint.objects.none()
         if getattr(actor, "is_authenticated", False) and getattr(

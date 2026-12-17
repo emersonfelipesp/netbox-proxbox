@@ -49,7 +49,7 @@ def _default_wait_timeout(job, configured_timeout: Callable[[], int]) -> int:
             timeout = int(getattr(rq_job, "timeout"))
             if timeout > 0:
                 return timeout
-        except (AttributeError, TypeError, ValueError):
+        except AttributeError, TypeError, ValueError:
             pass
         except Exception:  # noqa: BLE001 — Redis lookup is best-effort
             logger.debug(

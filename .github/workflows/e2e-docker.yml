@@ -24,7 +24,7 @@ on:
         type: string
         default: both
       netbox_image:
-        description: "Override NetBox image (e.g. netboxcommunity/netbox:v4.6.0). Empty = workflow default."
+        description: "Override NetBox image (e.g. netboxcommunity/netbox:v4.7.0-5.1.0). Empty = workflow default."
         required: false
         type: string
         default: ""
@@ -167,7 +167,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
-          python-version: "3.13"
+          python-version: "3.14"
       - name: Install admission dependency
         run: python -m pip install 'packaging==26.0'
       - name: Admit exact selected package and image inputs
@@ -204,7 +204,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
-          python-version: "3.13"
+          python-version: "3.14"
           cache: "pip"
 
       - name: Install test dependencies

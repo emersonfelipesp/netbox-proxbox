@@ -93,7 +93,7 @@ def _render_response_body(resp: ApiResponse, fmt: OutputFormat) -> None:
     """Render a response only after applying its configured-secret redaction."""
     try:
         parsed = resp.json_data()
-    except (json.JSONDecodeError, ValueError):
+    except json.JSONDecodeError, ValueError:
         console.print(resp.text_for_output(), markup=False)
         return
     if fmt == OutputFormat.JSON:

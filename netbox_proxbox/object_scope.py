@@ -46,7 +46,7 @@ def _positive_pk(value: object) -> int | None:
         return None
     try:
         parsed = int(value)  # type: ignore[call-overload]
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
     return parsed if parsed > 0 else None
 
@@ -74,7 +74,7 @@ def _cached(obj: object, attribute: str, compute: Callable[[], bool]) -> bool:
     result = compute()
     try:
         setattr(obj, attribute, result)
-    except (AttributeError, TypeError):
+    except AttributeError, TypeError:
         pass
     return result
 

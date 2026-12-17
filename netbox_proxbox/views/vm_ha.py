@@ -35,7 +35,7 @@ def _extract_vmid(vm: VirtualMachine) -> int | None:
         return None
     try:
         return int(raw)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 

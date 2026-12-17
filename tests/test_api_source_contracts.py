@@ -975,7 +975,7 @@ def test_non_model_api_views_exist_and_extend_api_view():
                 base_node = _classdef(module, base_name)
                 if "APIView" in _bases(base_node):
                     return True
-            except (KeyError, AssertionError):
+            except KeyError, AssertionError:
                 pass
         return False
 
@@ -1002,7 +1002,7 @@ def test_non_model_api_views_define_get_method():
                 base_node = _classdef(module, base_name)
                 if method in _class_methods(base_node):
                     return True
-            except (KeyError, AssertionError):
+            except KeyError, AssertionError:
                 pass
         return False
 
@@ -1051,7 +1051,7 @@ def test_resource_views_use_is_authenticated_or_login_not_required():
                 perms = _find_permission_classes_value(base_node)
                 if perms is not None:
                     return perms
-            except (KeyError, AssertionError):
+            except KeyError, AssertionError:
                 pass
         return None
 

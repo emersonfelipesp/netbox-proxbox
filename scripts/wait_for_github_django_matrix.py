@@ -48,15 +48,10 @@ WORKFLOW_CONTENT_PATH = f"{REPOSITORY_PREFIX}/contents/{WORKFLOW_PATH}"
 
 # Workflow edits must land first. Update this digest only in a separate reviewed
 # change after independently verifying the landed blob and exact expected job set.
-PINNED_WORKFLOW_BLOB_SHA = "6956594dc58a5d23dd3cd5bf888b41dad237ef1d"
+PINNED_WORKFLOW_BLOB_SHA = "2fb6dee62a3c51846ff3c843786a6b3ad8a95759"
 EXPECTED_JOB_NAMES = frozenset(
     {
-        "Django v4.5.8 pdm=false profile=base",
-        "Django v4.5.10 pdm=false profile=base",
-        "Django v4.6.0 pdm=false profile=base",
-        "Django v4.6.6 pdm=false profile=base",
         "Django v4.7.0 pdm=false profile=base",
-        "Django v4.6.6 pdm=true profile=base",
         "Django v4.7.0 pdm=false profile=all-companions",
         "Django matrix complete",
     }
@@ -455,7 +450,7 @@ class GitHubApiClient:
             _set_stream_timeout(response, min(remaining, MAX_READ_SLICE_SECONDS))
             try:
                 chunk = read(min(READ_CHUNK_BYTES, max_bytes + 1 - len(body)))
-            except (TimeoutError, socket.timeout):
+            except TimeoutError, socket.timeout:
                 continue
             self.deadline.check("response reading")
             if not chunk:
@@ -556,7 +551,7 @@ class GitHubApiClient:
                     self._handle_http_error(exc)
                 finally:
                     exc.close()
-            except (URLError, TimeoutError, socket.timeout, OSError):
+            except URLError, TimeoutError, socket.timeout, OSError:
                 self.deadline.sleep_for(RETRY_DELAY_SECONDS, "GitHub API retry")
             finally:
                 if response is not None:

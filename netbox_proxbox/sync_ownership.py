@@ -19,7 +19,7 @@ def _normalized_job_data(job: Job) -> dict:
     elif isinstance(raw_data, str):
         try:
             data = json.loads(raw_data) if raw_data else {}
-        except (json.JSONDecodeError, TypeError):
+        except json.JSONDecodeError, TypeError:
             return {}
         return data if isinstance(data, dict) else {}
     else:
@@ -39,7 +39,7 @@ def _lock_job_for_update(job: Job) -> Job | None:
         return None
     try:
         return manager.select_for_update().get(pk=pk)
-    except (AttributeError, TypeError, ValueError):
+    except AttributeError, TypeError, ValueError:
         return None
 
 
@@ -73,7 +73,7 @@ def _claim_rq_sync_ownership(job: Job) -> bool:
             if claimed:
                 job.data = locked_job.data
             return claimed
-    except (ImportError, RuntimeError, AttributeError):
+    except ImportError, RuntimeError, AttributeError:
         return _claim_on_job_instance(job)
 
 

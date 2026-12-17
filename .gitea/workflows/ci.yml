@@ -81,13 +81,12 @@ jobs:
         shell: bash
         run: bash ci/clean-generated-workspace.sh startup
 
-      - name: Bootstrap pinned uv and CPython 3.13.14
+      - name: Bootstrap pinned uv and CPython 3.14.7
         shell: bash
         run: |
           set -euo pipefail
           RUNNER_TEMP="${RUNNER_TEMP:-$(mktemp -d)}"
           BOOTSTRAP_ROOT="${RUNNER_TEMP}/uv-bootstrap"
-          UV_PYTHON_INSTALL_DIR="${RUNNER_TEMP}/uv-python"
           UV_ARCHIVE="${RUNNER_TEMP}/uv-x86_64-unknown-linux-gnu.tar.gz"
           UV_URL="https://releases.astral.sh/github/uv/releases/download/0.11.28/uv-x86_64-unknown-linux-gnu.tar.gz"
           UV_SHA256="e490a6464492183c5d4534a5527fb4440f7f2bb2f228162ad7e4afe076dc0224"
@@ -104,12 +103,15 @@ jobs:
             uv-x86_64-unknown-linux-gnu/uv
           chmod 0755 "${BOOTSTRAP_ROOT}/uv"
           test "$("${BOOTSTRAP_ROOT}/uv" --version | cut -d' ' -f1-2)" = "uv 0.11.28"
-          # --no-bin prevents an untracked python3.13 symlink under the
+          # --no-bin prevents an untracked python3.14 symlink under the
           # workspace HOME. Keep the managed interpreter in runner scratch.
-          UV_PYTHON_DOWNLOADS=automatic UV_PYTHON_INSTALL_DIR="${UV_PYTHON_INSTALL_DIR}" \
-            "${BOOTSTRAP_ROOT}/uv" python install --no-bin 3.13.14
+          manifest=ci/python-downloads.json
+          echo "1f6f161e587ce4fe0338f96feb75dff770e8a8daeecdb0f884e29e1841c4e700  $manifest" | sha256sum -c -
+          UV_PYTHON_INSTALL_DIR="$(mktemp -d "$RUNNER_TEMP/python314.XXXXXX")"
           export UV_PYTHON_INSTALL_DIR
-          PYTHON_BIN="$("${BOOTSTRAP_ROOT}/uv" python find 3.13.14)"
+          UV_PYTHON_DOWNLOADS=manual "${BOOTSTRAP_ROOT}/uv" python install --no-bin --python-downloads-json-url "$manifest" 3.14.7
+          PYTHON_BIN="$("${BOOTSTRAP_ROOT}/uv" python find --managed-python --resolve-links --python-downloads-json-url "$manifest" 3.14.7)"
+          echo "4f43b25b39a5db0144b949fef5587aac333be2f4ae5f793a479ccb424cf7c22f  $PYTHON_BIN" | sha256sum -c -
           case "${PYTHON_BIN}" in
             "${UV_PYTHON_INSTALL_DIR}"/*) ;;
             *) echo "Unexpected interpreter location: ${PYTHON_BIN}" >&2; exit 1 ;;
@@ -118,9 +120,10 @@ jobs:
           import platform
           import sys
 
-          assert sys.version_info[:3] == (3, 13, 14)
+          assert sys.version_info[:3] == (3, 14, 7)
           assert platform.python_implementation() == "CPython"
           PY
+          echo "UV_PYTHON=$PYTHON_BIN" >> "$GITHUB_ENV"
           echo "UV_BIN=${BOOTSTRAP_ROOT}/uv" >> "${GITHUB_ENV}"
           echo "UV_PYTHON_INSTALL_DIR=${UV_PYTHON_INSTALL_DIR}" >> "${GITHUB_ENV}"
 
@@ -139,7 +142,7 @@ jobs:
           printf 'runner_capacity available_kib=%s required_kib=%s\n' \
             "$available_kib" "$required_kib"
           test "$available_kib" -ge "$required_kib"
-          "${UV_BIN}" venv --python 3.13.14 .venv
+          "${UV_BIN}" venv --python "$UV_PYTHON" .venv
           # The optional `dev` extra owns lint/type tools. The dependency-group
           # named `dev` owns MkDocs and belongs only in docs-and-package.
           "${UV_BIN}" sync --no-dev --extra test --extra dev --extra cli --extra e2e --locked
@@ -202,13 +205,12 @@ jobs:
         shell: bash
         run: bash ci/clean-generated-workspace.sh startup
 
-      - name: Bootstrap pinned uv and CPython 3.13.14
+      - name: Bootstrap pinned uv and CPython 3.14.7
         shell: bash
         run: |
           set -euo pipefail
           RUNNER_TEMP="${RUNNER_TEMP:-$(mktemp -d)}"
           BOOTSTRAP_ROOT="${RUNNER_TEMP}/uv-bootstrap"
-          UV_PYTHON_INSTALL_DIR="${RUNNER_TEMP}/uv-python"
           UV_ARCHIVE="${RUNNER_TEMP}/uv-x86_64-unknown-linux-gnu.tar.gz"
           UV_URL="https://releases.astral.sh/github/uv/releases/download/0.11.28/uv-x86_64-unknown-linux-gnu.tar.gz"
           UV_SHA256="e490a6464492183c5d4534a5527fb4440f7f2bb2f228162ad7e4afe076dc0224"
@@ -225,12 +227,15 @@ jobs:
             uv-x86_64-unknown-linux-gnu/uv
           chmod 0755 "${BOOTSTRAP_ROOT}/uv"
           test "$("${BOOTSTRAP_ROOT}/uv" --version | cut -d' ' -f1-2)" = "uv 0.11.28"
-          # --no-bin prevents an untracked python3.13 symlink under the
+          # --no-bin prevents an untracked python3.14 symlink under the
           # workspace HOME. Keep the managed interpreter in runner scratch.
-          UV_PYTHON_DOWNLOADS=automatic UV_PYTHON_INSTALL_DIR="${UV_PYTHON_INSTALL_DIR}" \
-            "${BOOTSTRAP_ROOT}/uv" python install --no-bin 3.13.14
+          manifest=ci/python-downloads.json
+          echo "1f6f161e587ce4fe0338f96feb75dff770e8a8daeecdb0f884e29e1841c4e700  $manifest" | sha256sum -c -
+          UV_PYTHON_INSTALL_DIR="$(mktemp -d "$RUNNER_TEMP/python314.XXXXXX")"
           export UV_PYTHON_INSTALL_DIR
-          PYTHON_BIN="$("${BOOTSTRAP_ROOT}/uv" python find 3.13.14)"
+          UV_PYTHON_DOWNLOADS=manual "${BOOTSTRAP_ROOT}/uv" python install --no-bin --python-downloads-json-url "$manifest" 3.14.7
+          PYTHON_BIN="$("${BOOTSTRAP_ROOT}/uv" python find --managed-python --resolve-links --python-downloads-json-url "$manifest" 3.14.7)"
+          echo "4f43b25b39a5db0144b949fef5587aac333be2f4ae5f793a479ccb424cf7c22f  $PYTHON_BIN" | sha256sum -c -
           case "${PYTHON_BIN}" in
             "${UV_PYTHON_INSTALL_DIR}"/*) ;;
             *) echo "Unexpected interpreter location: ${PYTHON_BIN}" >&2; exit 1 ;;
@@ -239,9 +244,10 @@ jobs:
           import platform
           import sys
 
-          assert sys.version_info[:3] == (3, 13, 14)
+          assert sys.version_info[:3] == (3, 14, 7)
           assert platform.python_implementation() == "CPython"
           PY
+          echo "UV_PYTHON=$PYTHON_BIN" >> "$GITHUB_ENV"
           echo "UV_BIN=${BOOTSTRAP_ROOT}/uv" >> "${GITHUB_ENV}"
           echo "UV_PYTHON_INSTALL_DIR=${UV_PYTHON_INSTALL_DIR}" >> "${GITHUB_ENV}"
 
@@ -256,7 +262,7 @@ jobs:
           printf 'runner_capacity available_kib=%s required_kib=%s\n' \
             "$available_kib" "$required_kib"
           test "$available_kib" -ge "$required_kib"
-          "${UV_BIN}" venv --python 3.13.14 .venv
+          "${UV_BIN}" venv --python "$UV_PYTHON" .venv
           "${UV_BIN}" sync --group dev --group publish --locked
 
       - name: Build strict documentation
@@ -306,13 +312,12 @@ jobs:
         shell: bash
         run: bash ci/clean-generated-workspace.sh startup
 
-      - name: Bootstrap pinned uv and CPython 3.13.14
+      - name: Bootstrap pinned uv and CPython 3.14.7
         shell: bash
         run: |
           set -euo pipefail
           RUNNER_TEMP="${RUNNER_TEMP:-$(mktemp -d)}"
           BOOTSTRAP_ROOT="${RUNNER_TEMP}/uv-bootstrap"
-          UV_PYTHON_INSTALL_DIR="${RUNNER_TEMP}/uv-python"
           UV_ARCHIVE="${RUNNER_TEMP}/uv-x86_64-unknown-linux-gnu.tar.gz"
           UV_URL="https://releases.astral.sh/github/uv/releases/download/0.11.28/uv-x86_64-unknown-linux-gnu.tar.gz"
           UV_SHA256="e490a6464492183c5d4534a5527fb4440f7f2bb2f228162ad7e4afe076dc0224"
@@ -329,12 +334,15 @@ jobs:
             uv-x86_64-unknown-linux-gnu/uv
           chmod 0755 "${BOOTSTRAP_ROOT}/uv"
           test "$("${BOOTSTRAP_ROOT}/uv" --version | cut -d' ' -f1-2)" = "uv 0.11.28"
-          # --no-bin prevents an untracked python3.13 symlink under the
+          # --no-bin prevents an untracked python3.14 symlink under the
           # workspace HOME. Keep the managed interpreter in runner scratch.
-          UV_PYTHON_DOWNLOADS=automatic UV_PYTHON_INSTALL_DIR="${UV_PYTHON_INSTALL_DIR}" \
-            "${BOOTSTRAP_ROOT}/uv" python install --no-bin 3.13.14
+          manifest=ci/python-downloads.json
+          echo "1f6f161e587ce4fe0338f96feb75dff770e8a8daeecdb0f884e29e1841c4e700  $manifest" | sha256sum -c -
+          UV_PYTHON_INSTALL_DIR="$(mktemp -d "$RUNNER_TEMP/python314.XXXXXX")"
           export UV_PYTHON_INSTALL_DIR
-          PYTHON_BIN="$("${BOOTSTRAP_ROOT}/uv" python find 3.13.14)"
+          UV_PYTHON_DOWNLOADS=manual "${BOOTSTRAP_ROOT}/uv" python install --no-bin --python-downloads-json-url "$manifest" 3.14.7
+          PYTHON_BIN="$("${BOOTSTRAP_ROOT}/uv" python find --managed-python --resolve-links --python-downloads-json-url "$manifest" 3.14.7)"
+          echo "4f43b25b39a5db0144b949fef5587aac333be2f4ae5f793a479ccb424cf7c22f  $PYTHON_BIN" | sha256sum -c -
           case "${PYTHON_BIN}" in
             "${UV_PYTHON_INSTALL_DIR}"/*) ;;
             *) echo "Unexpected interpreter location: ${PYTHON_BIN}" >&2; exit 1 ;;
@@ -343,9 +351,10 @@ jobs:
           import platform
           import sys
 
-          assert sys.version_info[:3] == (3, 13, 14)
+          assert sys.version_info[:3] == (3, 14, 7)
           assert platform.python_implementation() == "CPython"
           PY
+          echo "UV_PYTHON=$PYTHON_BIN" >> "$GITHUB_ENV"
           echo "UV_BIN=${BOOTSTRAP_ROOT}/uv" >> "${GITHUB_ENV}"
           echo "UV_PYTHON_INSTALL_DIR=${UV_PYTHON_INSTALL_DIR}" >> "${GITHUB_ENV}"
 
@@ -360,7 +369,7 @@ jobs:
           printf 'runner_capacity available_kib=%s required_kib=%s\n' \
             "$available_kib" "$required_kib"
           test "$available_kib" -ge "$required_kib"
-          "${UV_BIN}" venv --python 3.13.14 .venv
+          "${UV_BIN}" venv --python "$UV_PYTHON" .venv
           "${UV_BIN}" pip install --python .venv --refresh --resolution highest \
             -e ".[test,e2e,cli]"
 

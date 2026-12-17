@@ -91,16 +91,16 @@ DOCS_SCREENSHOTS_WORKFLOW_PATH = (
 )
 DJANGO_TESTS_WORKFLOW_PATH = REPO_ROOT / ".github" / "workflows" / "django-tests.yml"
 COMPOSED_PROJECT_INPUT_PATH = (
-    REPO_ROOT / "ci" / "netbox-requirements" / "netbox-proxbox-test-py313.in"
+    REPO_ROOT / "ci" / "netbox-requirements" / "netbox-proxbox-test-py314.in"
 )
 COMPOSED_PDM_INPUT_PATH = (
-    REPO_ROOT / "ci" / "netbox-requirements" / "netbox-pdm-3408441672bf-py313.in"
+    REPO_ROOT / "ci" / "netbox-requirements" / "netbox-pdm-3408441672bf-py314.in"
 )
 COMPOSED_ALL_COMPANIONS_INPUT_PATH = (
-    REPO_ROOT / "ci" / "netbox-requirements" / "netbox-all-companions-py313.in"
+    REPO_ROOT / "ci" / "netbox-requirements" / "netbox-all-companions-py314.in"
 )
 COMPOSED_OPENBAO_INPUT_PATH = (
-    REPO_ROOT / "ci" / "netbox-requirements" / "netbox-openbao-58677ef-py313.in"
+    REPO_ROOT / "ci" / "netbox-requirements" / "netbox-openbao-58677ef-py314.in"
 )
 PAGE_COVERAGE_WORKFLOW_PATH = REPO_ROOT / ".github" / "workflows" / "page-coverage.yml"
 CERTIFICATION_PATH = REPO_ROOT / "CERTIFICATION.md"
@@ -112,7 +112,7 @@ CURRENT_RELEASE_VERSION = "0.0.34.post3"
 CURRENT_PACKAGE_VERSION = "0.0.34.post3"
 CURRENT_BACKEND_REQUIREMENT = "proxbox-api 0.0.36.post1 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired)"
 PROXBOX_API_WORKFLOW_DEFAULT_VERSION = "0.0.36.post1"
-CURRENT_NETBOX_MIN_VERSION = "4.5.8"
+CURRENT_NETBOX_MIN_VERSION = "4.7.0"
 # Ceiling of the backward-compatible stable tier: the whole NetBox 4.7 series.
 CURRENT_NETBOX_STABLE_MAX_VERSION = "4.7.99"
 CURRENT_NETBOX_MAX_VERSION = "4.7.99"
@@ -120,16 +120,16 @@ CURRENT_NETBOX_EXPERIMENTAL_TAG = "pre-release"
 CURRENT_NETBOX_SUPPORT_LABEL = "4.5.8-4.7.0 GA"
 
 
-def test_active_packages_require_python_313() -> None:
+def test_active_packages_require_python_314() -> None:
     root_project = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text())
     scheduler_project = tomllib.loads(
         (REPO_ROOT / "proxbox_scheduler" / "pyproject.toml").read_text()
     )
 
-    assert root_project["project"]["requires-python"] == ">=3.13"
-    assert scheduler_project["project"]["requires-python"] == ">=3.13"
-    assert root_project["tool"]["ruff"]["target-version"] == "py313"
-    assert scheduler_project["tool"]["ruff"]["target-version"] == "py313"
+    assert root_project["project"]["requires-python"] == ">=3.14"
+    assert scheduler_project["project"]["requires-python"] == ">=3.14"
+    assert root_project["tool"]["ruff"]["target-version"] == "py314"
+    assert scheduler_project["tool"]["ruff"]["target-version"] == "py314"
     assert (
         "Programming Language :: Python :: 3.12"
         not in root_project["project"]["classifiers"]
@@ -137,8 +137,8 @@ def test_active_packages_require_python_313() -> None:
 
     scheduler_dockerfile = (REPO_ROOT / "proxbox_scheduler" / "Dockerfile").read_text()
     pinned_base = (
-        "python:3.13-slim@sha256:"
-        "168d3a5d10f2152f8e8d77b6843ac82c22a846cfefeef7afdf9aa630404e82a7"
+        "python:3.14-slim@sha256:"
+        "03d49e06b761277805c529646a538515c22d7b1e2240fc62b704b0e027a2ae2e"
     )
     assert scheduler_dockerfile.count(pinned_base) == 2
 
@@ -151,82 +151,11 @@ LATEST_CERTIFIED_NETBOX_IMAGE = (
 )
 LATEST_CANDIDATE_NETBOX_VERSION = "4.7.0"
 LATEST_CANDIDATE_NETBOX_IMAGE = LATEST_CERTIFIED_NETBOX_IMAGE
-SUPPORTED_NETBOX_IMAGE_TAGS = (
-    "netboxcommunity/netbox:v4.6.0",
-    "netboxcommunity/netbox:v4.6.1",
-    "netboxcommunity/netbox:v4.6.2",
-    "netboxcommunity/netbox:v4.6.3",
-    "netboxcommunity/netbox:v4.6.4",
-    "netboxcommunity/netbox:v4.6.5",
-    "netboxcommunity/netbox:v4.6.6",
-    LATEST_CERTIFIED_NETBOX_IMAGE,
-)
+SUPPORTED_NETBOX_IMAGE_TAGS = (LATEST_CERTIFIED_NETBOX_IMAGE,)
 E2E_DEFAULT_INSTALL_SOURCES = ("local", "pypi", "container")
 E2E_EXPLICIT_INSTALL_SOURCES = (*E2E_DEFAULT_INSTALL_SOURCES, "testpypi")
-DJANGO_TESTED_NETBOX_TAGS = (
-    "v4.5.8",
-    "v4.5.10",
-    "v4.6.0",
-    "v4.6.6",
-    "v4.7.0",
-)
+DJANGO_TESTED_NETBOX_TAGS = ("v4.7.0",)
 DJANGO_TESTED_NETBOX_ROWS = (
-    {
-        "netbox": "v4.5.8",
-        "pdm": False,
-        "profile": "base",
-        "netbox_ref": "75e1b86613792458b4d4c8d0cbbfc94df16cfaaf",
-        "netbox_version": "4.5.8",
-        "netbox_designation": "",
-        "netbox_requirements_sha256": (
-            "646c5bb635d5b9b126c6af4d56664dfde461608bdcaa8a65c1735ac5d8ddde9b"
-        ),
-        "netbox_input_sha256": "4f521b3602fb88aee82df329627aef2e37e73ab199bc71636020dc330cce2911",
-        "netbox_lock": "ci/netbox-requirements/v4.5.8-py313-linux-x86_64.txt",
-        "netbox_lock_sha256": "c0546e4234ec3a80c8f2f1b5c6e8cb78aba14db89f99e8d65b1962b9aa8230ee",
-    },
-    {
-        "netbox": "v4.5.10",
-        "pdm": False,
-        "profile": "base",
-        "netbox_ref": "b78bd713294564e0421c36c936a909e64da04b8d",
-        "netbox_version": "4.5.10",
-        "netbox_designation": "",
-        "netbox_requirements_sha256": (
-            "d68f08fb6167317174be89cda3045ee0e2fa34dd6e18ce19db2a31cf31a26e6f"
-        ),
-        "netbox_input_sha256": "1330408050544316e4d22f1308213274e5d25da152a9f5718bdd0838277cb085",
-        "netbox_lock": "ci/netbox-requirements/v4.5.10-py313-linux-x86_64.txt",
-        "netbox_lock_sha256": "9eddd052b23d5f9e2ce78a2caecad02ea53522df749ac5e1928aed27c2429710",
-    },
-    {
-        "netbox": "v4.6.0",
-        "pdm": False,
-        "profile": "base",
-        "netbox_ref": "00791344e68213bde942218283dce03cc3941c30",
-        "netbox_version": "4.6.0",
-        "netbox_designation": "",
-        "netbox_requirements_sha256": (
-            "0d88cea37b413f22953ead2c2c341c82fe7a5e5d8a01f42632288676db8d66b6"
-        ),
-        "netbox_input_sha256": "6340efc2f529582eaa08e834f9dfb7b39005dcf7714c42dbfe534788328608ce",
-        "netbox_lock": "ci/netbox-requirements/v4.6.0-py313-linux-x86_64.txt",
-        "netbox_lock_sha256": "cedf1201e7bd19afb44f07d966d695adf55ad5f33dfd6fe941713878a5823a3a",
-    },
-    {
-        "netbox": "v4.6.6",
-        "pdm": False,
-        "profile": "base",
-        "netbox_ref": "fb8c455ba61b57119a70670612dfdd05e8438b10",
-        "netbox_version": "4.6.6",
-        "netbox_designation": "",
-        "netbox_requirements_sha256": (
-            "25eb62e54362568599c7701a528a7ac24dbe0400d5311fc496eab866bd6174b9"
-        ),
-        "netbox_input_sha256": "69affed022354777752d55869d8b345a91064f15acc87daeb0defc39232289ca",
-        "netbox_lock": "ci/netbox-requirements/v4.6.6-py313-linux-x86_64.txt",
-        "netbox_lock_sha256": "094335f1baf9c263ab4ca6492ba5a06de67a59e66a5afa8713bda572c8c62f92",
-    },
     {
         "netbox": "v4.7.0",
         "pdm": False,
@@ -238,22 +167,8 @@ DJANGO_TESTED_NETBOX_ROWS = (
             "61589a94b25149765d230d3f33597326c3987faae7cbc20aae4c49e825c2b582"
         ),
         "netbox_input_sha256": "5d79acb19a8ef6e7a31d58764adeebdd1095f1ef2931a5558c904b5f349e7e4c",
-        "netbox_lock": "ci/netbox-requirements/v4.7.0-py313-linux-x86_64.txt",
-        "netbox_lock_sha256": "b91abbc7fec7e5e310aabacf2ef29c8be8c69b83bc58848d0f4ca5646843999d",
-    },
-    {
-        "netbox": "v4.6.6",
-        "pdm": True,
-        "profile": "base",
-        "netbox_ref": "fb8c455ba61b57119a70670612dfdd05e8438b10",
-        "netbox_version": "4.6.6",
-        "netbox_designation": "",
-        "netbox_requirements_sha256": (
-            "25eb62e54362568599c7701a528a7ac24dbe0400d5311fc496eab866bd6174b9"
-        ),
-        "netbox_input_sha256": "69affed022354777752d55869d8b345a91064f15acc87daeb0defc39232289ca",
-        "netbox_lock": "ci/netbox-requirements/v4.6.6-pdm-3408441672bf-py313-linux-x86_64.txt",
-        "netbox_lock_sha256": "ab675f3e3852c9541fa30ae48214c49909c11829c1f78adf7c2f8a9195e695af",
+        "netbox_lock": "ci/netbox-requirements/v4.7.0-py314-linux-x86_64.txt",
+        "netbox_lock_sha256": "d109c47d9575e23250ce2dda961fccd14749ddc4066d4ca938570356b32aab16",
     },
     {
         "netbox": "v4.7.0",
@@ -267,9 +182,9 @@ DJANGO_TESTED_NETBOX_ROWS = (
             "61589a94b25149765d230d3f33597326c3987faae7cbc20aae4c49e825c2b582"
         ),
         "netbox_input_sha256": "5d79acb19a8ef6e7a31d58764adeebdd1095f1ef2931a5558c904b5f349e7e4c",
-        "netbox_lock": "ci/netbox-requirements/v4.7.0-all-companions-py313-linux-x86_64.txt",
+        "netbox_lock": "ci/netbox-requirements/v4.7.0-all-companions-py314-linux-x86_64.txt",
         "netbox_lock_sha256": (
-            "58e5f0ea369a063fcfa9812bcd6eb6b718788816bc3afa73ef5f4b6f797572aa"
+            "564227e0d12a27c13e31e9d553f6dc02221e5343a39e14b1f896b2d9f64d6c43"
         ),
         "pdm_ref": "c96b425b69677107635749860e240576e91041ee",
         "ceph_ref": "227f386148219522476423a85156a72ab215ece5",
@@ -656,7 +571,7 @@ def test_django_netbox_locks_match_reviewed_security_inputs():
     unique_rows = {row["netbox_lock"]: row for row in DJANGO_TESTED_NETBOX_ROWS}
     for row in unique_rows.values():
         lock_path = REPO_ROOT / row["netbox_lock"]
-        input_path = lock_path.parent / (f"{row['netbox']}-py313-linux-x86_64.in")
+        input_path = lock_path.parent / (f"{row['netbox']}-py314-linux-x86_64.in")
         assert input_path.is_file(), f"missing reviewed matrix input: {input_path}"
         assert lock_path.is_file(), f"missing generated dependency lock: {lock_path}"
         assert (
@@ -706,8 +621,11 @@ def test_pdm_composed_input_and_lock_pin_companion_runtime_metadata():
     assert "setuptools>=84.1.0" in pdm_input
     assert "wheel" in pdm_input
     assert "proxmox-sdk>=0.0.12" in pdm_input
-    [pdm_row] = [row for row in DJANGO_TESTED_NETBOX_ROWS if row["pdm"]]
-    pdm_lock = _read(REPO_ROOT / pdm_row["netbox_lock"])
+    # Retain provenance checks for the archived standalone PDM lock.
+    pdm_lock = _read(
+        REPO_ROOT
+        / "ci/netbox-requirements/v4.6.6-pdm-3408441672bf-py314-linux-x86_64.txt"
+    )
     assert "proxmox-sdk==" in pdm_lock
 
 
@@ -761,7 +679,7 @@ def test_django_tests_pin_reviewed_execution_inputs():
         "uses: astral-sh/setup-uv@11f9893b081a58869d3b5fccaea48c9e9e46f990" in workflow
     )
     assert 'version: "0.11.28"' in workflow
-    assert 'python-version: "3.13.14"' in workflow
+    assert 'python-version: "3.14.3"' in workflow
     assert "postgres:16-alpine@sha256:cf78e766" in workflow
     assert "redis:7-alpine@sha256:ff02b58f" in workflow
 
@@ -824,13 +742,13 @@ def test_django_tests_keep_openbao_suites_outside_public_ci():
     assert COMPOSED_OPENBAO_INPUT_PATH.is_file()
     assert (
         REPO_ROOT
-        / "ci/netbox-requirements/v4.7.0-openbao-58677ef-py313-linux-x86_64.txt"
+        / "ci/netbox-requirements/v4.7.0-openbao-58677ef-py314-linux-x86_64.txt"
     ).is_file()
 
 
 def test_django_tests_pin_source_identity_proof():
     workflow = _read(DJANGO_TESTS_WORKFLOW_PATH)
-    assert "uv venv --python 3.13.14" in workflow
+    assert "uv venv --python 3.14.3" in workflow
     assert "Verify exact NetBox source identity" in workflow
     assert "git -C netbox rev-parse HEAD" in workflow
     assert "refs/tags/$EXPECTED_NETBOX_TAG:refs/tags/$EXPECTED_NETBOX_TAG" in workflow
@@ -1022,7 +940,7 @@ def test_django_tests_verify_composed_dependency_artifact_checksums():
         ),
         "targets_present": (
             '"$EXPECTED_REQUIREMENTS_SHA256" netbox/requirements.txt' in verify_run,
-            'input_path="ci/netbox-requirements/${EXPECTED_NETBOX_TAG}-py313-linux-x86_64.in"'
+            'input_path="ci/netbox-requirements/${EXPECTED_NETBOX_TAG}-py314-linux-x86_64.in"'
             in verify_run,
             '"$EXPECTED_INPUT_SHA256" "netbox-proxbox/$input_path"' in verify_run,
             '"$EXPECTED_LOCK_SHA256" "netbox-proxbox/$EXPECTED_NETBOX_LOCK"'
@@ -1031,7 +949,7 @@ def test_django_tests_verify_composed_dependency_artifact_checksums():
             '"$EXPECTED_PDM_INPUT_SHA256"' in verify_run,
             '"$EXPECTED_PDM_PYPROJECT_SHA256" netbox-pdm/pyproject.toml' in verify_run,
             '"$EXPECTED_ALL_COMPANIONS_INPUT_SHA256"' in verify_run,
-            "netbox-all-companions-py313.in" in verify_run,
+            "netbox-all-companions-py314.in" in verify_run,
         ),
     }
     assert observed_contract == {
@@ -1364,7 +1282,7 @@ def test_current_source_pairing_is_documented_in_primary_docs():
 
 def test_0_0_23_historical_compatibility_row_is_kept():
     historical_row = (
-        f">={CURRENT_NETBOX_MIN_VERSION}",
+        ">=4.5.8",
         "v0.0.23",
         "guest-VM-interface writer build / next release",
         "v0.0.10",
@@ -1375,7 +1293,7 @@ def test_0_0_23_historical_compatibility_row_is_kept():
 
     compatibility_row = (
         "v0.0.23",
-        f">={CURRENT_NETBOX_MIN_VERSION}",
+        ">=4.5.8",
         ">=3.12",
         "guest-VM-interface writer build / next release",
         "v0.0.10",
@@ -1390,7 +1308,7 @@ def test_llms_index_identifies_current_plugin_version() -> None:
 
 def test_previous_release_compatibility_row_matches_release_notes():
     previous_row = (
-        f">={CURRENT_NETBOX_MIN_VERSION}",
+        ">=4.5.8",
         f"v{PREVIOUS_PLUGIN_VERSION}",
         f"v{PREVIOUS_PROXBOX_API_VERSION}",
         "v0.0.10",

@@ -472,7 +472,7 @@ def _user_can_read_runtime_secret(user: object, *, settings_pk: int | None) -> b
             .filter(pk=settings_pk)
             .exists()
         )
-    except (DatabaseError, ObjectDoesNotExist):
+    except DatabaseError, ObjectDoesNotExist:
         return False
 
 

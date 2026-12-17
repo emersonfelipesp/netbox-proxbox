@@ -35,7 +35,7 @@ def _endpoint_id_for_vm(vm: object) -> int | None:
         return None
     try:
         from netbox_proxbox.models import ProxmoxCluster
-    except (ImportError, RuntimeError):
+    except ImportError, RuntimeError:
         return None
     proxmox_cluster = ProxmoxCluster.objects.filter(netbox_cluster=cluster).first()
     if proxmox_cluster is None:
@@ -70,7 +70,7 @@ def maybe_assign_tenant_from_regex(
     name = getattr(vm, "name", "") or ""
     try:
         from tenancy.models import Tenant
-    except (ImportError, RuntimeError):
+    except ImportError, RuntimeError:
         return False
     for rule in rules:
         pattern = rule.get("pattern") if isinstance(rule, dict) else None
@@ -143,7 +143,7 @@ def maybe_assign_tenant_from_tags(
     try:
         from extras.models import Tag
         from tenancy.models import Tenant, TenantGroup
-    except (ImportError, RuntimeError):
+    except ImportError, RuntimeError:
         return False
 
     name = getattr(vm, "name", "") or ""

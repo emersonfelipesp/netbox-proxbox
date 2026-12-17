@@ -194,7 +194,7 @@ def _normalize_endpoint_id(value: object) -> int | str | None:
         return None
     try:
         return int(str(value))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return str(value)
 
 
@@ -204,7 +204,7 @@ def _coerce_runtime_seconds(value: object) -> float | None:
         return None
     try:
         return round(float(value), 3)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 
@@ -214,7 +214,7 @@ def _endpoint_name_map(endpoint_ids: set[int | str]) -> dict[str, str]:
     for endpoint_id in endpoint_ids:
         try:
             numeric_ids.append(int(str(endpoint_id)))
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             continue
 
     names: dict[str, str] = {}
@@ -404,7 +404,7 @@ def _failed_batch_object_detail(batch_result: dict[str, object]) -> str:
                 continue
             try:
                 status = int(item.get("status", 500))
-            except (TypeError, ValueError):
+            except TypeError, ValueError:
                 status = 500
             if status < 400:
                 continue
@@ -1255,7 +1255,7 @@ def _coerce_endpoint_ids(
             continue
         try:
             endpoint_ids.append(int(value))
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             if logger is not None and hasattr(logger, "warning"):
                 logger.warning(
                     "Skipping invalid Proxmox endpoint id %r during %s",
@@ -1309,7 +1309,7 @@ def service_monitoring_collection_due(
         interval_minutes = int(
             getattr(endpoint, "service_monitoring_interval_minutes", 5) or 5
         )
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         interval_minutes = 5
     interval_minutes = max(interval_minutes, 1)
 
@@ -1633,7 +1633,7 @@ def _effective_sync_job_timeout() -> float:
         timeout = getattr(rq_job, "timeout", None)
         if timeout is not None and float(timeout) > 0:
             return float(timeout)
-    except (ImportError, TypeError, ValueError):
+    except ImportError, TypeError, ValueError:
         pass
     return float(PROXBOX_SYNC_JOB_TIMEOUT)
 

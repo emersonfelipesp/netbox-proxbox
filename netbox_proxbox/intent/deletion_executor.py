@@ -53,7 +53,7 @@ def _stamp_executor_run_uuid(
         return False
     try:
         deletion_request.executor_run_uuid = uuid.UUID(str(value))
-    except (TypeError, ValueError, AttributeError):
+    except TypeError, ValueError, AttributeError:
         logger.warning("proxbox-api returned invalid executor run UUID: %r", value)
         return False
     return True

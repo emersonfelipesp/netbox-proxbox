@@ -88,7 +88,7 @@ class ProxmoxVMConfig(ProxboxLenientModel):
             return None
         try:
             return int(v)  # type: ignore[arg-type]
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return None
 
     @property
@@ -178,7 +178,7 @@ class ProxmoxResourceRecord(ProxboxLenientModel):
             return None
         try:
             return int(v)  # type: ignore[arg-type]
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return None
 
 

@@ -26,7 +26,7 @@ logger = logging.getLogger(__name__)
 
 try:
     from django.core.cache import cache as _django_cache
-except (ImportError, ModuleNotFoundError):  # pragma: no cover - lightweight stubs
+except ImportError, ModuleNotFoundError:  # pragma: no cover - lightweight stubs
     _django_cache = None
 
 DEPENDENT_SERVICES = ("netbox", "proxmox", "pbs")

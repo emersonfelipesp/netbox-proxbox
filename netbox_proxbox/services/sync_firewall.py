@@ -984,7 +984,7 @@ def sync_node_firewall(
                 continue
             try:
                 pos = int(pos_raw)
-            except (ValueError, TypeError):
+            except ValueError, TypeError:
                 logger.warning(
                     "Skipping node %r firewall rule with invalid pos=%r",
                     node_name,
@@ -994,7 +994,7 @@ def sync_node_firewall(
             enable_raw = raw.get("enable", 1)
             try:
                 enable = bool(int(enable_raw)) if enable_raw is not None else True
-            except (ValueError, TypeError):
+            except ValueError, TypeError:
                 logger.warning(
                     "Node %r firewall rule at pos=%s has invalid enable=%r; defaulting to enabled",
                     node_name,

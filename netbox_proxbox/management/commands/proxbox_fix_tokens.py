@@ -12,9 +12,13 @@ This command:
 
 from argparse import ArgumentParser
 from dataclasses import replace
+from typing import TYPE_CHECKING
 
 from django.core.exceptions import ValidationError
 from django.core.management.base import BaseCommand
+
+if TYPE_CHECKING:
+    from netbox_proxbox.models import FastAPIEndpoint
 
 
 class Command(BaseCommand):
@@ -32,6 +36,26 @@ class Command(BaseCommand):
                 "when the backend has no keys"
             ),
         )
+
+    def _write_endpoint_status(self, endpoint: FastAPIEndpoint) -> None:
+        """Display endpoint settings and token presence without exposing the key."""
+        self.stdout.write("")
+        self.stdout.write(f"FastAPIEndpoint ID: {endpoint.pk}")
+        self.stdout.write(f"  Name: {endpoint.name}")
+        self.stdout.write(f"  Domain: {endpoint.domain or '(none)'}")
+
+        if endpoint.ip_address:
+            self.stdout.write(f"  IP Address: {endpoint.ip_address.address}")
+        else:
+            self.stdout.write("  IP Address: (none)")
+
+        self.stdout.write(f"  Port: {endpoint.port}")
+        self.stdout.write(f"  Verify SSL: {endpoint.verify_ssl}")
+        self.stdout.write(f"  Enabled: {endpoint.enabled}")
+
+        token_status = "HAS TOKEN" if endpoint.token else "NO TOKEN"
+        token_style = self.style.SUCCESS if endpoint.token else self.style.ERROR
+        self.stdout.write(f"  Token: {token_style(token_status)}")
 
     def handle(self, *args: object, **options: object) -> None:
         """Handle handle."""
@@ -61,7 +85,7 @@ class Command(BaseCommand):
             )
             try:
                 endpoint.save(update_fields={"token_enc"})
-            except (ValidationError, ValueError, TypeError):
+            except ValidationError, ValueError, TypeError:
                 self.stdout.write(
                     self.style.ERROR(
                         "  Adoption: FAILED; the endpoint row was left unchanged"
@@ -90,23 +114,7 @@ class Command(BaseCommand):
         all_registered = True
 
         for endpoint in endpoints:
-            self.stdout.write("")
-            self.stdout.write(f"FastAPIEndpoint ID: {endpoint.pk}")
-            self.stdout.write(f"  Name: {endpoint.name}")
-            self.stdout.write(f"  Domain: {endpoint.domain or '(none)'}")
-
-            if endpoint.ip_address:
-                self.stdout.write(f"  IP Address: {endpoint.ip_address.address}")
-            else:
-                self.stdout.write("  IP Address: (none)")
-
-            self.stdout.write(f"  Port: {endpoint.port}")
-            self.stdout.write(f"  Verify SSL: {endpoint.verify_ssl}")
-            self.stdout.write(f"  Enabled: {endpoint.enabled}")
-
-            token_status = "HAS TOKEN" if endpoint.token else "NO TOKEN"
-            token_style = self.style.SUCCESS if endpoint.token else self.style.ERROR
-            self.stdout.write(f"  Token: {token_style(token_status)}")
+            self._write_endpoint_status(endpoint)
 
             if not endpoint.token:
                 all_registered = False

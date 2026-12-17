@@ -8,9 +8,7 @@ admitted by those bounds, and that Django's real check framework surfaces the
 experimental notice as a warning rather than an error.
 
 Run by ``.github/workflows/django-tests.yml`` across the whole NetBox matrix,
-so the same assertions are evaluated on every supported release — the 4.5.8 and
-4.6.x legs are the backward-compatibility evidence, and the ``v4.7.0-beta2`` leg
-is the experimental-support evidence.
+covering the base and all-companions profiles on NetBox 4.7.0.
 """
 
 from __future__ import annotations
@@ -201,8 +199,8 @@ def test_injecting_a_stable_release_produces_no_notice() -> None:
     from django.core.checks import run_checks
 
     class _Release:
-        version = "4.6.4"
-        full_version = "4.6.4"
+        version = "4.7.1"
+        full_version = "4.7.1"
         designation = None
 
     with patch.object(settings, "RELEASE", _Release()):

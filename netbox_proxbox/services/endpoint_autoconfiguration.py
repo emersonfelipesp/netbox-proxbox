@@ -192,7 +192,7 @@ def _is_proxbox_backend(base_url: str, verify_ssl: bool, client: HttpClient) -> 
         )
         identity_payload = identity.json()
         health_payload = health.json()
-    except (HttpError, TypeError, ValueError):
+    except HttpError, TypeError, ValueError:
         return False
     return bool(
         identity.status_code == 200

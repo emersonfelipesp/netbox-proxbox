@@ -173,7 +173,7 @@ def _detail_to_text(value: object) -> str:
         return value
     try:
         return json.dumps(value, default=str)
-    except (TypeError, ValueError):  # pragma: no cover - json.dumps is total here
+    except TypeError, ValueError:  # pragma: no cover - json.dumps is total here
         return str(value)
 
 

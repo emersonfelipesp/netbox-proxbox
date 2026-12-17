@@ -68,7 +68,7 @@ class VMTemplateSyncResult:
 def _endpoint_sync_mode(endpoint: ProxmoxEndpoint) -> str:
     try:
         return endpoint.effective_sync_mode("vm_template")
-    except (AttributeError, ValueError):
+    except AttributeError, ValueError:
         return SyncModeChoices.ALWAYS
 
 
@@ -77,7 +77,7 @@ def _coerce_int(value: object) -> int | None:
         return None
     try:
         return int(float(str(value)))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 

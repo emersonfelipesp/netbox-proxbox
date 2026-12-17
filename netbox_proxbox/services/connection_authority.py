@@ -171,7 +171,7 @@ def approved_connection_allows_secrets(endpoint: object) -> bool:
                 )
             )
         return True
-    except (DatabaseError, TypeError, ValueError):
+    except DatabaseError, TypeError, ValueError:
         return False
 
 

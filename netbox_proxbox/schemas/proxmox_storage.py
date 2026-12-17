@@ -72,7 +72,7 @@ class ProxmoxStorageRecord(ProxboxLenientModel):
             return None
         try:
             return int(v)  # type: ignore[arg-type]
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return None
 
     @property
@@ -151,5 +151,5 @@ class StorageContentRecord(ProxboxLenientModel):
             return None
         try:
             return int(v)  # type: ignore[arg-type]
-        except (TypeError, ValueError):
+        except TypeError, ValueError:
             return None

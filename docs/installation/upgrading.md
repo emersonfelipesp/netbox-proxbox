@@ -161,7 +161,7 @@ install a backend build containing that fix, or the next fixed backend release,
 before re-testing VM IP sync.
 
 
-> **Current source:** netbox-proxbox `0.0.34.post3` supports NetBox `4.5.8`-`4.7.99` stable, including v4.7.0 GA and later 4.7 patch releases. It requires proxbox-api 0.0.36.post1 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), deployed before the plugin, with proxmox-sdk 0.0.16.post3 and netbox-sdk 0.0.13. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
+> **Current source:** netbox-proxbox `0.0.34.post3` supports NetBox `4.7.0`-`4.7.99` stable, including v4.7.0 GA and later 4.7 patch releases. It requires proxbox-api 0.0.36.post1 (the latest backend release; the latest netbox-proxbox and proxbox-api releases are always paired), deployed before the plugin, with proxmox-sdk 0.0.16.post3 and netbox-sdk 0.0.13. The netbox-sdk dependency is REST-only and does not provide the semantic MCP bridge.
 
 
 ## Post-candidate validation boundary

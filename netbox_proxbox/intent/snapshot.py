@@ -43,7 +43,7 @@ def _int_or_none(value: Any) -> int | None:
         return None
     try:
         return int(round(float(value)))
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return None
 
 
@@ -63,7 +63,7 @@ def _related_all(vm: Any, relation_name: str) -> list[Any]:
         if callable(all_method):
             return list(all_method())
         return list(manager)
-    except (TypeError, ValueError):
+    except TypeError, ValueError:
         return []
 
 

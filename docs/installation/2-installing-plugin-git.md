@@ -4,10 +4,7 @@ This is the recommended installation path for the current repository state.
 
 ## Why This Is Recommended
 
-The code in this repository is `0.0.27` and targets NetBox `4.5.8` through
-`4.5.10` and `4.6.x` (validated against `v4.5.8` through `v4.5.10` and `v4.6.0`
-through `v4.6.6`, and official `v4.7.0` GA). That is the version line reflected by the docs in this
-repository.
+The active source requires NetBox 4.7.0 through 4.7.99 and Python 3.14 or later.
 
 ## Install
 
@@ -34,12 +31,12 @@ PLUGINS = ["netbox_proxbox"]
 
 ## Notes
 
-- The plugin declares `min_version = "4.5.8"` and `max_version = "4.7.99"`,
-  both sourced from `netbox_proxbox/compat.py`. NetBox `4.5.8` - `4.7.99` is
+- The plugin declares `min_version = "4.7.0"` and `max_version = "4.7.99"`,
+  both sourced from `netbox_proxbox/compat.py`. NetBox `4.7.0` - `4.7.99` is
   the backward-compatible **stable** tier, including official v4.7.0 GA.
   Silence it with `PLUGINS_CONFIG = {"netbox_proxbox": {"silence_netbox_compatibility_warning": True}}` — NetBox does not read `SILENCED_SYSTEM_CHECKS` from `configuration.py`.
 - Proxbox uses NetBox's JobRunner queue APIs and runs on the default RQ queue (`RQ_QUEUE_DEFAULT`).
-- The project requires Python `>=3.13`.
+- The project requires Python `>=3.14`.
 - `pip install -e` is useful while the repository is moving faster than packaged releases.
 
 ## Next Step

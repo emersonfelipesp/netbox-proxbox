@@ -43,7 +43,7 @@ class ConnectionAuthorityViewSetMixin:
                     "approved": approved_connection_allows_secrets(endpoint),
                 }
             )
-        except (ValidationError, ConnectionAuthorityError):
+        except ValidationError, ConnectionAuthorityError:
             return Response(
                 {
                     "detail": "The connection target is invalid or changed since review. Read and review the current target before approval."

@@ -35,7 +35,7 @@ def masked_influx_url(value: str | None) -> str:
     try:
         _INFLUX_URL_VALIDATOR(value)
         parsed_url = urlsplit(value)
-    except (ValidationError, ValueError):
+    except ValidationError, ValueError:
         return MASKED_INFLUX_URL
     if "@" in parsed_url.netloc or parsed_url.query or parsed_url.fragment:
         return MASKED_INFLUX_URL
