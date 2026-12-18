@@ -493,6 +493,9 @@ def test_virtual_machine_card_renders_typed_state_and_cloud_init(
     sync_state = SimpleNamespace(
         proxmox_vm_id=100,
         proxmox_vm_type="qemu",
+        proxmox_start_at_boot=True,
+        proxmox_qemu_agent=False,
+        proxmox_unprivileged_container=None,
         proxmox_node=node,
         proxmox_cluster=cluster,
     )
@@ -518,6 +521,9 @@ def test_virtual_machine_card_renders_typed_state_and_cloud_init(
     assert template_name == "netbox_proxbox/inc/vm_proxmox_card.html"
     rows = {row["label"]: row for row in context["rows"]}
     assert rows["Proxmox VM ID"]["value"] == 100
+    assert rows["Start at boot"]["value"] == "Yes"
+    assert rows["QEMU guest agent"]["value"] == "No"
+    assert "Unprivileged container" not in rows
     assert rows["Node"]["value"] is node
     assert rows["Cluster"]["value"] is cluster
     assert rows["Cloud-init user"]["value"] == "ubuntu"
@@ -1060,3 +1066,19 @@ def test_job_permission_alert_for_historical_sync(template_content_module, monke
     extension.render_calls.clear()
     extension.alerts()
     assert len(extension.render_calls) == 1
+
+
+def test_interface_card_translates_link_state_with_visible_endpoint(
+    template_content_module, monkeypatch
+):
+    module = template_content_module.module
+    monkeypatch.setattr(module, "_", lambda message: f"translated {message}")
+    state = SimpleNamespace(
+        endpoint=_related("endpoint-a", "/endpoints/1/"), nic_link=False
+    )
+
+    rows = module._sync_state_card_rows("dcim.interface", state)
+
+    assert [(row["label"], row["value"]) for row in rows] == [
+        ("NIC link up", "translated No")
+    ]

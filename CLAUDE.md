@@ -593,6 +593,10 @@ lists plugin-owned rows stays visible while such rows exist. The answer is
 cached on the object instance for one page render. A hidden tab is not an
 authorization control; each view keeps its own permission checks.
 
+Keep the gettext alias `_` available in `_card_rows_from_specs`. Use a named
+discard when unpacking endpoint permissions so that VM and interface cards
+can translate both boolean values.
+
 Proxmox cards on core objects omit a row that has no value; `False` and `0`
 are values. The surviving legacy Proxbox custom fields are set to NetBox's
 `if-set` visibility by migration, only when both name and type match a Proxbox

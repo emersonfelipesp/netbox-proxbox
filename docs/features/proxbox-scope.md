@@ -63,6 +63,9 @@ unrelated virtual machine.
 
 ## Empty values
 
+VM and interface cards display recorded boolean values as translated `Yes` or
+`No` labels. They omit the row when synchronization has no value for it.
+
 The Proxmox panels show a row only when the row has a value. An empty row is
 not shown. A stored `No` or `0` is a value and is shown. A panel with no values
 is not shown.

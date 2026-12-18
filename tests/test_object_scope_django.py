@@ -118,7 +118,10 @@ class ProxboxSurfaceScopeTest(TestCase):
             name="scope-proxmox-guest", cluster=cls.proxbox_cluster
         )
         ProxboxVirtualMachineSyncState.objects.create(
-            virtual_machine=cls.proxbox_vm, proxmox_vm_id=101
+            virtual_machine=cls.proxbox_vm,
+            proxmox_vm_id=101,
+            proxmox_start_at_boot=True,
+            proxmox_qemu_agent=False,
         )
         cls.clusterless_vm = VirtualMachine.objects.create(name="scope-clusterless")
 
@@ -214,6 +217,8 @@ class ProxboxSurfaceScopeTest(TestCase):
 
         self.assertIn("Proxmox VM ID", page)
         self.assertIn("101", page)
+        self.assertRegex(page, r"Start at boot</th>\s*<td>\s*Yes\s*</td>")
+        self.assertRegex(page, r"QEMU guest agent</th>\s*<td>\s*No\s*</td>")
         # Nothing recorded these, so their rows are not rendered at all.
         for label in ("Search domain", "TCP states", "Storage IDs", "CPU type"):
             self.assertNotIn(label, page, label)

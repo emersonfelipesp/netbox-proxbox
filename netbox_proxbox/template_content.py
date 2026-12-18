@@ -357,7 +357,9 @@ def _card_rows_from_specs(
     rows: list[dict[str, object]] = []
     # Resolved once: the external Proxmox link is suppressed on the same
     # authorization as the endpoint relation itself.
-    _, endpoint_denied = _resolve_related(user, getattr(source, "endpoint", None))
+    _endpoint, endpoint_denied = _resolve_related(
+        user, getattr(source, "endpoint", None)
+    )
     for label, field_name, kind, fallback_names in specs:
         value = getattr(source, field_name, None)
         url = None
