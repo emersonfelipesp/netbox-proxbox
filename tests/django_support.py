@@ -13,6 +13,7 @@ from django.contrib.auth import get_user_model
 from django.core.management.sql import emit_post_migrate_signal
 from django.db import connection
 from django.db.migrations.executor import MigrationExecutor
+from django.db.migrations.loader import MigrationLoader
 from django.db.migrations.state import ModelState, ProjectState
 from django.test import TransactionTestCase
 from users.models import Token
@@ -33,6 +34,28 @@ if TYPE_CHECKING:
 _CREATED_DATABASES: set[str] = set()
 _HARNESS_SESSION_CONNECTION: Any | None = None
 _HARNESS_LEASE_MANAGER: HarnessLeaseManager | None = None
+
+
+class ExactTargetMigrationLoader(MigrationLoader):
+    """Keep only the replacement containing an exact historical target expanded."""
+
+    def __init__(
+        self,
+        connection,
+        *,
+        exact_targets: set[tuple[str, str]],
+    ) -> None:
+        self.exact_targets = frozenset(exact_targets)
+        super().__init__(connection)
+
+    def replace_migration(self, migration_key: tuple[str, str]) -> None:
+        migration = self.replacements[migration_key]
+        if self.exact_targets.intersection(migration.replaces):
+            self.applied_migrations.pop(migration_key, None)
+            self.graph.remove_replacement_node(migration_key, migration.replaces)
+            self.replacements_progress[migration_key] = True
+            return
+        super().replace_migration(migration_key)
 
 
 def create_legacy_proxmox_cluster(**values: Any) -> Any:
@@ -386,6 +409,14 @@ class ForwardOnlyMigrationTestCase(TransactionTestCase):
         if target == self._current_migration_target:
             return self.migration_apps
         executor = MigrationExecutor(connection)
+        if (
+            target in executor.loader.disk_migrations
+            and target not in executor.loader.graph.nodes
+        ):
+            executor.loader = ExactTargetMigrationLoader(
+                connection,
+                exact_targets={target},
+            )
         targets = self._migration_targets(executor, target)
         state = executor.migrate(targets)
         state.clear_delayed_apps_cache()

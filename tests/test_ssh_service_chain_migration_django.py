@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import sys
 from types import SimpleNamespace
+from unittest.mock import patch
 
 import pytest
 
@@ -48,14 +49,18 @@ except Exception as exc:  # pragma: no cover - external harness availability
     )
 
 import django.db.models.deletion  # noqa: E402
-from django.db import connection, migrations, models  # noqa: E402
+from django.db import connection, migrations, models, router  # noqa: E402
 from django.db.migrations.executor import MigrationExecutor  # noqa: E402
 from django.db.migrations.recorder import MigrationRecorder  # noqa: E402
+from django.db.migrations.state import ProjectState  # noqa: E402
 from netbox_proxbox.migrations import (  # noqa: E402
     _idempotent_ops as idempotent_ops,
 )
 from tests.django_database_names import disposable_database_name  # noqa: E402
-from tests.django_support import ForwardOnlyMigrationTestCase  # noqa: E402
+from tests.django_support import (  # noqa: E402
+    ExactTargetMigrationLoader,
+    ForwardOnlyMigrationTestCase,
+)
 
 
 class SSHServiceChainMigrationTest(ForwardOnlyMigrationTestCase):
@@ -338,24 +343,26 @@ class SSHServiceChainMigrationTest(ForwardOnlyMigrationTestCase):
                 for state_operation in operation.state_operations
             )
         )
-        run_python = create_service.database_operations[0]
-        original = run_python.code
+        create_operation = create_service.database_operations[0]
+        original = create_operation.database_forwards
 
-        def fail_after_table_creation(apps, schema_editor) -> None:
-            original(apps, schema_editor)
+        def fail_after_table_creation(
+            app_label, schema_editor, from_state, to_state
+        ) -> None:
+            original(app_label, schema_editor, from_state, to_state)
             tables = set(schema_editor.connection.introspection.table_names())
             self.assertIn("netbox_proxbox_proxmoxendpointservice", tables)
             self.assertIn("netbox_proxbox_proxmoxendpointservice_ipaddresses", tables)
             raise RuntimeError("injected failure after table creation")
 
-        run_python.code = fail_after_table_creation
+        create_operation.database_forwards = fail_after_table_creation
         try:
             with self.assertRaisesRegex(
                 RuntimeError, "injected failure after table creation"
             ):
                 executor.migrate(self._migration_targets(executor, self.migrate_to))
         finally:
-            run_python.code = original
+            create_operation.database_forwards = original
 
         self.assertFalse(
             MigrationRecorder(connection)
@@ -383,6 +390,148 @@ class SSHServiceChainMigrationTest(ForwardOnlyMigrationTestCase):
         self._migrate_to(self.migrate_to)
         self._continue_to_current_leaf()
         self.assertEqual(self._schema_signature(), self.fresh_leaf_schema)
+
+    def test_recorded_0085_upgrades_while_later_core_migrations_are_pending(
+        self,
+    ) -> None:
+        upgrade_database = disposable_database_name("test", f"{self.id()}.0085")
+        self._switch_default_database("postgres")
+        self._create_database(upgrade_database)
+        self._switch_default_database(upgrade_database)
+        try:
+            executor = MigrationExecutor(connection)
+            executor.loader = ExactTargetMigrationLoader(
+                connection,
+                exact_targets={
+                    ("netbox_proxbox", "0085_remove_vm_reflection_custom_fields")
+                },
+            )
+            executor.migrate(
+                [("netbox_proxbox", "0085_remove_vm_reflection_custom_fields")]
+            )
+            recorder = MigrationRecorder(connection)
+            self.assertTrue(
+                recorder.migration_qs.filter(
+                    app="netbox_proxbox",
+                    name="0085_remove_vm_reflection_custom_fields",
+                ).exists()
+            )
+            self.assertFalse(
+                recorder.migration_qs.filter(
+                    app="dcim", name="0242_ltree_paths"
+                ).exists()
+            )
+            self.assertFalse(
+                recorder.migration_qs.filter(
+                    app="extras", name="0144_customfield_status"
+                ).exists()
+            )
+
+            executor = MigrationExecutor(connection)
+            executor.migrate(executor.loader.graph.leaf_nodes())
+        finally:
+            self._switch_default_database(self._migration_database)
+            self._drop_database(upgrade_database)
+
+
+class _DenyingRouter:
+    def __init__(self) -> None:
+        self.calls: list[tuple[str, str, str | None]] = []
+
+    def allow_migrate(self, db: str, app_label: str, **hints: object) -> bool | None:
+        model = hints.get("model")
+        model_name = getattr(getattr(model, "_meta", None), "model_name", None)
+        self.calls.append((db, app_label, model_name))
+        if app_label == idempotent_ops.APP_LABEL:
+            return False
+        return None
+
+
+class _NoSchemaAccessConnection:
+    alias = "default"
+
+    def cursor(self):
+        raise AssertionError("a denying router must prevent schema introspection")
+
+
+class _NoSchemaAccessEditor:
+    connection = _NoSchemaAccessConnection()
+
+    def __getattr__(self, name: str):
+        raise AssertionError(f"a denying router must prevent schema DDL: {name}")
+
+
+def _add_field_router_case():
+    state = ProjectState()
+    migrations.CreateModel(
+        name="RouterProbe",
+        fields=[("id", models.AutoField(primary_key=True))],
+    ).state_forwards(idempotent_ops.APP_LABEL, state)
+    operation = idempotent_ops.add_field_idempotent(
+        "routerprobe",
+        "denied_value",
+        models.IntegerField(default=0),
+        remove_on_reverse=True,
+    )
+    return operation, state, "denied_value"
+
+
+def _create_model_router_case():
+    operation = idempotent_ops.create_model_idempotent(
+        name="RouterProbe",
+        fields=[("id", models.AutoField(primary_key=True))],
+    )
+    return operation, ProjectState(), "id"
+
+
+@pytest.mark.parametrize(
+    "case_factory",
+    (_add_field_router_case, _create_model_router_case),
+    ids=("add-field", "create-model"),
+)
+def test_idempotent_schema_forward_honors_a_denying_router(case_factory) -> None:
+    operation, before, expected_field = case_factory()
+    after = before.clone()
+    operation.state_forwards(idempotent_ops.APP_LABEL, after)
+    model = after.apps.get_model(idempotent_ops.APP_LABEL, "RouterProbe")
+    assert model._meta.get_field(expected_field)
+    denying_router = _DenyingRouter()
+
+    with patch.object(router, "routers", [denying_router]):
+        operation.database_forwards(
+            idempotent_ops.APP_LABEL,
+            _NoSchemaAccessEditor(),
+            before,
+            after,
+        )
+
+    assert denying_router.calls == [
+        ("default", idempotent_ops.APP_LABEL, "routerprobe")
+    ]
+
+
+@pytest.mark.parametrize(
+    "case_factory",
+    (_add_field_router_case, _create_model_router_case),
+    ids=("add-field", "create-model"),
+)
+def test_idempotent_schema_reverse_honors_a_denying_router(case_factory) -> None:
+    operation, before, _expected_field = case_factory()
+    after = before.clone()
+    operation.state_forwards(idempotent_ops.APP_LABEL, after)
+    denying_router = _DenyingRouter()
+
+    with patch.object(router, "routers", [denying_router]):
+        operation.database_backwards(
+            idempotent_ops.APP_LABEL,
+            _NoSchemaAccessEditor(),
+            after,
+            before,
+        )
+
+    assert denying_router.calls == [
+        ("default", idempotent_ops.APP_LABEL, "routerprobe")
+    ]
 
 
 def test_reverse_field_helper_is_explicitly_selected() -> None:

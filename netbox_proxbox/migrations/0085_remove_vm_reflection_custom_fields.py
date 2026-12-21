@@ -219,6 +219,10 @@ def restore_vm_reflection_custom_fields(apps, schema_editor) -> None:
     """Restore the original definitions and VirtualMachine bindings."""
     ContentType = apps.get_model("contenttypes", "ContentType")
     CustomField = apps.get_model("extras", "CustomField")
+    object_types_field = CustomField._meta.get_field("object_types")
+    through_model = object_types_field.remote_field.through
+    custom_field_key = f"{object_types_field.m2m_field_name()}_id"
+    content_type_key = f"{object_types_field.m2m_reverse_field_name()}_id"
     db_alias = schema_editor.connection.alias
     try:
         vm_content_type = ContentType.objects.using(db_alias).get(
@@ -230,14 +234,17 @@ def restore_vm_reflection_custom_fields(apps, schema_editor) -> None:
 
     manager = CustomField.objects.using(db_alias)
     for definition in VM_REFLECTION_CUSTOM_FIELD_DEFINITIONS:
-        defaults = {
-            key: value for key, value in definition.items() if key != "name"
-        }
+        defaults = {key: value for key, value in definition.items() if key != "name"}
         custom_field, _created = manager.update_or_create(
             name=definition["name"],
             defaults=defaults,
         )
-        custom_field.object_types.add(vm_content_type)
+        through_model.objects.using(db_alias).get_or_create(
+            **{
+                custom_field_key: custom_field.pk,
+                content_type_key: vm_content_type.pk,
+            }
+        )
 
 
 class Migration(migrations.Migration):

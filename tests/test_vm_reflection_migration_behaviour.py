@@ -373,12 +373,12 @@ def test_reverse_restores_every_definition_and_binds_the_vm_content_type(migrati
     )
     sentinel = apps.content_type_manager.sentinel
     for name, field in store.items():
-        assert field.object_types.added == [sentinel], (
-            f"{name} was recreated without its VirtualMachine binding, which "
-            "leaves a definition that renders nowhere"
-        )
         assert getattr(field, "type", None), f"{name} restored without a type"
         assert getattr(field, "label", None), f"{name} restored without a label"
+    assert apps.through_manager.rows == [
+        {"customfield_id": field.pk, "contenttype_id": sentinel.pk}
+        for field in store.values()
+    ]
 
 
 def test_reverse_is_a_noop_without_the_virtualmachine_content_type(migration):

@@ -36,15 +36,15 @@ def _migration_modules() -> list[Path]:
     )
 
 
-def _declared_dependencies(path: Path) -> set[str]:
-    """Return this migration's dependencies on its own app."""
+def _declared_app_migrations(path: Path, assignment: str) -> set[str]:
+    """Return one migration class assignment's entries for this app."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
     found: set[str] = set()
     for node in ast.walk(tree):
         if not isinstance(node, ast.Assign):
             continue
         if not any(
-            isinstance(target, ast.Name) and target.id == "dependencies"
+            isinstance(target, ast.Name) and target.id == assignment
             for target in node.targets
         ):
             continue
@@ -59,6 +59,16 @@ def _declared_dependencies(path: Path) -> set[str]:
     return found
 
 
+def _declared_dependencies(path: Path) -> set[str]:
+    """Return this migration's dependencies on its own app."""
+    return _declared_app_migrations(path, "dependencies")
+
+
+def _declared_replacements(path: Path) -> set[str]:
+    """Return migrations replaced by this squash."""
+    return _declared_app_migrations(path, "replaces")
+
+
 def test_migration_graph_has_exactly_one_leaf() -> None:
     modules = _migration_modules()
     names = {path.stem for path in modules}
@@ -70,6 +80,14 @@ def test_migration_graph_has_exactly_one_leaf() -> None:
             # guard pass on a graph Django cannot even load.
             assert dependency in names, f"{path.name} depends on missing {dependency}"
             depended_on.add(dependency)
+
+    # Django rewires dependencies on a replaced migration to the replacement.
+    # Mirror that edge so a squash in the middle of the chain is not mistaken
+    # for a second leaf by this source-only guard.
+    for path in modules:
+        replaced = _declared_replacements(path)
+        if replaced & depended_on:
+            depended_on.add(path.stem)
 
     leaves = sorted(names - depended_on)
     assert len(leaves) == 1, (

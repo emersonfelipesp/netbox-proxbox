@@ -19,17 +19,23 @@ Additive schema operations in the post-``0036_add_overwrite_vm_type`` chain,
 including migration ``0082``, are wrapped through the helpers in
 [`_idempotent_ops.py`](./_idempotent_ops.py) — ``add_field_idempotent()``
 for ``AddField`` and ``create_model_idempotent()`` for ``CreateModel``.
-Each helper returns a ``SeparateDatabaseAndState`` whose ``database_operations``
-introspect the live schema and only invoke the actual schema change when
-the target column / table is missing. The ``state_operations`` keep the
-original ``AddField`` / ``CreateModel`` verbatim so Django's project state,
-serializer parity, and ``makemigrations --check`` output match the
-non-idempotent original. Reverse handling is conservative by default and leaves
-idempotent additive columns in place because the helper cannot know whether a
-partial legacy install owned an existing column. An unpublished release
-consolidation may pass ``remove_on_reverse=True`` only for fields whose ownership
-and clean downgrade contract are explicit; every other destructive removal
-belongs to a later retirement migration.
+Each helper returns a ``SeparateDatabaseAndState`` subclass whose custom
+``database_operations`` introspect the live schema and only invoke the actual
+schema change when the target column or table is missing. The wrapper passes
+Django's already-rendered migration states to that operation. Do not reconstruct
+a ``ProjectState`` from the live registry: doing so once per field renders the
+complete NetBox model graph repeatedly and makes fresh installations needlessly
+slow. The ``state_operations`` keep the original ``AddField`` / ``CreateModel``
+verbatim so Django's project state, serializer parity, and
+``makemigrations --check`` output match the non-idempotent original. Forward
+and reverse database operations honor Django's migration router before any
+schema introspection or DDL. Reverse handling is conservative by default and
+leaves idempotent additive columns in
+place because the helper cannot know whether a partial legacy install owned an
+existing column. An unpublished release consolidation may pass
+``remove_on_reverse=True`` only for fields whose ownership and clean downgrade
+contract are explicit; every other destructive removal belongs to a later
+retirement migration.
 
 Use these helpers for every new additive migration in this chain. Both
 ``0037_v0_0_15_release`` and ``0038_v0_0_16_release`` declare
@@ -327,6 +333,16 @@ fake historical models for both generations.
   same custom-field definitions and object-type binding rows, changes no schema,
   leaves the forward path unchanged, and does not affect already-applied
   databases.
+- `0085_squashed_0085_0086_reflection_custom_fields` is the fresh-install
+  replacement for migrations 0085 and 0086. It declares dependencies on
+  `dcim.0242_ltree_paths` and `extras.0144_customfield_status` because NetBox's
+  process-wide custom-field delete and search-index receivers use those current
+  columns while the historical data operations run. The original migrations
+  retain their published dependency graph so a database that recorded only
+  0085 before those core leaves can continue through 0086 and then converge on
+  the replacement. Keep both original modules: the replacement deliberately
+  reuses their historical data functions so their exact forward and reverse
+  behavior remains identical.
 - Migration 0086 removes exactly the remaining thirty reflection custom fields
   and strips those keys, in bounded batches, from Device, Interface,
   Manufacturer, Site, DeviceRole, DeviceType, IPAddress, VLAN, Cluster,
@@ -488,7 +504,8 @@ fake historical models for both generations.
 ## Physical postcondition for objects introduced by 0107
 
 `_release_0107_schema.py` validates the consolidated 0107 objects from the new 0108 release migration.
-Keep the shared historical `_idempotent_ops.py` behavior unchanged. The final
+Keep the shared historical `_idempotent_ops.py` schema and state contract
+unchanged. The final
 0108 operation drains and clears any framework-deferred SQL and validates the
 historical release schema inside its own atomic PostgreSQL transaction, then
 emits a secret-free pending-commit receipt. The existing 0107 backfill, trigger

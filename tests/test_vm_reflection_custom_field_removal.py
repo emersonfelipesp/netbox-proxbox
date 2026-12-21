@@ -12,6 +12,9 @@ MIGRATION_PATH = (
     / "migrations"
     / "0085_remove_vm_reflection_custom_fields.py"
 )
+SQUASH_PATH = MIGRATION_PATH.parent / (
+    "0085_squashed_0085_0086_reflection_custom_fields.py"
+)
 
 TARGET_NAMES = {
     "proxmox_vm_id",
@@ -72,6 +75,22 @@ def _assignment_value(name: str):
     raise AssertionError(f"Missing migration constant {name}")
 
 
+def _migration_class_assignment(path: Path, name: str) -> list[tuple[str, str]]:
+    tree = ast.parse(path.read_text())
+    for statement in tree.body:
+        if not isinstance(statement, ast.ClassDef) or statement.name != "Migration":
+            continue
+        for class_statement in statement.body:
+            if not isinstance(class_statement, ast.Assign):
+                continue
+            if any(
+                isinstance(target, ast.Name) and target.id == name
+                for target in class_statement.targets
+            ):
+                return ast.literal_eval(class_statement.value)
+    raise AssertionError(f"Migration {name} is missing from {path.name}")
+
+
 def test_migration_names_exactly_the_twelve_vm_reflection_fields() -> None:
     names = set(_assignment_value("VM_REFLECTION_CUSTOM_FIELD_NAMES"))
 
@@ -108,6 +127,32 @@ def test_reverse_restores_definitions_and_virtual_machine_bindings() -> None:
     source = MIGRATION_PATH.read_text()
 
     assert "manager.update_or_create(" in source
-    assert "custom_field.object_types.add(vm_content_type)" in source
+    assert 'object_types_field = CustomField._meta.get_field("object_types")' in source
+    assert "through_model.objects.using(db_alias).get_or_create(" in source
     assert 'app_label="virtualization"' in source
     assert 'model="virtualmachine"' in source
+
+
+def test_migration_keeps_published_dependencies_and_historical_models() -> None:
+    source = MIGRATION_PATH.read_text()
+
+    assert _migration_class_assignment(MIGRATION_PATH, "dependencies") == [
+        ("netbox_proxbox", "0084_proxboxpluginsettings_console_url")
+    ]
+    assert 'apps.get_model("extras", "CustomField")' in source
+    assert 'apps.get_model("virtualization", "VirtualMachine")' in source
+    assert "from netbox_proxbox.models" not in source
+    assert "from extras.models" not in source
+    assert "from virtualization.models" not in source
+
+
+def test_fresh_install_replacement_declares_core_dependencies() -> None:
+    assert _migration_class_assignment(SQUASH_PATH, "replaces") == [
+        ("netbox_proxbox", "0085_remove_vm_reflection_custom_fields"),
+        ("netbox_proxbox", "0086_remove_other_reflection_custom_fields"),
+    ]
+    assert _migration_class_assignment(SQUASH_PATH, "dependencies") == [
+        ("dcim", "0242_ltree_paths"),
+        ("extras", "0144_customfield_status"),
+        ("netbox_proxbox", "0084_proxboxpluginsettings_console_url"),
+    ]

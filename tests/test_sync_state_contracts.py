@@ -153,25 +153,25 @@ def test_device_endpoint_scope_migration_leaves_historical_rows_unclaimed() -> N
     assert "migrations.RunPython.noop" in migration
 
 
-def test_sync_state_migrations_pin_schema_and_backfill() -> None:
+def test_idempotent_operations_reuse_the_rendered_migration_state() -> None:
     idempotent_ops = _read("netbox_proxbox/migrations/_idempotent_ops.py")
+    assert "ProjectState.from_apps" not in idempotent_ops
+    assert "class _AddFieldIfMissing(migrations.AddField)" in idempotent_ops
+    assert "class _CreateModelIfMissing(migrations.CreateModel)" in idempotent_ops
+    assert "class _ReuseRenderedState(migrations.SeparateDatabaseAndState)" in (
+        idempotent_ops
+    )
+    assert "to_state.apps.get_model" in idempotent_ops
+    assert "live_apps" not in idempotent_ops
+
+
+def test_sync_state_schema_and_backfill_migrations_are_pinned() -> None:
     schema = _read("netbox_proxbox/migrations/0065_proxbox_sync_state_models.py")
     backfill = _read("netbox_proxbox/migrations/0066_backfill_proxbox_sync_state.py")
-    relation_schema = _read("netbox_proxbox/migrations/0067_sync_state_relation_fks.py")
-    relation_data = _read(
-        "netbox_proxbox/migrations/0068_sync_state_relation_fk_data.py"
-    )
-    relation_cleanup = _read(
-        "netbox_proxbox/migrations/0069_sync_state_relation_fk_cleanup.py"
-    )
     for model_name in SYNC_STATE_MODELS:
         assert f'name="{model_name}"' in schema
         assert f'"{model_name}"' in backfill
     assert "create_model_idempotent" in schema
-    assert "ProjectState.from_apps(apps)" in idempotent_ops
-    assert "migrations.CreateModel(**state_kwargs).state_forwards" in idempotent_ops
-    assert "_model_from_create_state" in idempotent_ops
-    assert "_live_model" not in idempotent_ops
     assert "backfill_proxbox_sync_state" in backfill
     assert "reverse_backfill_proxbox_sync_state" in backfill
     assert "apps.get_model" in backfill
@@ -189,6 +189,9 @@ def test_sync_state_migrations_pin_schema_and_backfill() -> None:
     assert "delete rows it may not have created" in backfill
     assert '"proxmox_cluster_raw_id": ("proxmox_cluster_id", "int")' in backfill
 
+
+def test_sync_state_relation_schema_migration_is_pinned() -> None:
+    relation_schema = _read("netbox_proxbox/migrations/0067_sync_state_relation_fks.py")
     assert "add_field_idempotent" in relation_schema
     assert "atomic = False" in relation_schema
     assert "migrations.RenameField" not in relation_schema
@@ -202,6 +205,11 @@ def test_sync_state_migrations_pin_schema_and_backfill() -> None:
     assert 'to="netbox_proxbox.proxmoxstorage"' in relation_schema
     assert 'to="dcim.interface"' in relation_schema
 
+
+def test_sync_state_relation_data_migration_is_pinned() -> None:
+    relation_data = _read(
+        "netbox_proxbox/migrations/0068_sync_state_relation_fk_data.py"
+    )
     assert "atomic = False" in relation_data
     assert "convert_sync_state_relation_fks" in relation_data
     assert "restore_legacy_relation_values" in relation_data
@@ -215,6 +223,11 @@ def test_sync_state_migrations_pin_schema_and_backfill() -> None:
     assert "set(Interface.objects.values_list" not in relation_data
     assert "bulk_update" not in relation_data
 
+
+def test_sync_state_relation_cleanup_migration_is_pinned() -> None:
+    relation_cleanup = _read(
+        "netbox_proxbox/migrations/0069_sync_state_relation_fk_cleanup.py"
+    )
     assert "assert_relation_values_preserved" in relation_cleanup
     assert 'name="proxbox_storage_id"' in relation_cleanup
     assert 'old_name="proxbox_storage_fk"' in relation_cleanup
