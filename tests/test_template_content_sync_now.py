@@ -1001,6 +1001,22 @@ def test_sync_state_card_omits_rows_without_a_value(template_content_module):
     assert [row["label"] for row in rows] == ["Last run ID"]
 
 
+def test_sync_state_card_renders_boolean_rows_without_shadowing_gettext(
+    template_content_module,
+):
+    """A boolean sync-state row resolves gettext instead of the endpoint value."""
+    harness = template_content_module
+    sync_state = SimpleNamespace(
+        nic_link=True, endpoint=None, proxmox_last_updated=None, last_run_id=None
+    )
+
+    rows = harness.module._sync_state_card_rows("dcim.interface", sync_state)
+
+    assert rows == [
+        {"label": "NIC link up", "value": "Yes", "url": None, "date": False}
+    ]
+
+
 def test_vm_card_uses_only_pre_filtered_rows() -> None:
     template = CARD_TEMPLATE_PATH.read_text(encoding="utf-8")
 
